@@ -41,30 +41,31 @@ GameLifetimeScope               — VContainer-Composition-Root (Assets/Scripts/
 ├── PS_TiltFive.Core            — Interfaces, Services, Config (kein VContainer-Import nötig)
 │   ├── Interfaces/             — IWellnessService, ICoralSpawnService, ITrashSpawnService,
 │   │                             IAudioService, IInputService, IColorEffectService,
-│   │                             IColorable, ISpawnable, ICombinable
-│   │                             — [GEPLANT] IHUDService, IHighlightable, IFeedbackService,
-│   │                             IAnimalSpawnService, IReefZone, IReefZoneService, IReefStateService,
+│   │                             IColorable, ISpawnable, ICombinable,
 │   │                             IQuestService, ICoralUnlockService
-│   ├── Services/               — WellnessService (pure C#), CoralColorEffectService (MB)
-│   │                             — [GEPLANT] ReefStateService (pure C#),
+│   │                             — [GEPLANT] IHUDService, IHighlightable, IFeedbackService,
+│   │                             IAnimalSpawnService, IReefZone, IReefZoneService, IReefStateService
+│   ├── Services/               — WellnessService (pure C#), CoralColorEffectService (MB),
 │   │                             QuestService (pure C#), CoralUnlockService (pure C#)
-│   └── Config/                 — WellnessConfig (ScriptableObject)
-│                                 — [GEPLANT] AnimalType (enum), ReefState (enum),
-│                                 CoralType (enum), QuestType (enum),
+│   │                             — [GEPLANT] ReefStateService (pure C#)
+│   └── Config/                 — WellnessConfig (ScriptableObject),
+│                                 CoralType (enum + CoralTypeResolver), QuestType (enum),
 │                                 QuestDefinition (ScriptableObject), QuestDialog (ScriptableObject)
+│                                 — [GEPLANT] AnimalType (enum), ReefState (enum)
 │
 ├── PS_TiltFive.Gameplay        — RiffGameLoop, PlayerController, TrashPickupHandler,
 │                                 PickupInputHandler, TerrainSpawner, TrashSpawnerScript,
 │                                 CoralGrowthBase + alle Subklassen, Tierbewegungen,
-│                                 CoralPlantHandler, CoralRingInventory
+│                                 CoralPlantHandler, CoralRingInventory, QuestNpcHandler
 │                                 — [GEPLANT] HUDController,
 │                                 TrashHighlightHandler, AnimalSpawnService,
-│                                 ReefZone, ReefZoneManager, PickupFeedbackService,
-│                                 QuestNpcHandler
+│                                 ReefZone, ReefZoneManager, PickupFeedbackService
 ├── PS_TiltFive.Audio           — StubAudioService (Entwicklung/Test), AudioManager/FMODEvents (FMOD-Build)
 ├── PS_TiltFive.Input           — PCInputService (Keyboard + Maus)
 │
-└── Assembly-CSharp             — (nur noch nicht-migrierte Assets-Skripte)
+└── Assembly-CSharp             — GameLifetimeScope, QuestEventRelay (Infrastructure/) —
+                                  leitet TrashPickupHandler.OnTrashCollected, CoralPlantHandler.OnCoralPlanted
+                                  und den Frame-Tick an IQuestService weiter (Core darf Gameplay nicht referenzieren)
 ```
 
 **Migrierte Klassen:** `RiffController` → `RiffGameLoop`, `PlayerControll` → `PlayerController`, `DestroyObject` → `TrashPickupHandler`, `CoralColorManager` → `CoralColorEffectService` (gelöscht)
@@ -196,11 +197,11 @@ Offene Issues (GitHub): [#2 Object Pool](https://github.com/flrnbr1998/PS__TiltF
 - **[TODO]** `ReefStateService` + `IReefStateService` — ReefState aus Wellness ableiten, `OnReefStateChanged` feuern
 - **[TODO]** `AnimalSpawnService` + `IAnimalSpawnService` — Tiere per ReefState-Event spawnen/despawnen
 - **[TODO]** Replayability-Loop — Endscreen (Score, Zeit, Tiere zurück), Restart ohne Unity-Reload
-- **[TODO]** `QuestDefinition` (ScriptableObject) — `QuestType` enum (TrashZoneClear, CoralPlant, TrashTypeCollect, WellnessHold), Zielwert, optionale Zone-Referenz, Belohnung-Enum
-- **[TODO]** `IQuestService` + `QuestService` — aktive Quest tracken, Fortschritt per `OnTrashCollected`/`OnCoralPlanted`-Events, `OnQuestCompleted` feuern
-- **[TODO]** `ICoralUnlockService` + `CoralUnlockService` — freigeschaltete Korallen-Typen; `IsUnlocked(CoralType)`, `Unlock(CoralType)`; `CoralRingInventory` zeigt Schloss für gesperrte Slots; Reihenfolge: BubbleCoral (immer) → RandomCoral (Krabbe-Quest) → TreeCoral (Wellness ≥ 1.4)
-- **[TODO]** Krabbe als Quest-Geber — `QuestNpcHandler` (MB) mit Trigger-Collider (3 m), E-Taste startet Dialog, 2–3 Quests: TrashZoneClear + CoralPlant; schaltet RandomCoral frei
-- **[TODO]** `QuestDialog` (ScriptableObject) — Textzeilen je Tier, minimales Text-Overlay UI; Annäherung triggert Prompt, E-Taste bestätigt
+- **[DONE]** `QuestDefinition` (ScriptableObject) — `QuestType` enum (TrashZoneClear, CoralPlant, TrashTypeCollect, WellnessHold), Zielwert, `wellnessThreshold` (nur WellnessHold), optionale Zone-Referenz (`zoneId`, noch nicht ausgewertet), Belohnung-Enum
+- **[DONE]** `IQuestService` + `QuestService` — aktive Quest tracken, Fortschritt per `NotifyTrashCollected`/`NotifyCoralPlanted`/`Tick` (von `QuestEventRelay` aus den statischen Handler-Events gespeist), `OnQuestCompleted` feuern, danach Unlock
+- **[DONE]** `ICoralUnlockService` + `CoralUnlockService` — freigeschaltete Korallen-Typen; `IsUnlocked(CoralType)`, `Unlock(CoralType)`; `CoralRingInventory` zeigt gesperrte Slots abgedunkelt + verkleinert, `CoralPlantHandler` überspringt sie bei der Auswahl; Prefab-Name → `CoralType` via `CoralTypeResolver`. Offen: TreeCoral-Unlock bei Wellness ≥ 1.4
+- **[DONE]** `QuestNpcHandler` (MB) — Trigger-Collider (3 m), E-Taste startet nächste Quest, zeigt Fortschritt/Belohnung/„Danke!" per World-Space-TextMeshPro-Label. Offen (Unity-Editor): Krabbe in `Riff.unity` damit bestücken + Quest-Assets anlegen
+- **[DONE]** `QuestDialog` (ScriptableObject) — rotierende Begrüßungszeilen + Quest-Reihenfolge je NPC
 
 **Phase 2 — Juice & Meta (Deliverable 2):**
 - **[TODO]** `ReefZone` + `ReefZoneManager` + `IReefZone`/`IReefZoneService` — Riff in räumliche Zonen aufteilen, Zone-Cleanliness-Tracking

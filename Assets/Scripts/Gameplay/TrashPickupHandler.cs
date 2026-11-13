@@ -4,6 +4,8 @@ using VContainer;
 
 public class TrashPickupHandler : MonoBehaviour
 {
+    public static event System.Action<string> OnTrashCollected;
+
     [SerializeField] private float speed = 20f;
 
     [Inject] private IFeedbackService _feedback;
@@ -43,6 +45,7 @@ public class TrashPickupHandler : MonoBehaviour
 
             if (offScreen || transform.localScale.magnitude < 0.01f)
             {
+                OnTrashCollected?.Invoke(gameObject.tag);
                 Destroy(gameObject);
                 yield break;
             }

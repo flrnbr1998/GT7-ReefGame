@@ -10,6 +10,9 @@ public class CoralPlantHandler : MonoBehaviour
     [Inject] private IWellnessService _wellness;
     [Inject] private ITrashSpawnService _trash;
     [Inject] private IFeedbackService _feedback;
+    [Inject] private ICoralUnlockService _unlocks;
+
+    public static event System.Action<CoralType> OnCoralPlanted;
 
     private Camera _cam;
     private GameObject _cursor;
@@ -33,7 +36,7 @@ public class CoralPlantHandler : MonoBehaviour
         }
 
         BuildCursor();
-        SyncSelection(0);
+        SyncSelection(_corals.CoralCount > 0 && !IsUnlocked(0) ? NextUnlocked(0, 1) : 0);
 
         if (_corals.CoralCount == 0)
             Debug.LogWarning("[CoralPlantHandler] ICoralSpawnService reports 0 coral prefabs — assign corals array in TerrainSpawner inspector.");
@@ -79,6 +82,7 @@ public class CoralPlantHandler : MonoBehaviour
             if (Input.GetMouseButtonDown(1) && Time.time >= _cooldownUntil)
             {
                 _corals.SpawnCoralAt(terrainHit.point);
+                OnCoralPlanted?.Invoke(CoralTypeAt(_selectedIndex));
                 _wellness.Recalculate(_corals.GetScore(), _trash.GetScore());
                 _feedback?.PlayPickupFeedback(terrainHit.point);
                 _cooldownUntil = Time.time + 0.3f;
@@ -115,21 +119,37 @@ public class CoralPlantHandler : MonoBehaviour
         float scroll = Input.GetAxis("Mouse ScrollWheel");
         if (scroll > 0f)
         {
-            SyncSelection((_selectedIndex + 1) % count);
+            SyncSelection(NextUnlocked(_selectedIndex, 1));
             Debug.Log($"[CoralPlantHandler] Selected: {_corals.GetCoralName(_selectedIndex)} ({_selectedIndex})");
         }
         else if (scroll < 0f)
         {
-            SyncSelection((_selectedIndex - 1 + count) % count);
+            SyncSelection(NextUnlocked(_selectedIndex, -1));
             Debug.Log($"[CoralPlantHandler] Selected: {_corals.GetCoralName(_selectedIndex)} ({_selectedIndex})");
         }
 
         // Number keys 1–9
         for (int i = 0; i < Mathf.Min(count, 9); i++)
         {
-            if (Input.GetKeyDown(KeyCode.Alpha1 + i))
+            if (Input.GetKeyDown(KeyCode.Alpha1 + i) && IsUnlocked(i))
                 SyncSelection(i);
         }
+    }
+
+    private CoralType CoralTypeAt(int index) =>
+        CoralTypeResolver.FromPrefabName(_corals.GetCoralName(index));
+
+    private bool IsUnlocked(int index) => _unlocks.IsUnlocked(CoralTypeAt(index));
+
+    private int NextUnlocked(int from, int step)
+    {
+        int count = _corals.CoralCount;
+        for (int i = 1; i <= count; i++)
+        {
+            int candidate = ((from + step * i) % count + count) % count;
+            if (IsUnlocked(candidate)) return candidate;
+        }
+        return from;
     }
 
     public static event System.Action<int> OnSelectionChanged;

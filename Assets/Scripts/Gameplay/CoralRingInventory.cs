@@ -14,6 +14,10 @@ public class CoralRingInventory : MonoBehaviour
     [SerializeField] private GameObject[] coralPreviews;
 
     [Inject] private ICoralSpawnService _corals;
+    [Inject] private ICoralUnlockService _unlocks;
+
+    private static readonly Color _lockedColor = new Color(0.15f, 0.15f, 0.15f, 1f);
+    private const float LockedScaleFactor = 0.5f;
 
     public static bool IsVisible { get; private set; }
 
@@ -38,6 +42,7 @@ public class CoralRingInventory : MonoBehaviour
 
         // Eager build — gives Option B corals time to grow before the ring is first opened
         BuildPreviews();
+        _unlocks.OnCoralUnlocked += HandleCoralUnlocked;
     }
 
     private void Update()
@@ -57,13 +62,7 @@ public class CoralRingInventory : MonoBehaviour
     private void Show()
     {
         // Rebuild if the coral count changed (e.g. after domain reload)
-        if (_previews.Count != _corals.CoralCount)
-        {
-            foreach (var p in _previews) if (p != null) Destroy(p);
-            _previews.Clear();
-            _previewIsGrowing.Clear();
-            BuildPreviews();
-        }
+        if (_previews.Count != _corals.CoralCount) RebuildPreviews();
 
         for (int i = 0; i < _previews.Count; i++)
         {
@@ -93,6 +92,24 @@ public class CoralRingInventory : MonoBehaviour
     }
 
     // ── Build ─────────────────────────────────────────────────────────────────
+
+    private void RebuildPreviews()
+    {
+        foreach (var p in _previews) if (p != null) Destroy(p);
+        _previews.Clear();
+        _previewIsGrowing.Clear();
+        BuildPreviews();
+    }
+
+    // Fresh instances drop the locked tint without having to restore original material colors.
+    private void HandleCoralUnlocked(CoralType coralType)
+    {
+        RebuildPreviews();
+        if (IsVisible) Show();
+    }
+
+    private bool IsLocked(int index) =>
+        !_unlocks.IsUnlocked(CoralTypeResolver.FromPrefabName(_corals.GetCoralName(index)));
 
     private void BuildPreviews()
     {
@@ -231,10 +248,13 @@ public class CoralRingInventory : MonoBehaviour
         {
             if (_previews[i] == null) continue;
             bool selected = i == index;
-            _previews[i].transform.localScale = Vector3.one * (selected ? selectedScale : previewScale);
+            bool locked = IsLocked(i);
+            float scale = locked ? previewScale * LockedScaleFactor : selected ? selectedScale : previewScale;
+            _previews[i].transform.localScale = Vector3.one * scale;
             foreach (var r in _previews[i].GetComponentsInChildren<Renderer>())
             {
                 r.GetPropertyBlock(mpb);
+                if (locked) mpb.SetColor("_Color", _lockedColor);
                 mpb.SetColor("_EmissionColor", selected ? Color.white * 0.6f : Color.black);
                 r.SetPropertyBlock(mpb);
             }
@@ -273,6 +293,7 @@ public class CoralRingInventory : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (_unlocks != null) _unlocks.OnCoralUnlocked -= HandleCoralUnlocked;
         foreach (var p in _previews)
             if (p != null) Destroy(p);
         IsVisible = false;
