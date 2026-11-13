@@ -42,21 +42,24 @@ GameLifetimeScope               — VContainer-Composition-Root (Assets/Scripts/
 │   ├── Interfaces/             — IWellnessService, ICoralSpawnService, ITrashSpawnService,
 │   │                             IAudioService, IInputService, IColorEffectService,
 │   │                             IColorable, ISpawnable, ICombinable,
-│   │                             IQuestService, ICoralUnlockService
+│   │                             IQuestService, ICoralUnlockService, ITrashCollectionService
 │   │                             — [GEPLANT] IHUDService, IHighlightable, IFeedbackService,
 │   │                             IAnimalSpawnService, IReefZone, IReefZoneService, IReefStateService
 │   ├── Services/               — WellnessService (pure C#), CoralColorEffectService (MB),
-│   │                             QuestService (pure C#), CoralUnlockService (pure C#)
+│   │                             QuestService (pure C#), CoralUnlockService (pure C#),
+│   │                             TrashCollectionService (pure C#)
 │   │                             — [GEPLANT] ReefStateService (pure C#)
 │   └── Config/                 — WellnessConfig (ScriptableObject),
 │                                 CoralType (enum + CoralTypeResolver), QuestType (enum),
-│                                 QuestDefinition (ScriptableObject), QuestDialog (ScriptableObject)
+│                                 QuestDefinition (ScriptableObject), QuestDialog (ScriptableObject),
+│                                 TrashCatalog (ScriptableObject: trashId → displayName + Icon)
 │                                 — [GEPLANT] AnimalType (enum), ReefState (enum)
 │
 ├── PS_TiltFive.Gameplay        — RiffGameLoop, PlayerController, TrashPickupHandler,
 │                                 PickupInputHandler, TerrainSpawner, TrashSpawnerScript,
 │                                 CoralGrowthBase + alle Subklassen, Tierbewegungen,
-│                                 CoralPlantHandler, CoralRingInventory, QuestNpcHandler
+│                                 CoralPlantHandler, CoralRingInventory, QuestNpcHandler,
+│                                 TrashCollectionPanel (uGUI: Icon + Anzahl je Müllsorte)
 │                                 — [GEPLANT] HUDController,
 │                                 TrashHighlightHandler, AnimalSpawnService,
 │                                 ReefZone, ReefZoneManager, PickupFeedbackService
@@ -65,7 +68,8 @@ GameLifetimeScope               — VContainer-Composition-Root (Assets/Scripts/
 │
 └── Assembly-CSharp             — GameLifetimeScope, QuestEventRelay (Infrastructure/) —
                                   leitet TrashPickupHandler.OnTrashCollected, CoralPlantHandler.OnCoralPlanted
-                                  und den Frame-Tick an IQuestService weiter (Core darf Gameplay nicht referenzieren)
+                                  und den Frame-Tick an IQuestService / ITrashCollectionService weiter
+                                  (Core darf Gameplay nicht referenzieren)
 ```
 
 **Migrierte Klassen:** `RiffController` → `RiffGameLoop`, `PlayerControll` → `PlayerController`, `DestroyObject` → `TrashPickupHandler`, `CoralColorManager` → `CoralColorEffectService` (gelöscht)
@@ -202,6 +206,7 @@ Offene Issues (GitHub): [#2 Object Pool](https://github.com/flrnbr1998/PS__TiltF
 - **[DONE]** `ICoralUnlockService` + `CoralUnlockService` — freigeschaltete Korallen-Typen; `IsUnlocked(CoralType)`, `Unlock(CoralType)`; `CoralRingInventory` zeigt gesperrte Slots abgedunkelt + verkleinert, `CoralPlantHandler` überspringt sie bei der Auswahl; Prefab-Name → `CoralType` via `CoralTypeResolver`. Offen: TreeCoral-Unlock bei Wellness ≥ 1.4
 - **[DONE]** `QuestNpcHandler` (MB) — Trigger-Collider (3 m), E-Taste startet nächste Quest, zeigt Fortschritt/Belohnung/„Danke!" per World-Space-TextMeshPro-Label. Offen (Unity-Editor): Krabbe in `Riff.unity` damit bestücken + Quest-Assets anlegen
 - **[DONE]** `QuestDialog` (ScriptableObject) — rotierende Begrüßungszeilen + Quest-Reihenfolge je NPC
+- **[DONE]** Müll-Sammelanzeige — `TrashPickupHandler._trashId` identifiziert die Müllsorte (keine Unity-Tags; `QuestDefinition.trashTag` wird gegen die trashId verglichen), `ITrashCollectionService` + `TrashCollectionService` zählen je Sorte, `TrashCollectionPanel` zeigt Icon + Anzahl im HUD. Editor-Menü `Riff → Setup Trash Collection` (`Assets/Editor/TrashCollectionSetup.cs`) setzt trashIds auf den Prefabs, rendert Icons nach `Assets/Sprites/TrashIcons/`, legt `Assets/Settings/TrashCatalog.asset` an und baut das Panel in die Szene
 
 **Phase 2 — Juice & Meta (Deliverable 2):**
 - **[TODO]** `ReefZone` + `ReefZoneManager` + `IReefZone`/`IReefZoneService` — Riff in räumliche Zonen aufteilen, Zone-Cleanliness-Tracking

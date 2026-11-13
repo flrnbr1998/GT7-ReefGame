@@ -7,6 +7,7 @@ public class TrashPickupHandler : MonoBehaviour
     public static event System.Action<string> OnTrashCollected;
 
     [SerializeField] private float speed = 20f;
+    [SerializeField] private string _trashId;
 
     [Inject] private IFeedbackService _feedback;
 
@@ -45,7 +46,7 @@ public class TrashPickupHandler : MonoBehaviour
 
             if (offScreen || transform.localScale.magnitude < 0.01f)
             {
-                OnTrashCollected?.Invoke(gameObject.tag);
+                OnTrashCollected?.Invoke(_trashId);
                 Destroy(gameObject);
                 yield break;
             }

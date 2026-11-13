@@ -5,11 +5,13 @@ using VContainer.Unity;
 public class GameLifetimeScope : LifetimeScope
 {
     [SerializeField] private WellnessConfig wellnessConfig;
+    [SerializeField] private TrashCatalog _trashCatalog;
 
     protected override void Configure(IContainerBuilder builder)
     {
         // Config
         builder.RegisterInstance(wellnessConfig);
+        if (_trashCatalog != null) builder.RegisterInstance(_trashCatalog);
 
         // Pure C# services
         builder.Register<WellnessService>(Lifetime.Singleton).AsImplementedInterfaces();
@@ -17,6 +19,7 @@ public class GameLifetimeScope : LifetimeScope
         builder.Register<ReefStateService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<CoralUnlockService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<QuestService>(Lifetime.Singleton).AsImplementedInterfaces();
+        builder.Register<TrashCollectionService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.RegisterEntryPoint<QuestEventRelay>();
 
         // MonoBehaviour services (must exist in scene)
@@ -43,6 +46,11 @@ public class GameLifetimeScope : LifetimeScope
         {
             foreach (QuestNpcHandler npc in FindObjectsOfType<QuestNpcHandler>())
                 resolver.Inject(npc);
+
+            // Without a catalog the panel's injection would throw and take the whole scope down.
+            if (_trashCatalog == null) return;
+            foreach (TrashCollectionPanel panel in FindObjectsOfType<TrashCollectionPanel>())
+                resolver.Inject(panel);
         });
         // TrashPickupHandler is runtime-instantiated — injected via container.InjectGameObject() in TrashSpawnerScript
     }
