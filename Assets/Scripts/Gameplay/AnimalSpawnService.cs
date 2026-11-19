@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
+using VContainer.Unity;
 
 public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
 {
@@ -11,6 +12,7 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
     [SerializeField] private Transform[] spawnPoints;
 
     [Inject] private IWellnessService _wellness;
+    [Inject] private IObjectResolver _container;
 
     public event Action<AnimalType> OnAnimalSpawned;
     public event Action<AnimalType> OnAnimalDespawned;
@@ -42,7 +44,9 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
                 ? spawnPoints[UnityEngine.Random.Range(0, spawnPoints.Length)].position
                 : transform.position;
 
-            _active[type] = Instantiate(prefab, pos, Quaternion.identity);
+            var instance = Instantiate(prefab, pos, Quaternion.identity);
+            _container?.InjectGameObject(instance);
+            _active[type] = instance;
             OnAnimalSpawned?.Invoke(type);
         }
         else if (!shouldExist && exists)

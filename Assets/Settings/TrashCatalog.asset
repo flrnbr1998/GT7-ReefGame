@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb2017b8ba6846bf9a35ee9db0f7bb45, type: 3}
+  m_Name: TrashCatalog
+  m_EditorClassIdentifier: 
+  entries:
+  - trashId: becher
+    displayName: Becher
+    icon: {fileID: 21300000, guid: a4a6fdce553334844beb75b3d29424bd, type: 3}
+  - trashId: strohhalm
+    displayName: Strohhalm
+    icon: {fileID: 21300000, guid: 88de76ca49322c647b7628970f797fd0, type: 3}
+  - trashId: random
+    displayName: "Sonstiger M\xFCll"
+    icon: {fileID: 21300000, guid: e9e46feed42a4fa4bbf6caf614afcc43, type: 3}

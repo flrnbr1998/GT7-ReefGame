@@ -131,6 +131,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   speed: 20
+  _trashId: random
 --- !u!114 &406817214095517389
 MonoBehaviour:
   m_ObjectHideFlags: 0

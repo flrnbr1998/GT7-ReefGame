@@ -145,6 +145,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   speed: 20
+  _trashId: strohhalm
 --- !u!114 &5940940753994560518
 MonoBehaviour:
   m_ObjectHideFlags: 0

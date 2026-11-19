@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b48cc95445244866b4f26570ebbcf0a8, type: 3}
+  m_Name: QuestDefinition
+  m_EditorClassIdentifier: 
+  questId: 1
+  displayText: Kannst du mir 1 Plastikbecher bringen?
+  questType: 2
+  targetAmount: 1
+  trashTag: Becher
+  zoneId: 
+  wellnessThreshold: 1.3
+  rewardUnlock: 4
+  rewardText: Danke dir!
