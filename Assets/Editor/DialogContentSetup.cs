@@ -158,7 +158,7 @@ public static class DialogContentSetup
         {
             // ── Quest available ──
             Npc(DialogGraph.DefaultEntryAvailable, DialogCameraShot.OverShoulder,
-                "Ah … ein junger Schwimmer. Bleib einen Moment bei mir.", next: "hub"),
+                "Ah … {player}, ein junger Schwimmer. Bleib einen Moment bei mir.", next: "hub"),
             Npc("hub", DialogCameraShot.NpcCloseUp, "Ich habe viele Gezeiten kommen und gehen sehen. Was führt dich her?",
                 options: new[]
                 {
@@ -212,7 +212,7 @@ public static class DialogContentSetup
         {
             // ── Quest available ──
             Npc(DialogGraph.DefaultEntryAvailable, DialogCameraShot.Wide,
-                "Ich habe dich schon von weitem gespürt – wie ein Lied im Wasser.", next: "hub"),
+                "{player} … ich habe dich schon von weitem gespürt – wie ein Lied im Wasser.", next: "hub"),
             Npc("hub", DialogCameraShot.NpcCloseUp, "Das Riff atmet wieder. Hörst du es?", options: new[]
             {
                 Option("Woher kommst du?", "info_from"),

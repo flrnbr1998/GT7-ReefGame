@@ -51,7 +51,7 @@ public sealed class ProceduralDialogBuilder
     // One line in the animal's voice with the offer's facts filled in (thanks after completion, chooser greeting).
     public string Line(DialogSituation situation, QuestOffer offer, AnimalType animal, AnimalPersonality personality,
                        string speakerName, int progress) =>
-        Fill(_lines.Pick(animal, personality, situation), offer, speakerName, progress);
+        Fill(_lines.Pick(animal, personality, situation), offer, speakerName, progress, PlayerName);
 
     // progress: current progress of the accepted quest (IQuestService.GetProgress), 0 while pending.
     public DialogGraph BuildOffer(QuestOffer offer, AnimalType animal, AnimalPersonality personality,
@@ -118,8 +118,12 @@ public sealed class ProceduralDialogBuilder
         return graph;
     }
 
-    // Placeholders: {zone} {geology} {depth} {trash} {amount} {reward} {name} {progress} {remaining}.
-    public static string Fill(string template, QuestOffer offer, string speakerName, int progress)
+    // The save's player name for {player}; set by the courier animal from IPlayerProfile.
+    public string PlayerName { get; set; } = PlayerAnimalNames.DefaultPlayerName;
+
+    // Placeholders: {zone} {geology} {depth} {trash} {amount} {reward} {name} {progress} {remaining} {player}.
+    public static string Fill(string template, QuestOffer offer, string speakerName, int progress,
+                              string playerName = PlayerAnimalNames.DefaultPlayerName)
     {
         if (string.IsNullOrEmpty(template)) return string.Empty;
 
@@ -138,6 +142,7 @@ public sealed class ProceduralDialogBuilder
             .Replace("{amount}", amount.ToString(CultureInfo.InvariantCulture))
             .Replace("{reward}", reward)
             .Replace("{name}", speakerName ?? string.Empty)
+            .Replace("{player}", playerName ?? string.Empty)
             .Replace("{progress}", progress.ToString(CultureInfo.InvariantCulture))
             .Replace("{remaining}", Mathf.Max(0, amount - progress).ToString(CultureInfo.InvariantCulture));
     }

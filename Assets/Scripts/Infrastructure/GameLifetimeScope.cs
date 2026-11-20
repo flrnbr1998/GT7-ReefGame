@@ -15,6 +15,17 @@ public class GameLifetimeScope : LifetimeScope
     [SerializeField] private ProceduralQuestConfig _proceduralQuestConfig;
     [Tooltip("How courier animals approach the player with offers (Riff → Setup Animal Quest Givers). Without it: defaults.")]
     [SerializeField] private QuestCourierConfig _questCourierConfig;
+    [Tooltip("All story quests by id, so a save restores them before their giver spawns (Riff → Setup Save System). " +
+             "Without it, saved quests come back once their giver registers them.")]
+    [SerializeField] private QuestCatalog _questCatalog;
+
+    // Child of the project-wide scope (save slots, player profile, scene flow); created on demand when the game
+    // scene is started directly.
+    protected override void Awake()
+    {
+        parentReference.Object = ProjectLifetimeScope.Ensure();
+        base.Awake();
+    }
 
     protected override void Configure(IContainerBuilder builder)
     {
@@ -29,7 +40,8 @@ public class GameLifetimeScope : LifetimeScope
         builder.Register<PCInputService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<ReefStateService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<CoralUnlockService>(Lifetime.Singleton).AsImplementedInterfaces();
-        builder.Register<QuestService>(Lifetime.Singleton).AsImplementedInterfaces();
+        builder.Register<QuestService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+        builder.Register<PlayTimeService>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
         builder.Register<TrashCollectionService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<CoralCollectionService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<DialogService>(Lifetime.Singleton).AsImplementedInterfaces();
@@ -62,6 +74,9 @@ public class GameLifetimeScope : LifetimeScope
         builder.RegisterEntryPoint<QuestCourierDispatcher>();
         // The only reader of E: picks between quest NPCs, courier animals and reef trade stations.
         builder.RegisterEntryPoint<InteractionDirector>();
+        // Saves: restores the active slot (or the dev slot) in the build callback below, autosaves, pause menu.
+        builder.RegisterEntryPoint<SaveGameDirector>().AsSelf();
+        builder.RegisterEntryPoint<PauseMenuController>();
 
         // MonoBehaviour services (must exist in scene)
         builder.RegisterComponentInHierarchy<AudioManager>().AsImplementedInterfaces();
@@ -74,12 +89,11 @@ public class GameLifetimeScope : LifetimeScope
 
         // MonoBehaviours that receive injection
         builder.RegisterComponentInHierarchy<RiffGameLoop>();
-        builder.RegisterComponentInHierarchy<PlayerController>();
+        builder.RegisterComponentInHierarchy<PlayerController>().AsSelf().As<ISaveContributor>();
         builder.RegisterComponentInHierarchy<PickupInputHandler>();
         builder.RegisterComponentInHierarchy<CoralPlantHandler>();
         builder.RegisterComponentInHierarchy<CoralRingInventory>();
         builder.RegisterComponentInHierarchy<TrashHighlightHandler>();
-        builder.RegisterComponentInHierarchy<GameSessionController>();
         builder.RegisterComponentInHierarchy<SharkMovement>();
 
         // Zero or many quest NPCs may be in the scene — RegisterComponentInHierarchy would require exactly one.
@@ -113,10 +127,25 @@ public class GameLifetimeScope : LifetimeScope
             foreach (ReefTradeController controller in FindObjectsOfType<ReefTradeController>())
                 resolver.Inject(controller);
 
+            // The player's animal is pure look on top of the player (no scene setup step needed).
+            PlayerController player = FindObjectOfType<PlayerController>();
+            if (player != null)
+            {
+                PlayerAvatar avatar = player.GetComponent<PlayerAvatar>();
+                if (avatar == null) avatar = player.gameObject.AddComponent<PlayerAvatar>();
+                resolver.Inject(avatar);
+            }
+
             // Without a catalog the panel's injection would throw and take the whole scope down.
-            if (_trashCatalog == null) return;
-            foreach (TrashCollectionPanel panel in FindObjectsOfType<TrashCollectionPanel>())
-                resolver.Inject(panel);
+            if (_trashCatalog != null)
+                foreach (TrashCollectionPanel panel in FindObjectsOfType<TrashCollectionPanel>())
+                    resolver.Inject(panel);
+
+            // Last: everything is injected, no MonoBehaviour has run Start yet — restore the save now.
+            if (_questCatalog != null) resolver.Resolve<QuestService>().SetQuestLookup(_questCatalog.Find);
+            else Debug.LogWarning("[GameLifetimeScope] No QuestCatalog assigned — saved story quests come back only " +
+                                  "once their giver is in the scene. Run Riff → Setup Save System.", this);
+            resolver.Resolve<SaveGameDirector>().Initialize();
         });
         // TrashPickupHandler is runtime-instantiated — injected via container.InjectGameObject() in TrashSpawnerScript
     }

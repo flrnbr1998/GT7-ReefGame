@@ -194,6 +194,7 @@ public sealed class DialogPresenter : IDisposable
 
         return text
             .Replace("{name}", npc?.DisplayName ?? string.Empty)
+            .Replace("{player}", _playerName ?? string.Empty)
             .Replace("{quest}", description ?? string.Empty)
             .Replace("{objective}", objective ?? string.Empty)
             .Replace("{reward}", reward ?? string.Empty);

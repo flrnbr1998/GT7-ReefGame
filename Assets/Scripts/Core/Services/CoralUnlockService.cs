@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public class CoralUnlockService : ICoralUnlockService
+public class CoralUnlockService : ICoralUnlockService, ISaveContributor
 {
     public const CoralType StartCoral = CoralType.BubbleCoral;
 
@@ -20,7 +20,11 @@ public class CoralUnlockService : ICoralUnlockService
             OnCoralUnlocked?.Invoke(coralType);
     }
 
-    public void Restore(IEnumerable<CoralType> unlocked)
+    public void Capture(SaveGameData data) => data.unlockedCorals = new List<CoralType>(_unlocked);
+
+    public void Restore(SaveGameData data) => RestoreUnlocked(data.unlockedCorals);
+
+    public void RestoreUnlocked(IEnumerable<CoralType> unlocked)
     {
         _unlocked.Clear();
         _unlocked.Add(StartCoral);

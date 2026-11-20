@@ -4,7 +4,9 @@ using System.Linq;
 using UnityEngine;
 using VContainer;
 
-public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry
+// Also the coral part of the save game: all living corals (spawned and planted) are stored, because the
+// wellness score is derived from their count — keeping only the planted ones would drop the reef's health on load.
+public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry, ISaveContributor
 {
     public Terrain terrain;
     public int textureIndex;
@@ -18,6 +20,7 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry
     private List<Vector3> _positions;
     private readonly List<GameObject> _createdCorals = new List<GameObject>();
     private readonly List<CoralSite> _sites = new List<CoralSite>();
+    private readonly List<int> _prefabIndices = new List<int>();
 
     public event Action OnCoralsChanged;
 
@@ -56,9 +59,12 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry
 
     public GameObject SpawnCoralAt(Vector3 worldPosition) => SpawnAt(worldPosition, _selectedIndex);
 
-    private GameObject SpawnAt(Vector3 spawnPos, int coralIndex)
+    private GameObject SpawnAt(Vector3 spawnPos, int coralIndex) => SpawnAt(spawnPos, Quaternion.identity, coralIndex, false);
+
+    // grown: restored from a save — the L-system builds its branches without waiting between segments.
+    private GameObject SpawnAt(Vector3 spawnPos, Quaternion rotation, int coralIndex, bool grown)
     {
-        GameObject obj = Instantiate(corals[coralIndex], spawnPos, Quaternion.identity);
+        GameObject obj = Instantiate(corals[coralIndex], spawnPos, rotation);
         obj.transform.SetParent(transform);
 
         ISpawnable spawnable = obj.GetComponent<ISpawnable>();
@@ -70,7 +76,10 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry
 
         _createdCorals.Add(obj);
         _sites.Add(new CoralSite(spawnPos, CoralTypeResolver.FromPrefabName(GetCoralName(coralIndex))));
-        obj.GetComponent<CoralGrowthBase>()?.SetColorEffectService(_colorEffect);
+        _prefabIndices.Add(coralIndex);
+        var growth = obj.GetComponent<CoralGrowthBase>();
+        growth?.SetColorEffectService(_colorEffect);
+        if (growth != null && grown) growth.growthSpeed = 0f;
 
         MeshRenderer mr = obj.GetComponent<MeshRenderer>();
         if (mr != null) mr.enabled = true;
@@ -99,6 +108,51 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry
         return _createdCorals.Count;
     }
 
+    public void Capture(SaveGameData data)
+    {
+        PruneDestroyed();
+        data.corals = new List<CoralSaveData>(_createdCorals.Count);
+        for (int i = 0; i < _createdCorals.Count; i++)
+        {
+            Transform coral = _createdCorals[i].transform;
+            data.corals.Add(new CoralSaveData
+            {
+                prefabIndex = _prefabIndices[i],
+                type = _sites[i].Type,
+                position = _sites[i].Position,
+                rotation = coral.rotation,
+            });
+        }
+    }
+
+    public void Restore(SaveGameData data)
+    {
+        foreach (GameObject coral in _createdCorals)
+            if (coral != null) Destroy(coral);
+        _createdCorals.Clear();
+        _sites.Clear();
+        _prefabIndices.Clear();
+        if (data.corals == null || corals == null || corals.Length == 0) return;
+
+        foreach (CoralSaveData saved in data.corals)
+        {
+            int index = PrefabIndexFor(saved);
+            if (index >= 0) SpawnAt(saved.position, saved.rotation, index, grown: true);
+        }
+    }
+
+    // The saved index, unless the prefab list changed since: then the first prefab of the saved type.
+    private int PrefabIndexFor(CoralSaveData saved)
+    {
+        if (saved == null) return -1;
+        if (saved.prefabIndex >= 0 && saved.prefabIndex < corals.Length && corals[saved.prefabIndex] != null &&
+            CoralTypeResolver.FromPrefabName(GetCoralName(saved.prefabIndex)) == saved.type)
+            return saved.prefabIndex;
+        for (int i = 0; i < corals.Length; i++)
+            if (corals[i] != null && CoralTypeResolver.FromPrefabName(GetCoralName(i)) == saved.type) return i;
+        return -1;
+    }
+
     private bool PruneDestroyed()
     {
         bool removed = false;
@@ -107,6 +161,7 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry
             if (_createdCorals[i] != null) continue;
             _createdCorals.RemoveAt(i);
             _sites.RemoveAt(i);
+            _prefabIndices.RemoveAt(i);
             removed = true;
         }
         return removed;

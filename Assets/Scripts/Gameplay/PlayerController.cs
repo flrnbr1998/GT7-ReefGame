@@ -1,7 +1,7 @@
 using UnityEngine;
 using VContainer;
 
-public class PlayerController : MonoBehaviour
+public class PlayerController : MonoBehaviour, ISaveContributor
 {
     [SerializeField] private float speed = 1f;
     [SerializeField] private Terrain terrain;
@@ -44,6 +44,24 @@ public class PlayerController : MonoBehaviour
         float target = Mathf.Atan2(toPartner.x, toPartner.z);
         float t = 1f - Mathf.Exp(-_dialogTurnSharpness * Time.unscaledDeltaTime);
         _angle = Mathf.LerpAngle(_angle * Mathf.Rad2Deg, target * Mathf.Rad2Deg, t) * Mathf.Deg2Rad;
+    }
+
+    public void Capture(SaveGameData data)
+    {
+        data.player.hasPose = true;
+        data.player.position = transform.position;
+        data.player.heading = _angle;
+    }
+
+    // A new slot keeps the scene's start position.
+    public void Restore(SaveGameData data)
+    {
+        if (!data.player.hasPose) return;
+        _angle = data.player.heading;
+        Vector3 position = data.player.position;
+        position.y = SampleTerrainHeight(position);
+        transform.SetPositionAndRotation(position,
+            Quaternion.LookRotation(new Vector3(Mathf.Sin(_angle), 0f, Mathf.Cos(_angle))));
     }
 
     private float SampleTerrainHeight(Vector3 position)

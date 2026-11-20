@@ -39,8 +39,10 @@ public class DialogController : MonoBehaviour
         _resolver.TryResolve(out CoralCatalog coralCatalog);
         InventoryTheme theme = InventoryTheme.OrDefault(_theme);
         var formatter = new QuestObjectiveFormatter(trashCatalog, coralCatalog, _wellnessIcon, theme.progress);
+        // The save's player name labels the player's lines and fills {player}; without a save scope: the fallback.
+        string playerName = _resolver.TryResolve(out IPlayerProfile profile) ? profile.PlayerName : _playerName;
         _presenter = new DialogPresenter(_panel, _dialogs, _input, _quests, formatter,
-            theme.dialogCharactersPerSecond, _playerName);
+            theme.dialogCharactersPerSecond, playerName);
         IsReady = true;
     }
 

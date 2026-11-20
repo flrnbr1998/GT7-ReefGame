@@ -27,6 +27,15 @@ public class CharacterPanel : MonoBehaviour
         if (_rankProgressFill != null) _rankProgressFill.color = InventoryTheme.OrDefault(_theme).progress;
     }
 
+    // portrait null = keep the serialized one.
+    public void SetCharacter(string playerName, Sprite portrait)
+    {
+        if (_nameLabel != null && !string.IsNullOrEmpty(playerName)) _nameLabel.text = playerName;
+        if (_portrait == null || portrait == null) return;
+        _portrait.sprite = portrait;
+        _portrait.preserveAspect = true;
+    }
+
     public void SetReefState(ReefState state)
     {
         if (_titleLabel != null) _titleLabel.text = RankTitle(state);

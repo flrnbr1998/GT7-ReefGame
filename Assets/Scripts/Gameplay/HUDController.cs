@@ -16,11 +16,9 @@ public class HUDController : MonoBehaviour, IHUDService
     [SerializeField] private float notificationSeconds = 3f;
 
     [Header("End Screen")]
+    [Tooltip("Left over from the old end screen; the game has no end any more, the panel is only kept hidden.")]
     [SerializeField] private GameObject endScreenPanel;
-    [SerializeField] private Text endResultLabel;
-    [SerializeField] private Text endTimeLabel;
-    [SerializeField] private Text endAnimalsLabel;
-    [SerializeField] private Button restartButton;
+    [SerializeField] private float savedHintSeconds = 1.5f;
 
     [Header("Inventory Panel")]
     [SerializeField] private CanvasGroup inventoryGroup;
@@ -62,6 +60,8 @@ public class HUDController : MonoBehaviour, IHUDService
     [Inject] private ICoralSeedlingService _seedlings;
     [Inject] private IReefTradeService _trade;
     [Inject] private IObjectResolver _resolver;
+    [Inject] private IPlayerProfile _profile;
+    [Inject] private IPlayTimeService _playTime;
 
     public bool IsVisible { get; private set; }
     public event Action<bool> OnVisibilityChanged;
@@ -77,13 +77,13 @@ public class HUDController : MonoBehaviour, IHUDService
     private Coroutine _fade;
     private Coroutine _notification;
     private int _questsCompleted;
-    private bool _endScreenShown;
+    private Text _savedLabel;
+    private Coroutine _savedHint;
 
     private void Start()
     {
         if (endScreenPanel != null) endScreenPanel.SetActive(false);
         if (animalReturnLabel != null) animalReturnLabel.gameObject.SetActive(false);
-        if (restartButton != null) restartButton.onClick.AddListener(RestartScene);
 
         SetInventoryAlpha(0f);
 
@@ -139,15 +139,14 @@ public class HUDController : MonoBehaviour, IHUDService
             if (_input.IsInventoryTabNextTriggered()) ShowTab(tabBar.Next());
             else if (_input.IsInventoryTabPreviousTriggered()) ShowTab(tabBar.Previous());
         }
-        // A restart reloads the scene, so time since level load is the session time.
-        if (IsVisible && footer != null) footer.SetSessionTime(Time.timeSinceLevelLoad);
+        if (IsVisible && footer != null) footer.SetSessionTime((float)_playTime.PlayTimeSeconds);
         _mapPresenter?.Tick();
     }
 
     // Opening needs free movement: dialogs and the trade menu lock it and release it one frame after closing,
     // so the Tab that closes the trade menu does not open the inventory in the same frame.
     private bool CanToggleInventory() =>
-        !_endScreenShown && !_dialogs.IsActive && !_trade.IsOpen && (IsVisible || _input.IsMovementEnabled);
+        !_dialogs.IsActive && !_trade.IsOpen && (IsVisible || _input.IsMovementEnabled);
 
     // ── IHUDService ───────────────────────────────────────────────────────────
 
@@ -160,21 +159,38 @@ public class HUDController : MonoBehaviour, IHUDService
         _notification = StartCoroutine(ShowNotificationRoutine(message));
     }
 
-    public void ShowEndScreen(bool won, float sessionTime, int animalsReturned)
+    public void ShowSavedHint()
     {
-        _endScreenShown = true;
-        SetInventoryVisible(false);
-
-        if (endScreenPanel != null) endScreenPanel.SetActive(true);
-        if (endResultLabel  != null) endResultLabel.text  = won ? "Riff gerettet!" : "Riff zerstört";
-        if (endTimeLabel    != null) endTimeLabel.text    = $"Zeit: {Mathf.RoundToInt(sessionTime)}s";
-        if (endAnimalsLabel != null) endAnimalsLabel.text = $"Tiere zurückgekehrt: {animalsReturned}";
+        Text label = SavedLabel();
+        if (label == null) return;
+        if (_savedHint != null) StopCoroutine(_savedHint);
+        _savedHint = StartCoroutine(ShowSavedHintRoutine(label));
     }
 
-    public void HideEndScreen()
+    private IEnumerator ShowSavedHintRoutine(Text label)
     {
-        _endScreenShown = false;
-        if (endScreenPanel != null) endScreenPanel.SetActive(false);
+        label.gameObject.SetActive(true);
+        yield return new WaitForSecondsRealtime(savedHintSeconds);
+        label.gameObject.SetActive(false);
+        _savedHint = null;
+    }
+
+    // A smaller copy of the notification label in the lower right corner, so both can show at once.
+    private Text SavedLabel()
+    {
+        if (_savedLabel != null || animalReturnLabel == null) return _savedLabel;
+        _savedLabel = Instantiate(animalReturnLabel, animalReturnLabel.transform.parent);
+        _savedLabel.name = "SavedHint";
+        _savedLabel.text = "Gespeichert";
+        _savedLabel.fontSize = Mathf.Max(12, Mathf.RoundToInt(animalReturnLabel.fontSize * 0.6f));
+        _savedLabel.alignment = TextAnchor.LowerRight;
+        _savedLabel.raycastTarget = false;
+        var rect = (RectTransform)_savedLabel.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
+        rect.anchoredPosition = new Vector2(-24f, 24f);
+        rect.sizeDelta = new Vector2(260f, 40f);
+        _savedLabel.gameObject.SetActive(false);
+        return _savedLabel;
     }
 
     // ── Inventory ─────────────────────────────────────────────────────────────
@@ -226,6 +242,7 @@ public class HUDController : MonoBehaviour, IHUDService
         _resolver.TryResolve(out TrashCatalog trashCatalog);
         _resolver.TryResolve(out CoralCatalog coralCatalog);
         _coralCatalog = coralCatalog;
+        ShowCharacter();
         _questFormatter = new QuestObjectiveFormatter(trashCatalog, coralCatalog, wellnessIcon,
             InventoryTheme.OrDefault(theme).progress, _zones);
 
@@ -420,6 +437,15 @@ public class HUDController : MonoBehaviour, IHUDService
         if (playerStatsPanel != null) playerStatsPanel.SetSeedlingCount(type, count);
     }
 
+    // Name and portrait come from the active save; without an animal catalog the panel keeps its fish portrait.
+    private void ShowCharacter()
+    {
+        if (characterPanel == null) return;
+        _resolver.TryResolve(out PlayerAnimalCatalog animals);
+        PlayerAnimalCatalog.Entry entry = animals != null ? animals.Find(_profile.Animal) : null;
+        characterPanel.SetCharacter(_profile.PlayerName, entry != null ? entry.portrait : null);
+    }
+
     private void HandleCoralUnlocked(CoralType type)
     {
         ShowNotification($"Neue Koralle freigeschaltet: {CoralTypeNames.DisplayName(type, _coralCatalog)}");
@@ -440,10 +466,4 @@ public class HUDController : MonoBehaviour, IHUDService
         _notification = null;
     }
 
-    private static void RestartScene()
-    {
-        Time.timeScale = 1f;
-        UnityEngine.SceneManagement.SceneManager.LoadScene(
-            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
-    }
 }

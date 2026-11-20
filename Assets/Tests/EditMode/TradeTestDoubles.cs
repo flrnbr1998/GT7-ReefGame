@@ -29,7 +29,7 @@ internal sealed class TradeFakeUnlocks : ICoralUnlockService
     public event Action OnUnlocksRestored { add { } remove { } }
     public IReadOnlyCollection<CoralType> Unlocked => _unlocked;
     public bool IsUnlocked(CoralType coralType) => _unlocked.Contains(coralType);
-    public void Restore(IEnumerable<CoralType> unlocked) { }
+    public void RestoreUnlocked(IEnumerable<CoralType> unlocked) { }
 
     public void Unlock(CoralType coralType)
     {
@@ -71,6 +71,8 @@ internal sealed class FakeTradeInput : IInputService
     public int GetTradeOfferNavigation() => Navigation;
     public bool IsTradeConfirmTriggered() => Confirm;
     public bool IsTradeCloseTriggered() => Close;
+    public bool IsPauseTriggered() => false;
+    public bool IsPauseCloseTriggered() => false;
 
     public void Release()
     {

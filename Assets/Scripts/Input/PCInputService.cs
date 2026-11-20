@@ -75,4 +75,8 @@ public class PCInputService : IInputService
 
     public bool IsTradeCloseTriggered() =>
         Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I);
+
+    public bool IsPauseTriggered() => IsMovementEnabled && Input.GetKeyDown(KeyCode.Escape);
+
+    public bool IsPauseCloseTriggered() => Input.GetKeyDown(KeyCode.Escape);
 }

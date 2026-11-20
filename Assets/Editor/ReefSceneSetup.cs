@@ -56,8 +56,6 @@ public static class ReefSceneSetup
     {
         EnsureEventSystem();
 
-        if (Object.FindObjectOfType<GameSessionController>() == null)
-            CreateGO("GameSessionController").AddComponent<GameSessionController>();
 
         if (Object.FindObjectOfType<AnimalSpawnService>() == null)
         {
@@ -206,46 +204,13 @@ public static class ReefSceneSetup
         arLabel.GetComponent<Text>().color = new Color(0.3f, 1f, 0.5f);
         arLabel.SetActive(false);
 
-        // ── End Screen panel (center)
-        GameObject endPanel = UIPanel(canvasGo, "EndScreenPanel",
-            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            Vector2.zero, new Vector2(440, 340));
-        endPanel.GetComponent<Image>().color = new Color(0f, 0.08f, 0.18f, 0.92f);
-
-        GameObject resultLabel  = UIText(endPanel, "ResultLabel",  "Riff gerettet!", font, 30,
-            new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
-            new Vector2(0, -24), new Vector2(-20, 50));
-        GameObject timeLabel    = UIText(endPanel, "TimeLabel",    "Zeit: 0s",       font, 22,
-            new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
-            new Vector2(0, -100), new Vector2(-20, 36));
-        GameObject animalsLabel = UIText(endPanel, "AnimalsLabel", "Tiere: 0",       font, 22,
-            new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1),
-            new Vector2(0, -148), new Vector2(-20, 36));
-
-        var btnRoot = DefaultControls.CreateButton(new DefaultControls.Resources());
-        btnRoot.name = "RestartButton";
-        btnRoot.transform.SetParent(endPanel.transform, false);
-        var btnRt = btnRoot.GetComponent<RectTransform>();
-        btnRt.anchorMin = new Vector2(0.5f, 0); btnRt.anchorMax = new Vector2(0.5f, 0);
-        btnRt.pivot = new Vector2(0.5f, 0);
-        btnRt.anchoredPosition = new Vector2(0, 24);
-        btnRt.sizeDelta = new Vector2(220, 54);
-        btnRoot.GetComponent<Image>().color = new Color(0.1f, 0.55f, 0.2f);
-        var btnText = btnRoot.GetComponentInChildren<Text>();
-        if (btnText != null) { btnText.text = "Nochmal spielen"; btnText.font = font; btnText.fontSize = 20; }
-
-        endPanel.SetActive(false);
+        // The game has no end any more (endless game with save slots), so there is no end screen.
 
         // ── Wire HUDController references
         var so = new SerializedObject(hud);
         so.FindProperty("wellnessSlider").objectReferenceValue    = slider;
         so.FindProperty("wellnessLabel").objectReferenceValue     = wLabel.GetComponent<Text>();
         so.FindProperty("animalReturnLabel").objectReferenceValue = arLabel.GetComponent<Text>();
-        so.FindProperty("endScreenPanel").objectReferenceValue    = endPanel;
-        so.FindProperty("endResultLabel").objectReferenceValue    = resultLabel.GetComponent<Text>();
-        so.FindProperty("endTimeLabel").objectReferenceValue      = timeLabel.GetComponent<Text>();
-        so.FindProperty("endAnimalsLabel").objectReferenceValue   = animalsLabel.GetComponent<Text>();
-        so.FindProperty("restartButton").objectReferenceValue     = btnRoot.GetComponent<Button>();
         so.ApplyModifiedProperties();
 
         Debug.Log("[ReefSetup] HUD Canvas created and wired.");

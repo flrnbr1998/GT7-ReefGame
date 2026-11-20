@@ -32,4 +32,9 @@ public interface IInputService
     int GetTradeOfferNavigation();
     bool IsTradeConfirmTriggered();
     bool IsTradeCloseTriggered();
+
+    // Escape opens the pause menu only while movement is free; dialogs and the trade menu keep their own Escape.
+    bool IsPauseTriggered();
+    // Escape (or the same key again) while the pause menu is open.
+    bool IsPauseCloseTriggered();
 }

@@ -25,7 +25,7 @@ public class CoralUnlockServiceTests
     }
 
     [Test]
-    public void Restore_ReplacesTheSetKeepsTheStartCoralAndStaysSilent()
+    public void RestoreUnlocked_ReplacesTheSetKeepsTheStartCoralAndStaysSilent()
     {
         var service = new CoralUnlockService();
         service.Unlock(CoralType.RandomCoral);
@@ -33,7 +33,7 @@ public class CoralUnlockServiceTests
         service.OnCoralUnlocked += _ => unlockedEvents++;
         service.OnUnlocksRestored += () => restoredEvents++;
 
-        service.Restore(new[] { CoralType.RedCoral, (CoralType)99 });
+        service.RestoreUnlocked(new[] { CoralType.RedCoral, (CoralType)99 });
 
         Assert.That(service.Unlocked, Is.EquivalentTo(new[] { CoralType.BubbleCoral, CoralType.RedCoral }));
         Assert.That(service.IsUnlocked(CoralType.RandomCoral), Is.False);
@@ -42,11 +42,11 @@ public class CoralUnlockServiceTests
     }
 
     [Test]
-    public void Restore_NullKeepsOnlyTheStartCoral()
+    public void RestoreUnlocked_NullKeepsOnlyTheStartCoral()
     {
         var service = new CoralUnlockService();
         service.Unlock(CoralType.TreeCoral);
-        service.Restore(null);
+        service.RestoreUnlocked(null);
         Assert.That(service.Unlocked, Is.EquivalentTo(new[] { CoralType.BubbleCoral }));
     }
 }

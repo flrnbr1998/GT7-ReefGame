@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public class CoralSeedlingService : ICoralSeedlingService
+public class CoralSeedlingService : ICoralSeedlingService, ISaveContributor
 {
     public int TotalCount { get; private set; }
     public event Action<CoralType, int> OnSeedlingsChanged;
@@ -36,6 +36,25 @@ public class CoralSeedlingService : ICoralSeedlingService
         for (int i = 0; i < _counts.Length; i++)
             if (_counts[i] != 0) Set((CoralType)i, 0);
         ApplyStartStock();
+    }
+
+    public void Capture(SaveGameData data)
+    {
+        data.seedlings = new List<CoralCountSaveData>();
+        for (int i = 0; i < _counts.Length; i++)
+            if (_counts[i] > 0) data.seedlings.Add(new CoralCountSaveData((CoralType)i, _counts[i]));
+    }
+
+    // A saved game replaces the start stock entirely; zero seedlings is a valid saved state.
+    public void Restore(SaveGameData data)
+    {
+        var restored = new int[_counts.Length];
+        if (data.seedlings != null)
+            foreach (CoralCountSaveData entry in data.seedlings)
+                if (entry != null && (int)entry.type >= 0 && (int)entry.type < restored.Length && entry.count > 0)
+                    restored[(int)entry.type] += entry.count;
+        for (int i = 0; i < _counts.Length; i++)
+            if (_counts[i] != restored[i]) Set((CoralType)i, restored[i]);
     }
 
     private void ApplyStartStock()

@@ -31,6 +31,7 @@ public class AnimalQuestGiver : MonoBehaviour, IQuestCourier, IDialogParticipant
     [Inject] private IInputService _input;
     [Inject] private IReefTradeService _trade;
     [Inject] private QuestCourierConfig _config;
+    [Inject] private IPlayerProfile _profile;
 
     // Animals are scene objects or spawned prefabs (zero or many); the dispatcher and the map read them from here.
     private static readonly List<AnimalQuestGiver> _active = new List<AnimalQuestGiver>();
@@ -154,8 +155,16 @@ public class AnimalQuestGiver : MonoBehaviour, IQuestCourier, IDialogParticipant
 
     private string SpeakerName => _storyHost != null ? _storyHost.DisplayName : DisplayName;
 
-    private ProceduralDialogBuilder Builder =>
-        _builder ??= new ProceduralDialogBuilder(() => ScriptableObject.CreateInstance<DialogGraph>(), new DialogLinePicker());
+    private ProceduralDialogBuilder Builder
+    {
+        get
+        {
+            if (_builder != null) return _builder;
+            _builder = new ProceduralDialogBuilder(() => ScriptableObject.CreateInstance<DialogGraph>(), new DialogLinePicker());
+            if (_profile != null) _builder.PlayerName = _profile.PlayerName;
+            return _builder;
+        }
+    }
 
     private void Awake()
     {

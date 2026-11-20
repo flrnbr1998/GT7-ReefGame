@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 
-public class ReefTradeService : IReefTradeService
+public class ReefTradeService : IReefTradeService, ISaveContributor
 {
     private readonly ITrashCollectionService _trash;
     private readonly ICoralSeedlingService _seedlings;
     private readonly ICoralUnlockService _unlocks;
     private readonly IWellnessService _wellness;
-    // Trades done per "stationId/offerId" this session (the scene reload of a restart clears it).
+    // Trades done per "stationId/offerId"; saved with the slot, so limited offers stay sold out.
     private readonly Dictionary<string, int> _traded = new Dictionary<string, int>();
 
     public bool IsOpen => CurrentStation != null;
@@ -71,6 +71,21 @@ public class ReefTradeService : IReefTradeService
         if (offer == null || !offer.HasLimitedStock) return -1;
         _traded.TryGetValue(StockKey(station, offer), out int traded);
         return Math.Max(0, offer.stockPerSession - traded);
+    }
+
+    public void Capture(SaveGameData data)
+    {
+        data.tradesDone = new List<CountSaveData>(_traded.Count);
+        foreach (KeyValuePair<string, int> pair in _traded)
+            if (pair.Value > 0) data.tradesDone.Add(new CountSaveData(pair.Key, pair.Value));
+    }
+
+    public void Restore(SaveGameData data)
+    {
+        _traded.Clear();
+        if (data.tradesDone == null) return;
+        foreach (CountSaveData entry in data.tradesDone)
+            if (entry != null && !string.IsNullOrEmpty(entry.id) && entry.count > 0) _traded[entry.id] = entry.count;
     }
 
     public bool TryTrade(IReefTradeStation station, TradeOffer offer)

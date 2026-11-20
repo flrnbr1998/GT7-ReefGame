@@ -7,7 +7,6 @@ public interface IHUDService
 
     void Toggle();
     void ShowNotification(string message);
-
-    void ShowEndScreen(bool won, float sessionTime, int animalsReturned);
-    void HideEndScreen();
+    // Small, unobtrusive "saved" hint in a corner; does not replace a running notification.
+    void ShowSavedHint();
 }

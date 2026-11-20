@@ -19,7 +19,7 @@ public class QuestServiceTests
         public IReadOnlyCollection<CoralType> Unlocked => new[] { CoralType.BubbleCoral };
         public bool IsUnlocked(CoralType coralType) => true;
         public void Unlock(CoralType coralType) { }
-        public void Restore(IEnumerable<CoralType> unlocked) { }
+        public void RestoreUnlocked(IEnumerable<CoralType> unlocked) { }
     }
 
     private readonly List<QuestDefinition> _created = new List<QuestDefinition>();

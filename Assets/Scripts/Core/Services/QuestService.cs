@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class QuestService : IQuestService
+public class QuestService : IQuestService, ISaveContributor
 {
     public IReadOnlyList<QuestDefinition> ActiveQuests => _activeQuests;
     public QuestDefinition ActiveStoryQuest
@@ -38,6 +38,9 @@ public class QuestService : IQuestService
     // Completing a quest mutates _active (and listeners may start the next one), so notifications iterate a copy.
     private readonly List<RunningQuest> _iteration = new List<RunningQuest>();
     private int _iterationDepth;
+    // Saved story quests whose definition was not in the catalog: applied when the giver registers the quest.
+    private readonly Dictionary<string, QuestSaveData> _pending = new Dictionary<string, QuestSaveData>();
+    private Func<string, QuestDefinition> _findQuest;
 
     // seedlings is optional so tests without a seedling stock can leave it out; rewards are then not paid.
     public QuestService(ICoralUnlockService unlocks, IWellnessService wellness, ICoralSeedlingService seedlings = null)
@@ -47,6 +50,9 @@ public class QuestService : IQuestService
         _seedlings = seedlings;
         _wellness.OnScoreChanged += HandleScoreChanged;
     }
+
+    // Where restored quest ids are looked up (QuestCatalog); without it, quests come back lazily via their givers.
+    public void SetQuestLookup(Func<string, QuestDefinition> findQuest) => _findQuest = findQuest;
 
     public void RegisterAvailable(QuestDefinition quest, string giverId)
     {
@@ -144,7 +150,80 @@ public class QuestService : IQuestService
         if (quest == null) return null;
         foreach (QuestLogEntry entry in _entries)
             if (entry.Quest == quest) return entry;
-        return null;
+        return RestorePending(quest);
+    }
+
+    // Only story quests are saved: procedural ones are built at runtime from trash that does not survive a
+    // reload, so their offers and accepted quests simply start over (no reward is lost — none was paid yet).
+    public void Capture(SaveGameData data)
+    {
+        data.quests = new List<QuestSaveData>();
+        foreach (QuestLogEntry entry in _entries)
+        {
+            if (entry.Quest.origin != QuestOrigin.Story || string.IsNullOrEmpty(entry.Quest.questId)) continue;
+            data.quests.Add(new QuestSaveData
+            {
+                questId = entry.Quest.questId,
+                giverId = entry.GiverId,
+                status = entry.Status,
+                progress = entry.Progress,
+            });
+        }
+        foreach (QuestSaveData pending in _pending.Values) data.quests.Add(pending);
+    }
+
+    public void Restore(SaveGameData data)
+    {
+        _entries.Clear();
+        _active.Clear();
+        _pending.Clear();
+        if (data.quests != null)
+        {
+            foreach (QuestSaveData saved in data.quests)
+            {
+                if (saved == null || string.IsNullOrEmpty(saved.questId)) continue;
+                QuestDefinition quest = _findQuest?.Invoke(saved.questId);
+                if (quest != null) Apply(quest, saved);
+                else _pending[saved.questId] = saved;
+            }
+        }
+        RebuildActiveList();
+        foreach (QuestLogEntry entry in _entries) OnQuestRegistered?.Invoke(entry);
+    }
+
+    private QuestLogEntry RestorePending(QuestDefinition quest)
+    {
+        if (_pending.Count == 0 || string.IsNullOrEmpty(quest.questId) ||
+            !_pending.TryGetValue(quest.questId, out QuestSaveData saved)) return null;
+        _pending.Remove(quest.questId);
+        QuestLogEntry entry = Apply(quest, saved);
+        RebuildActiveList();
+        OnQuestRegistered?.Invoke(entry);
+        return entry;
+    }
+
+    // A saved active quest only comes back if its slot is free; otherwise it is offered again.
+    private QuestLogEntry Apply(QuestDefinition quest, QuestSaveData saved)
+    {
+        var entry = new QuestLogEntry(quest, saved.giverId)
+        {
+            Status = saved.status,
+            Progress = Mathf.Clamp(saved.progress, 0, Mathf.Max(0, quest.targetAmount)),
+        };
+        if (entry.Status == QuestStatus.Active && !HasFreeSlot(quest.origin))
+        {
+            entry.Status = QuestStatus.Available;
+            entry.Progress = 0;
+        }
+        _entries.Add(entry);
+        if (entry.Status == QuestStatus.Active)
+            _active.Add(new RunningQuest
+            {
+                Entry = entry,
+                HoldSeconds = entry.Progress,
+                Holding = _wellness.Score >= quest.wellnessThreshold,
+            });
+        return entry;
     }
 
     public int GetProgress(QuestDefinition quest) => Find(quest)?.Entry.Progress ?? 0;

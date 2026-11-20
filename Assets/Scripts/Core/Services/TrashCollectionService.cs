@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-public class TrashCollectionService : ITrashCollectionService
+public class TrashCollectionService : ITrashCollectionService, ISaveContributor
 {
     public const string UnknownTrashId = "unknown";
 
@@ -70,6 +70,42 @@ public class TrashCollectionService : ITrashCollectionService
             OnTrashCountChanged?.Invoke(id, 0);
         foreach (string id in held)
             OnHeldCountChanged?.Invoke(id, 0);
+    }
+
+    public void Capture(SaveGameData data)
+    {
+        data.trashCollected = ToList(_counts);
+        data.trashHeld = ToList(_held);
+    }
+
+    public void Restore(SaveGameData data)
+    {
+        Reset();
+        TotalCount = Fill(_counts, data.trashCollected, OnTrashCountChanged);
+        TotalHeld = Fill(_held, data.trashHeld, OnHeldCountChanged);
+    }
+
+    private static List<CountSaveData> ToList(Dictionary<string, int> counts)
+    {
+        var list = new List<CountSaveData>(counts.Count);
+        foreach (KeyValuePair<string, int> pair in counts)
+            if (pair.Value > 0) list.Add(new CountSaveData(pair.Key, pair.Value));
+        return list;
+    }
+
+    private static int Fill(Dictionary<string, int> counts, List<CountSaveData> saved, Action<string, int> changed)
+    {
+        int total = 0;
+        if (saved == null) return 0;
+        foreach (CountSaveData entry in saved)
+        {
+            if (entry == null || entry.count <= 0) continue;
+            string id = Normalize(entry.id);
+            counts[id] = (counts.TryGetValue(id, out int previous) ? previous : 0) + entry.count;
+            total += entry.count;
+            changed?.Invoke(id, counts[id]);
+        }
+        return total;
     }
 
     // The same kind may sit under several keys ("Becher", "becher"), so the amount is taken key by key.

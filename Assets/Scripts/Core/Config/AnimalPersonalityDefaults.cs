@@ -37,7 +37,7 @@ public static class AnimalPersonalityDefaults
             {
                 [DialogSituation.Greeting] = new[]
                 {
-                    "He, du! Kurz Zeit?",
+                    "He, {player}! Kurz Zeit?",
                     "Gut, dass du kommst. Ich hab was.",
                     "Du schon wieder. Passt gut.",
                     "Halt mal an. Arbeit für dich.",
@@ -97,7 +97,7 @@ public static class AnimalPersonalityDefaults
             {
                 [DialogSituation.Greeting] = new[]
                 {
-                    "Ah, da bist du. Bleib einen Moment bei mir.",
+                    "Ah, {player}, da bist du. Bleib einen Moment bei mir.",
                     "Langsam, kleiner Schwimmer. Ich habe auf dich gewartet.",
                     "Die Strömung hat dich zu mir getragen. Das ist gut.",
                     "Hundert Jahre schwimme ich schon hier. Hör mir kurz zu.",
@@ -157,7 +157,7 @@ public static class AnimalPersonalityDefaults
                 [DialogSituation.Greeting] = new[]
                 {
                     "Ich habe deinen Schatten im Licht gesehen. Hör zu.",
-                    "Die Wellen flüstern von dir, Schwimmer.",
+                    "Die Wellen flüstern deinen Namen, {player}.",
                     "Gleite mit mir, nur einen Atemzug lang.",
                     "Aus der Weite komme ich zu dir. Ich trage eine Bitte.",
                 },
@@ -217,7 +217,7 @@ public static class AnimalPersonalityDefaults
                 {
                     "Keine Angst. Ich beiße nur, wenn's sein muss. Hör zu.",
                     "Ja, ja, ich bin's. Der Hai. Bleib, wo du bist.",
-                    "Grmpf. Hab dich gesucht. Kurz was Wichtiges.",
+                    "Grmpf. {player}. Hab dich gesucht. Kurz was Wichtiges.",
                     "Schwimm nicht weg. Ich mach das hier auch nicht gern.",
                 },
                 [DialogSituation.ZoneConcern] = new[]
