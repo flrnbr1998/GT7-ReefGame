@@ -3,7 +3,6 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public static class TrashCollectionSetup
@@ -13,11 +12,56 @@ public static class TrashCollectionSetup
     private const string PanelName = "TrashCollectionPanel";
     private const int IconResolution = 256;
 
-    private static readonly (string trashId, string displayName, string prefabPath)[] _trashTypes =
+    private const string Barrels = "Assets/ThirdParty/Barrels";
+    private const string Barrier = "Assets/ThirdParty/Concrete Barrier";
+    private const string Chairs = "Assets/ThirdParty/SpaceZeta_PlasticChairTableSet/Prefabs";
+
+    // The first prefab of each type is rendered as its icon.
+    private static readonly (string trashId, string displayName, string[] prefabPaths)[] _trashTypes =
     {
-        ("becher", "Becher", "Assets/Prefabs/Trash/becher.prefab"),
-        ("strohhalm", "Strohhalm", "Assets/Prefabs/Trash/strohhalm.prefab"),
-        ("random", "Sonstiger Müll", "Assets/Prefabs/Trash/random.prefab"),
+        ("becher", "Becher", new[] { "Assets/Prefabs/Trash/becher.prefab" }),
+        ("strohhalm", "Strohhalm", new[] { "Assets/Prefabs/Trash/strohhalm.prefab" }),
+        ("random", "Sonstiger Müll", new[] { "Assets/Prefabs/Trash/random.prefab" }),
+        ("fass", "Fass", new[]
+        {
+            $"{Barrels}/Set_2/Prefabs/2048/Dirt/Barrel_05.prefab",
+            $"{Barrels}/Set_2/Prefabs/2048/Dirt/Barrel_06.prefab",
+            $"{Barrels}/Set_2/Prefabs/2048/Dirt/Barrel_07.prefab",
+            $"{Barrels}/Set_2/Prefabs/2048/Dirt/Barrel_08.prefab",
+            $"{Barrels}/Set_1/Prefabs/1024/Dirt/Barrel_01.prefab",
+            $"{Barrels}/Set_1/Prefabs/1024/Dirt/Barrel_02.prefab",
+            $"{Barrels}/Set_1/Prefabs/1024/Dirt/Barrel_04.prefab",
+        }),
+        ("absperrung", "Absperrung", new[] { $"{Barrier}/barrier_plastic.prefab" }),
+        ("pylon", "Pylon", new[] { $"{Barrier}/big_cone.prefab" }),
+        ("stuhl", "Stuhl", new[]
+        {
+            $"{Chairs}/Old/ChairBlue.prefab",
+            $"{Chairs}/Old/ChairRed.prefab",
+            $"{Chairs}/Old/ChairWhite.prefab",
+            $"{Chairs}/Clean/ChairBlue.prefab",
+        }),
+        ("tisch", "Tisch", new[]
+        {
+            $"{Chairs}/Old/TableBlue.prefab",
+            $"{Chairs}/Old/TableRed.prefab",
+            $"{Chairs}/Old/TableWhite.prefab",
+        }),
+    };
+
+    // Picking these up as trash was never intended: corals got the handler with the old
+    // DestroyObject migration, the buildings are only referenced by the disabled spawner in
+    // the unused Player.prefab. TrashHighlight only acts through TrashPickupHandler, so it goes too.
+    private static readonly string[] _notTrashPrefabs =
+    {
+        "Assets/Art/Corals/BubbleCoral/BubbleCoralPrefab.prefab",
+        "Assets/Art/Corals/RandomCoral/CoralSeed.prefab",
+        "Assets/Art/Corals/RandomCoral/RandomCoral.prefab",
+        "Assets/Art/Corals/Stackhorn/StackhornCoralObject.prefab",
+        "Assets/Art/Corals/TreeCoral/TreeCoralObject.prefab",
+        "Assets/Art/CustomModels/Korallen_Element_NEW/RedCoral.prefab",
+        "Assets/ThirdParty/russian_buildings/prefabs/buildings/rus_build_2et_01.prefab",
+        "Assets/ThirdParty/russian_buildings/prefabs/buildings/rus_build_5et_04.prefab",
     };
 
     private static readonly List<string> _report = new List<string>();
@@ -30,22 +74,33 @@ public static class TrashCollectionSetup
         Directory.CreateDirectory(Path.GetDirectoryName(CatalogPath));
         AssetDatabase.Refresh();
 
-        var entries = new List<TrashCatalog.Entry>();
-        foreach ((string trashId, string displayName, string prefabPath) in _trashTypes)
-        {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (prefab == null)
-            {
-                Debug.LogWarning($"[TrashCollectionSetup] Prefab not found: {prefabPath}");
-                continue;
-            }
+        foreach (string prefabPath in _notTrashPrefabs)
+            RemoveTrashComponents(prefabPath);
+        RemoveTrashComponentsFromSceneInstances();
 
-            AssignTrashId(prefab, trashId);
+        var entries = new List<TrashCatalog.Entry>();
+        foreach ((string trashId, string displayName, string[] prefabPaths) in _trashTypes)
+        {
+            GameObject iconPrefab = null;
+            foreach (string prefabPath in prefabPaths)
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefab == null)
+                {
+                    Debug.LogWarning($"[TrashCollectionSetup] Prefab not found: {prefabPath}");
+                    continue;
+                }
+
+                AssignTrashId(prefab, trashId);
+                if (iconPrefab == null) iconPrefab = prefab;
+            }
+            if (iconPrefab == null) continue;
+
             entries.Add(new TrashCatalog.Entry
             {
                 trashId = trashId,
                 displayName = displayName,
-                icon = RenderIcon(prefab, trashId),
+                icon = RenderIcon(iconPrefab, trashId),
             });
         }
 
@@ -66,111 +121,100 @@ public static class TrashCollectionSetup
 
         AssignCatalogToScope(catalog);
         SetupPanel();
+        WarnAboutUnidentifiedSpawnedTrash(catalog);
 
         Debug.Log($"[TrashCollectionSetup] {string.Join(", ", _report)}. Save the scene with Ctrl+S.");
     }
 
     private static void AssignTrashId(GameObject prefab, string trashId)
     {
-        TrashPickupHandler handler = prefab.GetComponentInChildren<TrashPickupHandler>(true);
-        if (handler == null)
+        TrashPickupHandler[] handlers = prefab.GetComponentsInChildren<TrashPickupHandler>(true);
+        if (handlers.Length == 0)
         {
             Debug.LogWarning($"[TrashCollectionSetup] {prefab.name} has no TrashPickupHandler — trashId not set.");
             return;
         }
 
-        var serializedHandler = new SerializedObject(handler);
-        serializedHandler.FindProperty("_trashId").stringValue = trashId;
-        serializedHandler.ApplyModifiedPropertiesWithoutUndo();
+        bool changed = false;
+        foreach (TrashPickupHandler handler in handlers)
+        {
+            var serializedHandler = new SerializedObject(handler);
+            SerializedProperty idProperty = serializedHandler.FindProperty("_trashId");
+            if (idProperty.stringValue == trashId) continue;
+            idProperty.stringValue = trashId;
+            serializedHandler.ApplyModifiedPropertiesWithoutUndo();
+            changed = true;
+        }
+        if (!changed) return;
+
         PrefabUtility.SavePrefabAsset(prefab);
         _report.Add($"{prefab.name} → trashId '{trashId}'");
     }
 
+    private static void RemoveTrashComponents(string prefabPath)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[TrashCollectionSetup] Prefab not found: {prefabPath}");
+            return;
+        }
+        if (prefab.GetComponentsInChildren<TrashPickupHandler>(true).Length == 0
+            && prefab.GetComponentsInChildren<TrashHighlight>(true).Length == 0) return;
+
+        using (var scope = new PrefabUtility.EditPrefabContentsScope(prefabPath))
+        {
+            foreach (TrashPickupHandler handler in scope.prefabContentsRoot.GetComponentsInChildren<TrashPickupHandler>(true))
+                Object.DestroyImmediate(handler);
+            foreach (TrashHighlight highlight in scope.prefabContentsRoot.GetComponentsInChildren<TrashHighlight>(true))
+                Object.DestroyImmediate(highlight);
+        }
+        _report.Add($"{prefab.name}: TrashPickupHandler removed");
+    }
+
+    // Catches handlers added as instance overrides in the scene, which the prefab edit above does not reach.
+    private static void RemoveTrashComponentsFromSceneInstances()
+    {
+        var notTrash = new HashSet<string>(_notTrashPrefabs);
+        foreach (TrashPickupHandler handler in Object.FindObjectsOfType<TrashPickupHandler>(true))
+        {
+            string sourcePath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(handler.gameObject);
+            if (!notTrash.Contains(sourcePath) || !PrefabUtility.IsAddedComponentOverride(handler)) continue;
+
+            GameObject owner = handler.gameObject;
+            TrashHighlight highlight = owner.GetComponent<TrashHighlight>();
+            if (highlight != null) Undo.DestroyObjectImmediate(highlight);
+            Undo.DestroyObjectImmediate(handler);
+            EditorSceneManager.MarkSceneDirty(owner.scene);
+            _report.Add($"scene instance {owner.name}: TrashPickupHandler removed");
+        }
+    }
+
+    private static void WarnAboutUnidentifiedSpawnedTrash(TrashCatalog catalog)
+    {
+        foreach (TrashSpawnerScript spawner in Object.FindObjectsOfType<TrashSpawnerScript>(true))
+        {
+            if (spawner.objectsToSpawn == null) continue;
+            foreach (GameObject spawned in spawner.objectsToSpawn)
+            {
+                if (spawned == null) continue;
+                foreach (TrashPickupHandler handler in spawned.GetComponentsInChildren<TrashPickupHandler>(true))
+                {
+                    string trashId = new SerializedObject(handler).FindProperty("_trashId").stringValue;
+                    if (string.IsNullOrWhiteSpace(trashId))
+                        Debug.LogWarning($"[TrashCollectionSetup] Spawned prefab {spawned.name} still has an empty trashId.", spawned);
+                    else if (catalog.Find(trashId) == null)
+                        Debug.LogWarning($"[TrashCollectionSetup] Spawned prefab {spawned.name} has trashId '{trashId}' with no TrashCatalog entry.", spawned);
+                }
+            }
+        }
+    }
+
     private static Sprite RenderIcon(GameObject prefab, string trashId)
     {
-        string path = $"{IconFolder}/{trashId}.png";
-        Scene previewScene = EditorSceneManager.NewPreviewScene();
-        RenderTexture renderTexture = RenderTexture.GetTemporary(IconResolution, IconResolution, 24, RenderTextureFormat.ARGB32);
-        RenderTexture previousActive = RenderTexture.active;
-        Texture2D texture = null;
-
-        try
-        {
-            GameObject instance = Object.Instantiate(prefab);
-            SceneManager.MoveGameObjectToScene(instance, previewScene);
-            instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-
-            Bounds bounds = CalculateBounds(instance);
-            float radius = Mathf.Max(bounds.extents.magnitude, 0.01f);
-            Vector3 viewDirection = new Vector3(-1f, -0.6f, 1f).normalized;
-
-            var cameraObject = new GameObject("IconCamera");
-            SceneManager.MoveGameObjectToScene(cameraObject, previewScene);
-            var camera = cameraObject.AddComponent<Camera>();
-            // Restricts rendering to the preview scene so nothing from Riff.unity leaks into the icon.
-            camera.scene = previewScene;
-            camera.cameraType = CameraType.Preview;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            camera.orthographic = true;
-            camera.orthographicSize = radius * 1.1f;
-            camera.nearClipPlane = 0.01f;
-            camera.farClipPlane = radius * 4f + 1f;
-            camera.transform.position = bounds.center - viewDirection * (radius * 2f + 0.5f);
-            camera.transform.rotation = Quaternion.LookRotation(viewDirection, Vector3.up);
-            camera.targetTexture = renderTexture;
-
-            AddLight(previewScene, camera.transform.rotation, 1.2f);
-            AddLight(previewScene, Quaternion.Euler(-30f, 160f, 0f), 0.5f);
-
-            camera.Render();
-
-            RenderTexture.active = renderTexture;
-            texture = new Texture2D(IconResolution, IconResolution, TextureFormat.RGBA32, false);
-            texture.ReadPixels(new Rect(0, 0, IconResolution, IconResolution), 0, 0);
-            texture.Apply();
-            File.WriteAllBytes(path, texture.EncodeToPNG());
-            camera.targetTexture = null;
-        }
-        finally
-        {
-            RenderTexture.active = previousActive;
-            RenderTexture.ReleaseTemporary(renderTexture);
-            if (texture != null) Object.DestroyImmediate(texture);
-            EditorSceneManager.ClosePreviewScene(previewScene);
-        }
-
-        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-        importer.textureType = TextureImporterType.Sprite;
-        importer.spriteImportMode = SpriteImportMode.Single;
-        importer.alphaIsTransparency = true;
-        importer.mipmapEnabled = false;
-        importer.SaveAndReimport();
-
+        Sprite icon = EditorIconRenderer.RenderToSprite(prefab, $"{IconFolder}/{trashId}.png", IconResolution);
         _report.Add($"icon {trashId}.png");
-        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-    }
-
-    private static Bounds CalculateBounds(GameObject instance)
-    {
-        Renderer[] renderers = instance.GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0) return new Bounds(instance.transform.position, Vector3.one);
-
-        Bounds bounds = renderers[0].bounds;
-        foreach (Renderer renderer in renderers)
-            bounds.Encapsulate(renderer.bounds);
-        return bounds;
-    }
-
-    private static void AddLight(Scene scene, Quaternion rotation, float intensity)
-    {
-        var lightObject = new GameObject("IconLight");
-        SceneManager.MoveGameObjectToScene(lightObject, scene);
-        lightObject.transform.rotation = rotation;
-        var light = lightObject.AddComponent<Light>();
-        light.type = LightType.Directional;
-        light.intensity = intensity;
+        return icon;
     }
 
     private static void AssignCatalogToScope(TrashCatalog catalog)

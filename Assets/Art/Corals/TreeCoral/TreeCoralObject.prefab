@@ -14,8 +14,6 @@ GameObject:
   - component: {fileID: 1903701867080009843}
   - component: {fileID: 3307410711172189747}
   - component: {fileID: 1565991199134919873}
-  - component: {fileID: 5491092218459341721}
-  - component: {fileID: 499582678672015098}
   m_Layer: 0
   m_Name: TreeCoralObject
   m_TagString: Untagged
@@ -108,7 +106,7 @@ Light:
   m_Type: 2
   m_Shape: 0
   m_Color: {r: 0, g: 0.9529412, b: 0.11292966, a: 1}
-  m_Intensity: 5
+  m_Intensity: 1.5
   m_Range: 10.12
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -142,7 +140,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 0
+  m_RenderMode: 2
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -179,28 +177,3 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8152658550048559397}
   m_Mesh: {fileID: 0}
---- !u!114 &5491092218459341721
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8152658550048559397}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d782dcad109d664499b0897342fdb5f6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  speed: 20
---- !u!114 &499582678672015098
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8152658550048559397}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7f0e01fd59e9e1348ae756e66ca38d12, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 50e63d88fe748814abc8b24e23316a8d, type: 3}
+  m_Name: CoralCatalog
+  m_EditorClassIdentifier: 
+  entries:
+  - coralType: 0
+    displayName: Blasenkoralle
+    icon: {fileID: 21300000, guid: eb79777081a01fa4da7c44a47fb8637b, type: 3}
+  - coralType: 1
+    displayName: Wildkoralle
+    icon: {fileID: 21300000, guid: fa94ef2660cdd864fb11eb943ea1a5e0, type: 3}
+  - coralType: 2
+    displayName: Baumkoralle
+    icon: {fileID: 21300000, guid: 6bd8372311f839d4686c9a6e01ba940c, type: 3}
+  - coralType: 3
+    displayName: Geweihkoralle
+    icon: {fileID: 21300000, guid: 5ae470acf7d832142b6af905d7ad5a8b, type: 3}
+  - coralType: 4
+    displayName: Rote Koralle
+    icon: {fileID: 21300000, guid: 2c39e138b3c1fe74d92449ab822752dd, type: 3}

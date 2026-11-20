@@ -1,10 +1,16 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
 
 public class TrashPickupHandler : MonoBehaviour
 {
     public static event System.Action<string> OnTrashCollected;
+
+    // Trash lying in the reef — the map reads this; collected trash leaves as soon as it starts flying,
+    // destroyed trash (pickup end, wellness-0 reset) via OnDisable.
+    private static readonly List<TrashPickupHandler> _active = new List<TrashPickupHandler>();
+    public static IReadOnlyList<TrashPickupHandler> Active => _active;
 
     [SerializeField] private float speed = 20f;
     [SerializeField] private string _trashId;
@@ -14,6 +20,15 @@ public class TrashPickupHandler : MonoBehaviour
     private bool _flying;
     private Rigidbody _rb;
     private Camera _cam;
+
+    public string TrashId => _trashId;
+
+    private void OnEnable()
+    {
+        if (!_flying) _active.Add(this);
+    }
+
+    private void OnDisable() => _active.Remove(this);
 
     private void Start()
     {
@@ -25,6 +40,7 @@ public class TrashPickupHandler : MonoBehaviour
     {
         if (_flying) return;
         _flying = true;
+        _active.Remove(this);
         _feedback?.PlayPickupFeedback(transform.position);
         if (_rb != null) _rb.isKinematic = true;
         StartCoroutine(FlyToCamera());

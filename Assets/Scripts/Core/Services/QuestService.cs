@@ -1,15 +1,23 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class QuestService : IQuestService
 {
-    public QuestDefinition ActiveQuest { get; private set; }
+    public QuestDefinition ActiveQuest => _active?.Quest;
+    public IReadOnlyList<QuestLogEntry> Entries => _entries;
+
+    public event Action<QuestLogEntry> OnQuestRegistered;
+    public event Action<QuestDefinition> OnQuestStarted;
+    public event Action<QuestDefinition, int> OnQuestProgressChanged;
     public event Action<QuestDefinition> OnQuestCompleted;
 
     private readonly ICoralUnlockService _unlocks;
     private readonly IWellnessService _wellness;
+    private readonly List<QuestLogEntry> _entries = new List<QuestLogEntry>();
 
-    private int _progress;
+    // Only one quest is active at a time; the entry list already supports more if that ever changes.
+    private QuestLogEntry _active;
     private float _holdSeconds;
     private bool _holding;
 
@@ -20,33 +28,64 @@ public class QuestService : IQuestService
         _wellness.OnScoreChanged += HandleScoreChanged;
     }
 
-    public void StartQuest(QuestDefinition quest)
+    public void RegisterAvailable(QuestDefinition quest, string giverId)
     {
-        if (quest == null) return;
+        if (quest == null || GetEntry(quest) != null) return;
 
-        ActiveQuest = quest;
-        _progress = 0;
-        _holdSeconds = 0f;
-        _holding = _wellness.Score >= quest.wellnessThreshold;
+        var entry = new QuestLogEntry(quest, giverId);
+        _entries.Add(entry);
+        OnQuestRegistered?.Invoke(entry);
     }
 
-    public int GetProgress() => _progress;
+    public bool StartQuest(QuestDefinition quest)
+    {
+        if (quest == null || _active != null) return false;
+
+        QuestLogEntry entry = GetEntry(quest);
+        if (entry == null)
+        {
+            RegisterAvailable(quest, string.Empty);
+            entry = GetEntry(quest);
+        }
+        if (entry.Status != QuestStatus.Available) return false;
+
+        entry.Status = QuestStatus.Active;
+        entry.Progress = 0;
+        _active = entry;
+        _holdSeconds = 0f;
+        _holding = _wellness.Score >= quest.wellnessThreshold;
+
+        OnQuestStarted?.Invoke(quest);
+        return true;
+    }
+
+    public QuestLogEntry GetEntry(QuestDefinition quest)
+    {
+        if (quest == null) return null;
+        foreach (QuestLogEntry entry in _entries)
+            if (entry.Quest == quest) return entry;
+        return null;
+    }
+
+    public int GetProgress() => _active?.Progress ?? 0;
 
     public void NotifyTrashCollected(string trashTag)
     {
-        if (ActiveQuest == null) return;
+        if (_active == null) return;
 
+        QuestDefinition quest = _active.Quest;
         // zoneId is not evaluated until ReefZone exists.
-        bool counts = ActiveQuest.questType == QuestType.TrashZoneClear
-            || (ActiveQuest.questType == QuestType.TrashTypeCollect && trashTag == ActiveQuest.trashTag);
+        bool counts = quest.questType == QuestType.TrashZoneClear
+            || (quest.questType == QuestType.TrashTypeCollect && TrashId.Matches(trashTag, quest.trashTag));
 
-        if (counts) SetProgress(_progress + 1);
+        if (counts) AdvanceTo(_active.Progress + 1);
     }
 
     public void NotifyCoralPlanted(CoralType coralType)
     {
-        if (ActiveQuest == null || ActiveQuest.questType != QuestType.CoralPlant) return;
-        SetProgress(_progress + 1);
+        if (_active == null || _active.Quest.questType != QuestType.CoralPlant) return;
+        if (!_active.Quest.anyCoralType && coralType != _active.Quest.coralType) return;
+        AdvanceTo(_active.Progress + 1);
     }
 
     public void Tick(float deltaTime)
@@ -54,33 +93,45 @@ public class QuestService : IQuestService
         if (!IsWellnessHoldActive || !_holding) return;
 
         _holdSeconds += deltaTime;
-        SetProgress(Mathf.FloorToInt(_holdSeconds));
+        int seconds = Mathf.FloorToInt(_holdSeconds);
+        if (seconds != _active.Progress) AdvanceTo(seconds);
     }
 
     private bool IsWellnessHoldActive =>
-        ActiveQuest != null && ActiveQuest.questType == QuestType.WellnessHold;
+        _active != null && _active.Quest.questType == QuestType.WellnessHold;
 
     private void HandleScoreChanged(float score)
     {
         if (!IsWellnessHoldActive) return;
 
-        _holding = score >= ActiveQuest.wellnessThreshold;
+        _holding = score >= _active.Quest.wellnessThreshold;
         if (_holding) return;
 
         _holdSeconds = 0f;
-        _progress = 0;
+        SetProgress(0);
+    }
+
+    private void AdvanceTo(int progress)
+    {
+        SetProgress(progress);
+        if (_active.Progress >= _active.Quest.targetAmount) Complete();
     }
 
     private void SetProgress(int progress)
     {
-        _progress = progress;
-        if (_progress < ActiveQuest.targetAmount) return;
+        if (_active.Progress == progress) return;
+        _active.Progress = progress;
+        OnQuestProgressChanged?.Invoke(_active.Quest, progress);
+    }
 
-        QuestDefinition completed = ActiveQuest;
-        ActiveQuest = null;
-        OnQuestCompleted?.Invoke(completed);
+    private void Complete()
+    {
+        QuestLogEntry completed = _active;
+        completed.Status = QuestStatus.Completed;
+        _active = null;
+        OnQuestCompleted?.Invoke(completed.Quest);
 
-        if (completed.rewardUnlock != CoralType.BubbleCoral)
-            _unlocks.Unlock(completed.rewardUnlock);
+        if (completed.Quest.rewardUnlock != CoralType.BubbleCoral)
+            _unlocks.Unlock(completed.Quest.rewardUnlock);
     }
 }

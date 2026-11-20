@@ -11,6 +11,14 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
     [SerializeField] private GameObject mantaRayPrefab;
     [SerializeField] private Transform[] spawnPoints;
 
+    [Header("Fallback without spawn points")]
+    [SerializeField] private Transform _player;
+    [SerializeField] private Terrain _terrain;
+    [SerializeField] private Vector2 _spawnDistance = new Vector2(25f, 40f);
+    [SerializeField] private float _spawnHeightAboveTerrain = 2f;
+    [SerializeField] private float _spawnBehindHalfAngle = 60f;
+    [SerializeField] private float _terrainEdgeMargin = 10f;
+
     [Inject] private IWellnessService _wellness;
     [Inject] private IObjectResolver _container;
 
@@ -21,16 +29,33 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
 
     private void Start()
     {
+        if (_terrain == null) _terrain = Terrain.activeTerrain;
+        if (_player == null)
+        {
+            GameObject tagged = GameObject.FindWithTag("Player");
+            if (tagged != null) _player = tagged.transform;
+        }
         _wellness.OnScoreChanged += OnScoreChanged;
     }
 
     private void OnDestroy() => _wellness.OnScoreChanged -= OnScoreChanged;
 
+    public bool TryGetPosition(AnimalType type, out Vector3 position)
+    {
+        if (_active.TryGetValue(type, out GameObject animal) && animal != null)
+        {
+            position = animal.transform.position;
+            return true;
+        }
+        position = default;
+        return false;
+    }
+
     private void OnScoreChanged(float score)
     {
-        TryManageAnimal(AnimalType.Crab,     score >= 1.2f, crabPrefab);
-        TryManageAnimal(AnimalType.Turtle,   score >= 1.4f, turtlePrefab);
-        TryManageAnimal(AnimalType.MantaRay, score >= 1.6f, mantaRayPrefab);
+        TryManageAnimal(AnimalType.Crab,     score >= ReefStateThresholds.AnimalReturn(AnimalType.Crab),     crabPrefab);
+        TryManageAnimal(AnimalType.Turtle,   score >= ReefStateThresholds.AnimalReturn(AnimalType.Turtle),   turtlePrefab);
+        TryManageAnimal(AnimalType.MantaRay, score >= ReefStateThresholds.AnimalReturn(AnimalType.MantaRay), mantaRayPrefab);
     }
 
     private void TryManageAnimal(AnimalType type, bool shouldExist, GameObject prefab)
@@ -40,11 +65,8 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
         if (shouldExist && !exists)
         {
             if (prefab == null) return;
-            Vector3 pos = spawnPoints != null && spawnPoints.Length > 0
-                ? spawnPoints[UnityEngine.Random.Range(0, spawnPoints.Length)].position
-                : transform.position;
-
-            var instance = Instantiate(prefab, pos, Quaternion.identity);
+            Vector3 pos = PickSpawnPosition(out Quaternion rotation);
+            var instance = Instantiate(prefab, pos, rotation);
             _container?.InjectGameObject(instance);
             _active[type] = instance;
             OnAnimalSpawned?.Invoke(type);
@@ -55,5 +77,39 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
             _active.Remove(type);
             OnAnimalDespawned?.Invoke(type);
         }
+    }
+
+    // Without spawn points the animal appears close to the player but behind the camera, so it visibly swims in
+    // instead of popping into view or spawning somewhere on the far side of the reef.
+    private Vector3 PickSpawnPosition(out Quaternion rotation)
+    {
+        if (spawnPoints != null && spawnPoints.Length > 0)
+        {
+            Transform point = spawnPoints[UnityEngine.Random.Range(0, spawnPoints.Length)];
+            if (point != null)
+            {
+                rotation = point.rotation;
+                return point.position;
+            }
+        }
+
+        Vector3 anchor = _player != null ? _player.position : transform.position;
+        Camera cam = PS_TiltFive.Core.CameraHelper.Main;
+        Vector3 back = cam != null ? -cam.transform.forward : UnityEngine.Random.onUnitSphere;
+        back.y = 0f;
+        if (back.sqrMagnitude < 1e-4f) back = Vector3.back;
+        back.Normalize();
+
+        Vector3 direction = Quaternion.Euler(0f, UnityEngine.Random.Range(-_spawnBehindHalfAngle, _spawnBehindHalfAngle), 0f) * back;
+        Vector3 position = anchor + direction * UnityEngine.Random.Range(_spawnDistance.x, _spawnDistance.y);
+        rotation = Quaternion.LookRotation(-direction, Vector3.up);
+
+        if (_terrain == null) return position;
+        Vector3 origin = _terrain.GetPosition();
+        Vector3 size = _terrain.terrainData.size;
+        position.x = Mathf.Clamp(position.x, origin.x + _terrainEdgeMargin, origin.x + size.x - _terrainEdgeMargin);
+        position.z = Mathf.Clamp(position.z, origin.z + _terrainEdgeMargin, origin.z + size.z - _terrainEdgeMargin);
+        position.y = _terrain.SampleHeight(position) + origin.y + _spawnHeightAboveTerrain;
+        return position;
     }
 }

@@ -1,0 +1,154 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba823a72a6813634486b8e5dcfd26711, type: 3}
+  m_Name: CrabDialogGraph
+  m_EditorClassIdentifier: 
+  entryAvailable: entry_available
+  entryActive: entry_active
+  entryDone: entry_done
+  nodes:
+  - id: entry_available
+    speaker: 0
+    text: He, du da! Pass auf, wo du hinschwimmst.
+    cameraShot: 0
+    options: []
+    next: hub
+    allowCancel: 1
+  - id: hub
+    speaker: 0
+    text: Also? Was willst du?
+    cameraShot: 1
+    options:
+    - text: Was ist hier passiert?
+      targetNodeId: info_what
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Kann ich helfen?
+      targetNodeId: offer
+      condition:
+        type: 1
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Mach's gut.
+      targetNodeId: 
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 2
+    next: 
+    allowCancel: 1
+  - id: info_what
+    speaker: 0
+    text: "M\xFCll. Becher, Strohhalme, ganze F\xE4sser. Die Korallen bleichen aus,
+      die Fische hauen ab."
+    cameraShot: 1
+    options: []
+    next: info_what_2
+    allowCancel: 1
+  - id: info_what_2
+    speaker: 0
+    text: "Wenn keiner aufr\xE4umt, ist hier bald nur noch Sand."
+    cameraShot: 3
+    options: []
+    next: hub
+    allowCancel: 1
+  - id: offer
+    speaker: 0
+    text: 'Du willst anpacken? Gut. {quest}
+
+      Ziel: {objective}'
+    cameraShot: 1
+    options:
+    - text: Ich mach's.
+      targetNodeId: accepted
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 1
+    - text: "Sp\xE4ter vielleicht."
+      targetNodeId: later
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    next: 
+    allowCancel: 1
+  - id: accepted
+    speaker: 0
+    text: "Na also. Ich z\xE4hl mit. Danach: {reward}"
+    cameraShot: 0
+    options: []
+    next: 
+    allowCancel: 1
+  - id: later
+    speaker: 0
+    text: "Hm. Der M\xFCll wartet nicht auf dich."
+    cameraShot: 1
+    options: []
+    next: 
+    allowCancel: 1
+  - id: entry_active
+    speaker: 0
+    text: 'Und? Stand: {objective}.'
+    cameraShot: 0
+    options:
+    - text: Was war nochmal zu tun?
+      targetNodeId: recap
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Bin dran.
+      targetNodeId: 
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 2
+    next: 
+    allowCancel: 1
+  - id: recap
+    speaker: 0
+    text: "{quest} Nicht tr\xF6deln."
+    cameraShot: 1
+    options: []
+    next: 
+    allowCancel: 1
+  - id: entry_done
+    speaker: 0
+    text: "Sieh dir das an. Sauber. H\xE4tte ich nicht gedacht."
+    cameraShot: 3
+    options: []
+    next: done_player
+    allowCancel: 1
+  - id: done_player
+    speaker: 1
+    text: "War doch selbstverst\xE4ndlich."
+    cameraShot: 2
+    options: []
+    next: done_end
+    allowCancel: 1
+  - id: done_end
+    speaker: 0
+    text: Pass trotzdem auf, wo du hinschwimmst.
+    cameraShot: 1
+    options: []
+    next: 
+    allowCancel: 1

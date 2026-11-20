@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+// Map logic split out of HUDController, which is already the presenter for four overview panels:
+// marker collection runs every frame while the map tab is shown and owns its own quest subscriptions.
+public sealed class ReefMapPresenter : IDisposable
+{
+    private static readonly AnimalType[] AllAnimals = (AnimalType[])Enum.GetValues(typeof(AnimalType));
+
+    // Cluster radii in map canvas units, the same units as the marker sizes in ReefMapPanel.
+    private const float CoralClusterRadius = 26f;
+    private const float TrashClusterRadius = 34f;
+    private const int MaxCountLabel = 99;
+
+    private static readonly string[] CoralCountLabels = BuildCountLabels("×");
+    private static readonly string[] TrashCountLabels = BuildCountLabels(string.Empty);
+
+    private readonly ReefMapPanel _view;
+    private readonly IQuestService _quests;
+    private readonly IAnimalSpawnService _animals;
+    private readonly ICoralRegistry _corals;
+    private readonly IInputService _input;
+    private readonly QuestObjectiveFormatter _formatter;
+    private readonly Transform _player;
+    private readonly ReefMapProjection _projection;
+
+    private readonly List<MapMarker> _markers = new List<MapMarker>();
+    private readonly List<MapMarker> _coralMarkers = new List<MapMarker>();
+    private readonly List<Vector2> _points = new List<Vector2>();
+    private readonly List<MapCluster> _clusters = new List<MapCluster>();
+    private readonly MapMarkerClusterer _clusterer = new MapMarkerClusterer();
+    private readonly StringBuilder _notes = new StringBuilder();
+    private readonly bool[] _layerVisible = { true, false }; // indexed by MapLayer: corals on, trash off by default
+    private bool _visible;
+    private bool _notesDirty = true;
+    private bool _coralsDirty = true;
+
+    public ReefMapPresenter(ReefMapPanel view, IQuestService quests, IAnimalSpawnService animals, ICoralRegistry corals,
+        IInputService input, QuestObjectiveFormatter formatter, Transform player, ReefMapProjection projection)
+    {
+        _view = view;
+        _quests = quests;
+        _animals = animals;
+        _corals = corals;
+        _input = input;
+        _formatter = formatter;
+        _player = player;
+        _projection = projection;
+
+        _quests.OnQuestRegistered += HandleQuestRegistered;
+        _quests.OnQuestStarted += HandleQuestChanged;
+        _quests.OnQuestProgressChanged += HandleQuestProgressChanged;
+        _quests.OnQuestCompleted += HandleQuestChanged;
+        if (_corals != null) _corals.OnCoralsChanged += HandleCoralsChanged;
+        _view.OnMapScaleChanged += HandleCoralsChanged;
+        _view.OnLayerToggleRequested += ToggleLayer;
+
+        _view.SetAspectRatio(_projection.Aspect);
+        foreach (MapLayer layer in Enum.GetValues(typeof(MapLayer)))
+            _view.SetLayerVisible(layer, _layerVisible[(int)layer]);
+        _view.SetVisible(false);
+    }
+
+    public void Dispose()
+    {
+        _quests.OnQuestRegistered -= HandleQuestRegistered;
+        _quests.OnQuestStarted -= HandleQuestChanged;
+        _quests.OnQuestProgressChanged -= HandleQuestProgressChanged;
+        _quests.OnQuestCompleted -= HandleQuestChanged;
+        if (_corals != null) _corals.OnCoralsChanged -= HandleCoralsChanged;
+        _view.OnMapScaleChanged -= HandleCoralsChanged;
+        _view.OnLayerToggleRequested -= ToggleLayer;
+    }
+
+    public void SetVisible(bool visible)
+    {
+        if (visible == _visible) return;
+        _visible = visible;
+        _view.SetVisible(visible);
+        if (!visible) return;
+
+        _notesDirty = true;
+        _coralsDirty = true; // dropped corals are only pruned on read, so re-read once per opening
+        Tick();
+    }
+
+    // Player, animals, NPCs and sinking trash move, so they are re-read every frame — but only while the map
+    // is on screen. Corals are static: they are re-clustered only when they change or the zoom does.
+    public void Tick()
+    {
+        if (!_visible) return;
+
+        if (_input != null && _input.IsMapTrashLayerToggleTriggered()) ToggleLayer(MapLayer.Trash);
+
+        if (_player != null)
+            _view.SetPlayerPosition(_projection.WorldToMap(_player.position),
+                ReefMapProjection.HeadingToMapRotation(_player.eulerAngles.y));
+
+        CollectMarkers();
+        _view.SetMarkers(_markers);
+
+        if (!_notesDirty) return;
+        _view.SetNotes(BuildNotes());
+        _notesDirty = false;
+    }
+
+    private void ToggleLayer(MapLayer layer)
+    {
+        bool visible = !_layerVisible[(int)layer];
+        _layerVisible[(int)layer] = visible;
+        _view.SetLayerVisible(layer, visible);
+    }
+
+    private void CollectMarkers()
+    {
+        _markers.Clear();
+
+        foreach (MapLandmark landmark in MapLandmark.Active)
+            _markers.Add(MapMarker.Landmark(_projection.WorldToMap(landmark.LabelPosition), landmark.DisplayName, landmark.MapColor));
+
+        if (_layerVisible[(int)MapLayer.Corals])
+        {
+            if (_coralsDirty) RebuildCoralMarkers();
+            _markers.AddRange(_coralMarkers);
+        }
+
+        if (_layerVisible[(int)MapLayer.Trash]) AddTrashClusters();
+
+        foreach (QuestNpcHandler npc in QuestNpcHandler.Active)
+            _markers.Add(MapMarker.QuestGiver(_projection.WorldToMap(npc.transform.position), HasAvailableQuest(npc.GiverName)));
+
+        foreach (AnimalType animal in AllAnimals)
+            if (_animals.TryGetPosition(animal, out Vector3 position))
+                _markers.Add(MapMarker.Animal(animal, _projection.WorldToMap(position)));
+    }
+
+    private void RebuildCoralMarkers()
+    {
+        _coralsDirty = false;
+        _coralMarkers.Clear();
+        if (_corals == null) return;
+
+        _points.Clear();
+        foreach (CoralSite site in _corals.Corals)
+            _points.Add(_projection.WorldToMap(site.Position));
+
+        _clusterer.Cluster(_points, _view.MapSize, CoralClusterRadius, _clusters);
+        foreach (MapCluster cluster in _clusters)
+            _coralMarkers.Add(MapMarker.Coral(cluster.position, cluster.count, CountLabel(CoralCountLabels, cluster.count)));
+    }
+
+    private void AddTrashClusters()
+    {
+        _points.Clear();
+        foreach (TrashPickupHandler trash in TrashPickupHandler.Active)
+            _points.Add(_projection.WorldToMap(trash.transform.position));
+
+        _clusterer.Cluster(_points, _view.MapSize, TrashClusterRadius, _clusters);
+        foreach (MapCluster cluster in _clusters)
+            _markers.Add(MapMarker.TrashCluster(cluster.position, cluster.count, CountLabel(TrashCountLabels, cluster.count)));
+    }
+
+    // Cached so the per-frame trash clusters allocate no strings; a single item needs no number.
+    private static string CountLabel(string[] labels, int count) =>
+        count <= 1 ? null : labels[Mathf.Min(count, labels.Length - 1)];
+
+    private static string[] BuildCountLabels(string prefix)
+    {
+        var labels = new string[MaxCountLabel + 2];
+        for (int i = 2; i <= MaxCountLabel; i++) labels[i] = prefix + i;
+        labels[MaxCountLabel + 1] = prefix + MaxCountLabel + "+";
+        return labels;
+    }
+
+    private bool HasAvailableQuest(string giverId)
+    {
+        foreach (QuestLogEntry entry in _quests.Entries)
+            if (entry.Status == QuestStatus.Available && entry.GiverId == giverId) return true;
+        return false;
+    }
+
+    private string BuildNotes()
+    {
+        _notes.Clear();
+
+        QuestLogEntry active = _quests.ActiveQuest != null ? _quests.GetEntry(_quests.ActiveQuest) : null;
+        if (active != null)
+        {
+            QuestLogItem item = _formatter.Format(active);
+            _notes.Append("■ ").Append(item.description).Append('\n');
+            _notes.Append("    ").Append(item.objectiveLabel);
+            return _notes.ToString();
+        }
+
+        foreach (QuestLogEntry entry in _quests.Entries)
+        {
+            if (entry.Status != QuestStatus.Available) continue;
+            QuestLogItem item = _formatter.Format(entry);
+            if (_notes.Length > 0) _notes.Append('\n');
+            _notes.Append("□ ").Append(item.giverName).Append(": ").Append(item.description);
+        }
+
+        return _notes.Length > 0 ? _notes.ToString() : "Keine offenen Aufgaben.";
+    }
+
+    private void HandleQuestRegistered(QuestLogEntry entry) => _notesDirty = true;
+
+    private void HandleQuestChanged(QuestDefinition quest) => _notesDirty = true;
+
+    private void HandleQuestProgressChanged(QuestDefinition quest, int progress) => _notesDirty = true;
+
+    private void HandleCoralsChanged() => _coralsDirty = true;
+}

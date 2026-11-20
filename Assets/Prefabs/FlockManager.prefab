@@ -10,8 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1964415030511489107}
   - component: {fileID: 1964415030511489106}
-  - component: {fileID: 1964415030511489105}
-  - component: {fileID: 1964415030511489118}
   m_Layer: 0
   m_Name: FlockManager
   m_TagString: Untagged
@@ -46,37 +44,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b445308d9832c41ab9e776e6004d2fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fishPrefab: {fileID: 4743052802435059046, guid: 4e8015e8978ebc443af8baa2b5890dec, type: 3}
-  jellyfishPrefab: {fileID: 4743052802435059046, guid: 4e8015e8978ebc443af8baa2b5890dec, type: 3}
---- !u!114 &1964415030511489105
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1964415030511489109}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5637b1c2876a2c483ad454a9af4cabd5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  speed: 1
-  rotationSpeed: 2
-  neighbourDistance: 5
---- !u!114 &1964415030511489118
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1964415030511489109}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a8eb5609927c0ef429b89a222d925003, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  target: {fileID: 0}
-  moveSpeed: 1
-  rotationSpeed: 2
-  detectionDistance: 5
-  movementRadius: 100
+  _fishPrefab: {fileID: 4743052802435059046, guid: 4e8015e8978ebc443af8baa2b5890dec, type: 3}
+  _jellyfishPrefab: {fileID: 968897368320099074, guid: 82f6f890f8b259043b7f4916a339a8cd, type: 3}
+  _fishCount: 100
+  _jellyfishCount: 0

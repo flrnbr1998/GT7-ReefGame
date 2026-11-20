@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7215dfccb1344f9b8b8e35e9acf393d4, type: 3}
   m_Name: CrabDialog
   m_EditorClassIdentifier: 
+  giverName: Krabbe
+  speakerName: Krabbe Kalle
+  dialogGraph: {fileID: 11400000, guid: f677635802af6d341a17bec843936fbe, type: 2}
   greetingLines:
   - "Hey. Hier sieht's \xFCbel aus."
   - Weiter so.

@@ -15,6 +15,8 @@ public class CoralRingInventory : MonoBehaviour
 
     [Inject] private ICoralSpawnService _corals;
     [Inject] private ICoralUnlockService _unlocks;
+    [Inject] private IInputService _input;
+    [Inject] private IDialogService _dialogs;
 
     private static readonly Color _lockedColor = new Color(0.15f, 0.15f, 0.15f, 1f);
     private const float LockedScaleFactor = 0.5f;
@@ -47,7 +49,8 @@ public class CoralRingInventory : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetMouseButtonDown(2)) Toggle();
+        if (_input.IsMovementEnabled && Input.GetMouseButtonDown(2)) Toggle();
+        if (IsVisible && _dialogs.IsActive) Hide();
         if (IsVisible) PositionRing();
     }
 

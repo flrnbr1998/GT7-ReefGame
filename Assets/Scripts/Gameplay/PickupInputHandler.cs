@@ -1,15 +1,17 @@
 using UnityEngine;
+using VContainer;
 
 public class PickupInputHandler : MonoBehaviour
 {
+    [Inject] private IInputService _input;
+
     private void Update()
     {
-        if (!Input.GetMouseButtonDown(0)) return;
+        if (!_input.IsPickupTriggered()) return;
 
-        Camera cam = PS_TiltFive.Core.CameraHelper.Main;
-        if (cam == null) return;
+        Ray ray = _input.GetPointerRay();
+        if (ray.direction == Vector3.zero) return;
 
-        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
         RaycastHit[] hits = Physics.RaycastAll(ray, 200f);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
         foreach (RaycastHit hit in hits)

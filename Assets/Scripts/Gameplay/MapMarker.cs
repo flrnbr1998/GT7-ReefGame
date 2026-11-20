@@ -1,0 +1,33 @@
+using UnityEngine;
+
+// Declaration order is drawing order: landmark names lie lowest, moving markers on top.
+public enum MapMarkerKind { Landmark, Coral, TrashCluster, QuestGiver, Animal }
+
+// Map layers the player can switch on and off in the legend.
+public enum MapLayer { Corals, Trash }
+
+public struct MapMarker
+{
+    public MapMarkerKind kind;
+    public AnimalType animal;
+    public Vector2 position;
+    public bool highlighted;
+    public int count;
+    public string label;
+    public Color tint;
+
+    public static MapMarker QuestGiver(Vector2 position, bool hasAvailableQuest) =>
+        new MapMarker { kind = MapMarkerKind.QuestGiver, position = position, highlighted = hasAvailableQuest, count = 1 };
+
+    public static MapMarker Animal(AnimalType animal, Vector2 position) =>
+        new MapMarker { kind = MapMarkerKind.Animal, animal = animal, position = position, count = 1 };
+
+    public static MapMarker Landmark(Vector2 position, string name, Color tint) =>
+        new MapMarker { kind = MapMarkerKind.Landmark, position = position, label = name, tint = tint, count = 1 };
+
+    public static MapMarker Coral(Vector2 position, int count, string countLabel) =>
+        new MapMarker { kind = MapMarkerKind.Coral, position = position, count = count, label = countLabel };
+
+    public static MapMarker TrashCluster(Vector2 position, int count, string countLabel) =>
+        new MapMarker { kind = MapMarkerKind.TrashCluster, position = position, count = count, label = countLabel };
+}

@@ -1,0 +1,259 @@
+using System;
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "UnderwaterConfig", menuName = "ReefGame/UnderwaterConfig")]
+public class UnderwaterConfig : ScriptableObject
+{
+    // Water optics, grading and vignette at one end of the wellness range; the camera effect blends between
+    // murky and clear. Everything that should change with the reef's health lives here, the rest below.
+    [Serializable]
+    public struct WaterLook
+    {
+        [Header("Water")]
+        [Tooltip("Extinction per metre and colour channel (Beer-Lambert). Red should be largest so it vanishes first.")]
+        public Vector3 extinction;
+        [Tooltip("Colour the water scatters towards the eye, before depth darkening.")]
+        [ColorUsage(false, true)] public Color scatterColor;
+
+        [Header("Caustics")]
+        [Tooltip("Overall strength of the caustics; values above 1 let the lines overshoot like the reference.")]
+        [Min(0f)] public float causticsIntensity;
+        [Tooltip("Colour of the caustic light. Multiplied by the intensity.")]
+        [ColorUsage(false, true)] public Color causticsColor;
+        [Tooltip("World size of one caustics cell in metres.")]
+        [Min(0.1f)] public float causticsScale;
+        [Tooltip("Glow width around each cell border, in cell widths, before sharpening.")]
+        [Range(0.02f, 0.5f)] public float causticsLineWidth;
+        [Tooltip("Exponent applied to the combined web; higher = thinner, harder lines.")]
+        [Range(1f, 16f)] public float causticsSharpness;
+        [Tooltip("Amplitude of the slow UV warp in metres that makes the web breathe.")]
+        [Min(0f)] public float causticsDistortion;
+        [Tooltip("Drift speed of the two layers in metres per second.")]
+        [Min(0f)] public float causticsSpeed;
+
+        [Header("Grading")]
+        [Tooltip("Per-channel multiplier (applied first).")]
+        public Vector3 gradingGain;
+        [Tooltip("Photographic contrast around the pivot; 1 = unchanged.")]
+        [Range(0.5f, 2f)] public float gradingContrast;
+        [Tooltip("0 = greyscale, 1 = unchanged.")]
+        [Range(0f, 2f)] public float gradingSaturation;
+        [Tooltip("Per-channel gamma; above 1 brightens the mid tones of that channel.")]
+        public Vector3 gradingGamma;
+        [Tooltip("Colour added to the shadows (linear), so they stay blue instead of black.")]
+        [ColorUsage(false, true)] public Color gradingLift;
+
+        [Header("Vignette")]
+        [Range(0f, 1f)] public float vignetteIntensity;
+        [Tooltip("Distance from the centre (1 = screen edge) where darkening starts.")]
+        [Range(0f, 1.5f)] public float vignetteRadius;
+        [Range(0.01f, 2f)] public float vignetteSoftness;
+        [Tooltip("Colour the corners fade towards (linear).")]
+        [ColorUsage(false, true)] public Color vignetteColor;
+
+        public static WaterLook Lerp(WaterLook a, WaterLook b, float t) => new WaterLook
+        {
+            extinction         = Vector3.Lerp(a.extinction, b.extinction, t),
+            scatterColor       = Color.Lerp(a.scatterColor, b.scatterColor, t),
+            causticsIntensity  = Mathf.Lerp(a.causticsIntensity, b.causticsIntensity, t),
+            causticsColor      = Color.Lerp(a.causticsColor, b.causticsColor, t),
+            causticsScale      = Mathf.Lerp(a.causticsScale, b.causticsScale, t),
+            causticsLineWidth  = Mathf.Lerp(a.causticsLineWidth, b.causticsLineWidth, t),
+            causticsSharpness  = Mathf.Lerp(a.causticsSharpness, b.causticsSharpness, t),
+            causticsDistortion = Mathf.Lerp(a.causticsDistortion, b.causticsDistortion, t),
+            causticsSpeed      = Mathf.Lerp(a.causticsSpeed, b.causticsSpeed, t),
+            gradingGain        = Vector3.Lerp(a.gradingGain, b.gradingGain, t),
+            gradingContrast    = Mathf.Lerp(a.gradingContrast, b.gradingContrast, t),
+            gradingSaturation  = Mathf.Lerp(a.gradingSaturation, b.gradingSaturation, t),
+            gradingGamma       = Vector3.Lerp(a.gradingGamma, b.gradingGamma, t),
+            gradingLift        = Color.Lerp(a.gradingLift, b.gradingLift, t),
+            vignetteIntensity  = Mathf.Lerp(a.vignetteIntensity, b.vignetteIntensity, t),
+            vignetteRadius     = Mathf.Lerp(a.vignetteRadius, b.vignetteRadius, t),
+            vignetteSoftness   = Mathf.Lerp(a.vignetteSoftness, b.vignetteSoftness, t),
+            vignetteColor      = Color.Lerp(a.vignetteColor, b.vignetteColor, t),
+        };
+
+        // Murky, green water of a degraded reef: short sight, flat and desaturated, caustics barely there.
+        public static WaterLook Murky => new WaterLook
+        {
+            extinction         = new Vector3(0.32f, 0.17f, 0.20f),
+            scatterColor       = new Color(0.12f, 0.17f, 0.10f),
+            causticsIntensity  = 0.35f,
+            causticsColor      = new Color(0.60f, 0.85f, 0.65f),
+            causticsScale      = 1.1f,
+            causticsLineWidth  = 0.30f,
+            causticsSharpness  = 2f,
+            causticsDistortion = 0.35f,
+            causticsSpeed      = 0.10f,
+            gradingGain        = new Vector3(0.90f, 1f, 0.82f),
+            gradingContrast    = 0.85f,
+            gradingSaturation  = 0.55f,
+            gradingGamma       = Vector3.one,
+            gradingLift        = new Color(0.012f, 0.020f, 0.010f),
+            vignetteIntensity  = 0.45f,
+            vignetteRadius     = 0.50f,
+            vignetteSoftness   = 0.80f,
+            vignetteColor      = new Color(0.004f, 0.008f, 0.004f),
+        };
+
+        // Tuned to the reference screenshot: dark desaturated petrol, sharp near-white caustics net with
+        // ~1 m cells, a grey-blue veil that swallows everything beyond ~30 m, blue-lifted shadows, oval vignette.
+        public static WaterLook Reference => new WaterLook
+        {
+            extinction         = new Vector3(0.20f, 0.10f, 0.085f),
+            scatterColor       = new Color(0.12f, 0.17f, 0.19f),
+            causticsIntensity  = 2.2f,
+            causticsColor      = new Color(0.75f, 1f, 1f),
+            causticsScale      = 0.9f,
+            causticsLineWidth  = 0.22f,
+            causticsSharpness  = 3.5f,
+            causticsDistortion = 0.25f,
+            causticsSpeed      = 0.12f,
+            gradingGain        = new Vector3(0.85f, 1f, 1.05f),
+            gradingContrast    = 1.1f,
+            gradingSaturation  = 0.70f,
+            gradingGamma       = Vector3.one,
+            gradingLift        = new Color(0.006f, 0.018f, 0.026f),
+            vignetteIntensity  = 0.55f,
+            vignetteRadius     = 0.55f,
+            vignetteSoftness   = 0.75f,
+            vignetteColor      = new Color(0.002f, 0.008f, 0.012f),
+        };
+    }
+
+    // Bumped whenever WaterLook gains fields. Assets saved before that carry an older revision (0 if the field
+    // is missing), and Riff -> Setup Underwater resets both presets to the current defaults.
+    public const int CurrentLookRevision = 2;
+    [HideInInspector] public int lookRevision;
+
+    public bool LooksAreOutdated => lookRevision < CurrentLookRevision;
+
+    // Called when the asset is created from the Create menu; those start with the current defaults.
+    private void Reset() => lookRevision = CurrentLookRevision;
+
+    [Header("Absorption")]
+    public bool absorptionEnabled = true;
+
+    public WaterLook murky = WaterLook.Murky;
+    [Tooltip("Defaults to the reference look (WaterLook.Reference).")]
+    public WaterLook clear = WaterLook.Reference;
+
+    [ContextMenu("Reset Presets To Defaults")]
+    public void ResetLooks()
+    {
+        murky = WaterLook.Murky;
+        clear = WaterLook.Reference;
+        lookRevision = CurrentLookRevision;
+    }
+
+    [Tooltip("Fraction of the camera far plane at which geometry starts fading fully into water. " +
+             "Guarantees nothing pops in at the far plane, whatever the extinction values are.")]
+    [Range(0.3f, 1f)] public float farFadeStart = 0.75f;
+
+    [Header("Depth")]
+    [Tooltip("World height of the imagined water surface. The scene has none; this only drives the light falloff with depth.")]
+    public float surfaceHeight = 40f;
+    [Tooltip("How fast sunlight fades per metre below the surface, per colour channel.")]
+    public Vector3 depthAttenuation = new Vector3(0.035f, 0.014f, 0.008f);
+    [Tooltip("0 = depth has no effect on lit geometry, 1 = full Beer-Lambert falloff from the surface.")]
+    [Range(0f, 1f)] public float depthDarkening = 0.6f;
+
+    [Header("Looking up")]
+    [Tooltip("Direction-dependent open water: bright, diffuse Snell's window overhead, darker scattered blue below. " +
+             "Off = open water is one flat colour.")]
+    public bool lookUpEnabled = true;
+    [Tooltip("Sun height above the horizon, in air. The scene has no directional light, so the sun is defined here.")]
+    [Range(5f, 90f)] public float sunElevation = 60f;
+    [Range(0f, 360f)] public float sunAzimuth = 35f;
+    public Color surfaceLightColor = new Color(1f, 0.98f, 0.92f);
+    [Tooltip("Brightness of the sky seen through the surface, before the water column above the camera absorbs it.")]
+    [Min(0f)] public float surfaceLightIntensity = 3f;
+    [Tooltip("Blur of the window edge in degrees. Large values keep the surface from ever looking sharp.")]
+    [Range(0f, 30f)] public float windowSoftness = 14f;
+    [Tooltip("Higher = tighter glow around the refracted sun.")]
+    [Range(1f, 128f)] public float sunHaloSharpness = 12f;
+    [Min(0f)] public float sunHaloIntensity = 0.8f;
+    [Tooltip("Brightness of open water straight down, relative to the horizon.")]
+    [Range(0f, 1f)] public float nadirBrightness = 0.35f;
+    [Range(0f, 1f)] public float rippleStrength = 0.25f;
+    [Tooltip("Size of the ripples on the imagined surface; higher = smaller waves.")]
+    [Min(0.01f)] public float rippleScale = 1.5f;
+    [Min(0f)] public float rippleSpeed = 0.6f;
+
+    // Light from the whole sky enters the water inside this cone (critical angle for n = 1.333).
+    public const float SnellWindowHalfAngle = 48.6f;
+    private const float WaterRefractiveIndex = 1.333f;
+
+    // Direction from the eye towards the sun as seen underwater: refraction pulls it towards the zenith.
+    public Vector3 SunDirectionUnderwater()
+    {
+        float zenithInAir = (90f - sunElevation) * Mathf.Deg2Rad;
+        float zenithInWater = Mathf.Asin(Mathf.Sin(zenithInAir) / WaterRefractiveIndex);
+        float azimuth = sunAzimuth * Mathf.Deg2Rad;
+        float horizontal = Mathf.Sin(zenithInWater);
+        return new Vector3(horizontal * Mathf.Cos(azimuth), Mathf.Cos(zenithInWater), horizontal * Mathf.Sin(azimuth));
+    }
+
+    // Cosine of the view-to-zenith angle where the window starts and where it is fully bright.
+    public Vector2 WindowCosineRange() => new Vector2(
+        Mathf.Cos(Mathf.Min(90f, SnellWindowHalfAngle + windowSoftness) * Mathf.Deg2Rad),
+        Mathf.Cos(Mathf.Max(0f, SnellWindowHalfAngle - windowSoftness) * Mathf.Deg2Rad));
+
+    [Header("Caustics")]
+    public bool causticsEnabled = true;
+    [Tooltip("Tileable edge-distance field, generated by Riff -> Setup Underwater.")]
+    public Texture2D causticsTexture;
+    [Tooltip("Voronoi cells per texture tile. Changing it needs Riff -> Setup Underwater to regenerate the texture.")]
+    [Range(2, 16)] public int causticsCellsPerTile = 8;
+    [Tooltip("Scale of the second layer relative to the first; close to but not 1, so the two webs never line up.")]
+    [Range(0.5f, 2f)] public float causticsLayerScale = 0.93f;
+    [Tooltip("Spatial frequency of the UV warp, per metre.")]
+    [Min(0f)] public float causticsDistortionFrequency = 0.6f;
+    [Tooltip("UV offset between the red and blue sample; a hint of the rainbow fringes real caustics have.")]
+    [Range(0f, 0.02f)] public float causticsChromaticSplit = 0.003f;
+    [Tooltip("0 = caustics only on surfaces facing the sun, 1 = on every surface regardless of its normal.")]
+    [Range(0f, 1f)] public float causticsNormalBias = 0.45f;
+    [Tooltip("0 = caustics only brighten the surface colour, 1 = they add their own light on top, " +
+             "so lines stay bright on dark rock and plants.")]
+    [Range(0f, 1f)] public float causticsAdditive = 0.4f;
+    [Tooltip("How fast caustics fade per metre below the surface (they focus less the deeper the light travels).")]
+    [Min(0f)] public float causticsDepthFade = 0.015f;
+    [Tooltip("Distance from the camera where caustics start to fade.")]
+    [Min(0f)] public float causticsFadeStart = 15f;
+    [Tooltip("Distance from the camera where caustics are gone, so distant ground does not shimmer.")]
+    [Min(0f)] public float causticsFadeEnd = 25f;
+
+    // Edge distance (in cell widths) that maps to 1 in the caustics texture; shared by generator and shader.
+    public const float CausticsEdgeFieldRange = 0.5f;
+    private const float MinCausticsScale = 0.1f;
+
+    // World size of one texture tile in metres for a given look.
+    public float CausticsTileSize(WaterLook look) =>
+        Mathf.Max(MinCausticsScale, look.causticsScale) * Mathf.Max(1, causticsCellsPerTile);
+
+    [Header("Grading")]
+    [Tooltip("Linear value the contrast pivots around; the scene is dark, so this sits well below mid grey.")]
+    [Min(0.001f)] public float gradingContrastPivot = 0.06f;
+
+    [Header("Distance blur")]
+    [Tooltip("Softens distant geometry with a half-resolution blur mixed in by distance. Costs two small extra passes.")]
+    public bool distanceBlurEnabled = true;
+    [Min(0f)] public float distanceBlurStart = 12f;
+    [Min(0f)] public float distanceBlurEnd = 35f;
+    [Tooltip("How much of the blurred image replaces the sharp one at and beyond distanceBlurEnd.")]
+    [Range(0f, 1f)] public float distanceBlurStrength = 0.8f;
+    [Tooltip("Sample spread of the blur in half-resolution texels.")]
+    [Range(0.5f, 4f)] public float distanceBlurRadius = 1.5f;
+
+    [Header("Wellness")]
+    [Tooltip("At or below this score the water looks fully murky.")]
+    [Range(0f, 2f)] public float murkyAtScore = 0.6f;
+    [Tooltip("At or above this score the water looks fully clear.")]
+    [Range(0f, 2f)] public float clearAtScore = ReefStateThresholds.Restored;
+    [Tooltip("Seconds the water needs to settle into a new clarity.")]
+    [Min(0f)] public float clarityBlendTime = 3f;
+
+    public float ClarityFor(float wellnessScore) => Mathf.InverseLerp(murkyAtScore, clearAtScore, wellnessScore);
+
+    public WaterLook LookAt(float clarity) => WaterLook.Lerp(murky, clear, Mathf.Clamp01(clarity));
+}

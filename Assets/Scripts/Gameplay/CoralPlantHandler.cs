@@ -11,6 +11,7 @@ public class CoralPlantHandler : MonoBehaviour
     [Inject] private ITrashSpawnService _trash;
     [Inject] private IFeedbackService _feedback;
     [Inject] private ICoralUnlockService _unlocks;
+    [Inject] private IInputService _input;
 
     public static event System.Action<CoralType> OnCoralPlanted;
 
@@ -67,6 +68,12 @@ public class CoralPlantHandler : MonoBehaviour
     {
         if (_cam == null) _cam = PS_TiltFive.Core.CameraHelper.Main;
         if (_cam == null) return;
+
+        if (!_input.IsMovementEnabled)
+        {
+            _cursor.SetActive(false);
+            return;
+        }
 
         HandleInventoryInput();
 

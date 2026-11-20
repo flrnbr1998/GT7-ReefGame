@@ -154,20 +154,6 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: -9202605092671148497, guid: a440c1ca25dca3e79b58cab3e663ba4f, type: 3}
   m_PrefabInstance: {fileID: 6838031404580350316}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &117849124
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6821922341524113219}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 50a5aec5a67d79845a70add0aba2dc14, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  terrain: {fileID: 0}
-  speed: 5
 --- !u!114 &117849130
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -177,13 +163,31 @@ MonoBehaviour:
   m_GameObject: {fileID: 6821922341524113219}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a8eb5609927c0ef429b89a222d925003, type: 3}
+  m_Script: {fileID: 11500000, guid: c552f45a3f814fceba1726a47ac84ebc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  target: {fileID: 0}
-  moveSpeed: 1
-  rotationSpeed: 1
-  detectionDistance: 3.01
-  movementRadius: 50
-  terrain: {fileID: 0}
-  heightAboveTerrain: 5.5
+  _target: {fileID: 0}
+  _movementRadius: 15
+  _boundarySoftZone: 4
+  _wanderRetargetSeconds: {x: 4, y: 8}
+  _arriveDistance: 0.5
+  _moveSpeed: 1
+  _rotationSpeed: 5
+  _steeringSmoothTime: 0.3
+  _maxPitch: 0
+  _maxRoll: 0
+  _terrain: {fileID: 0}
+  _heightAboveTerrain: 0
+  _heightSmoothTime: 0.15
+  _terrainLookAhead: 0
+  _detectionDistance: 2
+  _avoidanceRadius: 0.3
+  _obstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967243
+  _obstacleCheckInterval: 0.15
+  _walkSeconds: {x: 1.5, y: 4}
+  _pauseSeconds: {x: 1, y: 3}
+  _player: {fileID: 0}
+  _attentionRadius: 5
+  _normalAlignSpeed: 6

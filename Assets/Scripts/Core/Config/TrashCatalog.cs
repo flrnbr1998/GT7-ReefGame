@@ -18,7 +18,7 @@ public class TrashCatalog : ScriptableObject
     {
         if (entries == null) return null;
         foreach (Entry entry in entries)
-            if (entry.trashId == trashId) return entry;
+            if (TrashId.Matches(entry.trashId, trashId)) return entry;
         return null;
     }
 }

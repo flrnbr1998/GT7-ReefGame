@@ -2,12 +2,61 @@ using UnityEngine;
 
 public class PCInputService : IInputService
 {
-    public bool IsPickupTriggered() => Input.GetMouseButtonDown(0);
+    public bool IsMovementEnabled { get; private set; } = true;
+
+    public void SetMovementEnabled(bool enabled) => IsMovementEnabled = enabled;
+
+    // Pickup is gated with movement so clicks on an open panel never reach trash behind it.
+    public bool IsPickupTriggered() => IsMovementEnabled && Input.GetMouseButtonDown(0);
 
     public Ray GetPointerRay()
     {
-        Camera cam = Camera.main;
+        Camera cam = PS_TiltFive.Core.CameraHelper.Main;
         if (cam == null) return default;
         return cam.ScreenPointToRay(Input.mousePosition);
     }
+
+    public Vector2 GetMovementAxis() =>
+        IsMovementEnabled
+            ? new Vector2(Input.GetAxis("Horizontal"), Input.GetAxis("Vertical"))
+            : Vector2.zero;
+
+    public bool IsInventoryToggleTriggered() =>
+        Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I);
+
+    public bool IsInventoryTabNextTriggered() => Input.GetKeyDown(KeyCode.E);
+
+    public bool IsInventoryTabPreviousTriggered() => Input.GetKeyDown(KeyCode.Q);
+
+    public bool IsInteractTriggered() => IsMovementEnabled && Input.GetKeyDown(KeyCode.E);
+
+    public bool IsMapTrashLayerToggleTriggered() => Input.GetKeyDown(KeyCode.M);
+
+    // Mouse clicks on options go through uGUI events; here the left click only advances lines without options.
+    public bool IsDialogAdvanceTriggered() =>
+        Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) ||
+        Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return);
+
+    public int GetDialogOptionNavigation()
+    {
+        if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) return -1;
+        if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow)) return 1;
+        float wheel = Input.mouseScrollDelta.y;
+        if (wheel > 0.01f) return -1;
+        if (wheel < -0.01f) return 1;
+        return 0;
+    }
+
+    public bool IsDialogOptionConfirmed() =>
+        Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E) ||
+        Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+
+    public int GetDialogOptionNumber()
+    {
+        for (int i = 0; i < 9; i++)
+            if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) return i;
+        return -1;
+    }
+
+    public bool IsDialogCancelTriggered() => Input.GetKeyDown(KeyCode.Escape);
 }

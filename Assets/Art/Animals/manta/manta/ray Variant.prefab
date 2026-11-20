@@ -147,16 +147,33 @@ MonoBehaviour:
   m_GameObject: {fileID: 5162606944300219375}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a8eb5609927c0ef429b89a222d925003, type: 3}
+  m_Script: {fileID: 11500000, guid: e0ca3ad68e8f4140929e3aca6ec6327a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  target: {fileID: 0}
-  moveSpeed: 2
-  rotationSpeed: 1
-  detectionDistance: 20
-  movementRadius: 100
-  terrain: {fileID: 0}
-  heightAboveTerrain: 16
+  _target: {fileID: 0}
+  _movementRadius: 100
+  _boundarySoftZone: 25
+  _wanderRetargetSeconds: {x: 10, y: 18}
+  _arriveDistance: 5
+  _moveSpeed: 2
+  _rotationSpeed: 0.8
+  _steeringSmoothTime: 2
+  _maxPitch: 10
+  _maxRoll: 35
+  _terrain: {fileID: 0}
+  _heightAboveTerrain: 16
+  _heightSmoothTime: 2.5
+  _terrainLookAhead: 15
+  _detectionDistance: 20
+  _avoidanceRadius: 2
+  _obstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967243
+  _obstacleCheckInterval: 0.1
+  _waveAmplitude: 2.5
+  _wavePeriodSeconds: 14
+  _bankPerYawRate: 0.6
+  _glideRollAmplitude: 3
 --- !u!1 &6860700085589496844 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -7432453799642021428, guid: fef32a6d2fc57dbcc8c4ab0db343da27, type: 3}

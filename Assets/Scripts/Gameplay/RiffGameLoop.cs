@@ -33,7 +33,6 @@ public class RiffGameLoop : MonoBehaviour
             return;
         }
         _wellness.OnScoreChanged += OnScoreChanged;
-        RenderSettings.fog = true;
         StartCoroutine(FactLoop());
     }
 
@@ -62,7 +61,6 @@ public class RiffGameLoop : MonoBehaviour
 
     private void OnScoreChanged(float score)
     {
-        UpdateFog(score);
         UpdateMusic(score);
 
         if (score < config.bleachThreshold && !_bleaching)
@@ -91,12 +89,6 @@ public class RiffGameLoop : MonoBehaviour
 
         if (score == 0f)
             StartCoroutine(ResetAfterDelay(60f));
-    }
-
-    private void UpdateFog(float score)
-    {
-        float t = Mathf.Clamp01(1f - score);
-        RenderSettings.fogDensity = Mathf.Lerp(0.03f, 0.06f, t);
     }
 
     private void UpdateMusic(float score)

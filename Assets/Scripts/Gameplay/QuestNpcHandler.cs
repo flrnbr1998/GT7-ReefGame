@@ -1,44 +1,108 @@
+using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using VContainer;
 
-[RequireComponent(typeof(SphereCollider))]
-public class QuestNpcHandler : MonoBehaviour
+public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver
 {
+    private const string LookTargetName = "DialogLookTarget";
+
     [SerializeField] private QuestDialog _dialog;
     [SerializeField] private float _interactRadius = 3f;
-    [SerializeField] private KeyCode _interactKey = KeyCode.E;
     [SerializeField] private TMP_Text _label;
     [SerializeField] private float _rewardDisplaySeconds = 4f;
+    [Tooltip("Head / eye height for the dialog camera; empty = created at the renderer bounds centre.")]
+    [SerializeField] private Transform _lookTarget;
 
     [Inject] private IQuestService _quests;
+    [Inject] private IInputService _input;
+    [Inject] private IDialogService _dialogs;
 
-    private int _questIndex;
+    // NPCs are scene objects (zero or many), not services — the map reads their positions from here.
+    private static readonly List<QuestNpcHandler> _active = new List<QuestNpcHandler>();
+    public static IReadOnlyList<QuestNpcHandler> Active => _active;
+
     private bool _playerInRange;
     private string _rewardText;
     private float _rewardShownUntil;
 
-    private bool AllQuestsCompleted =>
-        _dialog == null || _dialog.quests == null || _questIndex >= _dialog.quests.Length;
+    public float InteractRadius => _interactRadius;
+    public bool IsTalking { get; private set; }
+
+    public string GiverName =>
+        _dialog != null && !string.IsNullOrEmpty(_dialog.giverName) ? _dialog.giverName : gameObject.name;
+
+    // ── IDialogParticipant / IQuestGiver ──────────────────────────────────────
+
+    public string DisplayName =>
+        _dialog != null && !string.IsNullOrEmpty(_dialog.speakerName) ? _dialog.speakerName : GiverName;
+
+    public Transform Anchor => transform;
+
+    public Transform LookTarget => _lookTarget != null ? _lookTarget : transform;
+
+    public void SetTalking(bool talking)
+    {
+        IsTalking = talking;
+        if (_label != null) _label.gameObject.SetActive(_playerInRange && !talking);
+    }
+
+    public QuestDefinition CurrentQuest
+    {
+        get
+        {
+            int index = CurrentQuestIndex;
+            return _dialog != null && _dialog.quests != null && index < _dialog.quests.Length
+                ? _dialog.quests[index]
+                : null;
+        }
+    }
+
+    // The quest chain position is derived from the service's log, so the NPC holds no progress state of its own.
+    private int CurrentQuestIndex
+    {
+        get
+        {
+            if (_dialog == null || _dialog.quests == null) return 0;
+            for (int i = 0; i < _dialog.quests.Length; i++)
+            {
+                QuestLogEntry entry = _quests.GetEntry(_dialog.quests[i]);
+                if (entry == null || entry.Status != QuestStatus.Completed) return i;
+            }
+            return _dialog.quests.Length;
+        }
+    }
+
+    private bool HasDialogGraph => _dialog != null && _dialog.dialogGraph != null && DialogController.IsReady;
 
     private string Greeting =>
         _dialog.greetingLines == null || _dialog.greetingLines.Length == 0
             ? string.Empty
-            : _dialog.greetingLines[_questIndex % _dialog.greetingLines.Length];
+            : _dialog.greetingLines[CurrentQuestIndex % _dialog.greetingLines.Length];
 
     private void Awake()
     {
-        var trigger = GetComponent<SphereCollider>();
-        trigger.isTrigger = true;
+        SphereCollider trigger = FindOrAddTrigger();
         trigger.radius = _interactRadius;
 
+        if (_lookTarget == null) _lookTarget = BuildLookTarget();
         if (_label == null) _label = BuildLabel();
         _label.gameObject.SetActive(false);
+    }
+
+    private void OnEnable() => _active.Add(this);
+
+    private void OnDisable()
+    {
+        _active.Remove(this);
+        if (IsTalking && _dialogs != null && _dialogs.Participant == (IDialogParticipant)this) _dialogs.EndDialog();
     }
 
     private void Start()
     {
         _quests.OnQuestCompleted += HandleQuestCompleted;
+        RegisterCurrentQuest();
     }
 
     private void OnDestroy()
@@ -48,45 +112,75 @@ public class QuestNpcHandler : MonoBehaviour
 
     private void Update()
     {
-        if (!_playerInRange) return;
+        if (!_playerInRange || IsTalking) return;
 
-        if (Input.GetKeyDown(_interactKey) && !AllQuestsCompleted && _quests.ActiveQuest == null)
+        if (_input.IsInteractTriggered() && !_dialogs.IsActive)
         {
             _rewardShownUntil = 0f;
-            _quests.StartQuest(_dialog.quests[_questIndex]);
+            if (HasDialogGraph) StartDialog();
+            else StartQuestWithoutDialog();
         }
 
+        if (IsTalking) return;
         _label.text = BuildLabelText();
         FaceCamera();
+    }
+
+    private void StartDialog()
+    {
+        DialogGraph graph = _dialog.dialogGraph;
+        DialogEntry entry = DialogGraph.SelectEntry(CurrentQuest, _quests.ActiveQuest);
+        _dialogs.StartDialog(graph, graph.EntryNodeId(entry), this);
+    }
+
+    // Fallback for NPCs whose QuestDialog has no graph yet.
+    private void StartQuestWithoutDialog()
+    {
+        QuestDefinition current = CurrentQuest;
+        if (current != null && _quests.ActiveQuest == null) _quests.StartQuest(current);
     }
 
     private string BuildLabelText()
     {
         if (Time.time < _rewardShownUntil) return _rewardText;
-        if (AllQuestsCompleted) return "Danke!";
+        QuestDefinition quest = CurrentQuest;
 
-        QuestDefinition quest = _dialog.quests[_questIndex];
+        if (HasDialogGraph)
+        {
+            if (quest != null && _quests.ActiveQuest == quest)
+                return $"{quest.displayText}\n{_quests.GetProgress()}/{quest.targetAmount}\n[E] Sprechen";
+            return "[E] Sprechen";
+        }
+
+        if (quest == null) return "Danke!";
         if (_quests.ActiveQuest == quest)
             return $"{quest.displayText}\n{_quests.GetProgress()}/{quest.targetAmount}";
         if (_quests.ActiveQuest != null)
             return Greeting;
-        return $"{Greeting}\n[{_interactKey}] Quest annehmen";
+        return $"{Greeting}\n[E] Quest annehmen";
     }
 
     private void HandleQuestCompleted(QuestDefinition quest)
     {
-        if (AllQuestsCompleted || quest != _dialog.quests[_questIndex]) return;
+        if (_dialog == null || _dialog.quests == null || Array.IndexOf(_dialog.quests, quest) < 0) return;
 
-        _questIndex++;
         _rewardText = quest.rewardText;
         _rewardShownUntil = Time.time + _rewardDisplaySeconds;
+        RegisterCurrentQuest();
+    }
+
+    // Only the next quest of the chain is offered, so the log lists one available quest per NPC.
+    private void RegisterCurrentQuest()
+    {
+        QuestDefinition next = CurrentQuest;
+        if (next != null) _quests.RegisterAvailable(next, GiverName);
     }
 
     private void OnTriggerEnter(Collider other)
     {
         if (!IsPlayer(other)) return;
         _playerInRange = true;
-        _label.gameObject.SetActive(true);
+        _label.gameObject.SetActive(!IsTalking);
     }
 
     private void OnTriggerExit(Collider other)
@@ -98,6 +192,29 @@ public class QuestNpcHandler : MonoBehaviour
 
     private static bool IsPlayer(Collider other) =>
         other.CompareTag("Player") || other.transform.root.CompareTag("Player");
+
+    // Animals may carry a solid SphereCollider for physics; the interaction range must never turn that into a trigger.
+    private SphereCollider FindOrAddTrigger()
+    {
+        foreach (SphereCollider sphere in GetComponents<SphereCollider>())
+            if (sphere.isTrigger) return sphere;
+
+        var trigger = gameObject.AddComponent<SphereCollider>();
+        trigger.isTrigger = true;
+        return trigger;
+    }
+
+    private Transform BuildLookTarget()
+    {
+        Transform existing = transform.Find(LookTargetName);
+        if (existing != null) return existing;
+
+        var target = new GameObject(LookTargetName).transform;
+        target.SetParent(transform, false);
+        if (DialogShotMath.TryGetVisualBounds(transform, out Bounds bounds))
+            target.position = new Vector3(bounds.center.x, Mathf.Lerp(bounds.center.y, bounds.max.y, 0.4f), bounds.center.z);
+        return target;
+    }
 
     private void FaceCamera()
     {

@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd8ea5f0f3172f641923fd3e88fa2bfe, type: 3}
+  m_Name: InventoryTheme
+  m_EditorClassIdentifier: 
+  accent: {r: 1, g: 0.41960785, b: 0.6156863, a: 1}
+  progress: {r: 0.30588236, g: 0.8039216, b: 0.76862746, a: 1}
+  text: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 1}
+  textMuted: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.7019608}
+  inactive: {r: 0.53333336, g: 0.53333336, b: 0.53333336, a: 1}
+  bleached: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
+  brass: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 1}
+  deepTop: {r: 0.043137256, g: 0.22745098, b: 0.2901961, a: 0.9019608}
+  deepBottom: {r: 0.023529412, g: 0.1254902, b: 0.18039216, a: 0.9019608}
+  card: {r: 1, g: 1, b: 1, a: 0.05}
+  track: {r: 1, g: 1, b: 1, a: 0.1}
+  tabActive: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.2}
+  tabIdle: {r: 1, g: 1, b: 1, a: 0}
+  keyCap: {r: 0.023529412, g: 0.1254902, b: 0.18039216, a: 0.9490196}
+  worldShade: {r: 0, g: 0.03, b: 0.06, a: 0.7}
+  mapInk: {r: 0.3529412, g: 0.27450982, b: 0.1882353, a: 1}
+  mapInkFaded: {r: 0.3529412, g: 0.27450982, b: 0.1882353, a: 0.54901963}
+  mapInkDark: {r: 0.24313726, g: 0.18431373, b: 0.12156863, a: 1}
+  mapCoralInk: {r: 0.41960785, g: 0.2901961, b: 0.16470589, a: 0.9019608}
+  mapTrashInk: {r: 0.24313726, g: 0.18431373, b: 0.12156863, a: 0.9490196}
+  mapNote: {r: 0.7490196, g: 0.65882355, b: 0.47058824, a: 0.34901962}
+  mapKeyCap: {r: 0.23137255, g: 0.16470589, b: 0.101960786, a: 0.9019608}
+  mapKeyText: {r: 0.91764706, g: 0.85882354, b: 0.72156864, a: 1}
+  slotBackground: {r: 0.015686275, g: 0.08627451, b: 0.1254902, a: 0.8509804}
+  slotFrameColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.4}
+  slotFrameHover: {r: 0.9490196, g: 0.8862745, b: 0.72156864, a: 1}
+  badgeColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.9490196}
+  badgeTextColor: {r: 0.9607843, g: 0.9254902, b: 0.8392157, a: 1}
+  silhouetteTint: {r: 0, g: 0.03, b: 0.05, a: 0.9}
+  categoryIdle: {r: 1, g: 1, b: 1, a: 0.06}
+  categoryActive: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.2509804}
+  tooltipBackground: {r: 0.011764706, g: 0.07058824, b: 0.101960786, a: 0.9490196}
+  slotSize: 88
+  slotSpacing: 10
+  slotColumns: 5
+  slotIconPadding: 12
+  badgeHeight: 22
+  badgeFontSize: 14
+  categoryButtonSize: 52
+  dockWidth: 0.35
+  dockMargin: 16
+  contentPadding: 28
+  sectionSpacing: 18
+  rowHeight: 34
+  rowIconSize: 26
+  headerFontSize: 17
+  bodyFontSize: 20
+  frame: {fileID: 21300000, guid: 66aa376c62084f94b8c3b5599af32764, type: 3}
+  card9: {fileID: 21300000, guid: 7b82b54579d831248a9e814622a8186a, type: 3}
+  fill: {fileID: 21300000, guid: ff9dfdcb72691114ca5c68199a2714dc, type: 3}
+  keyCapSprite: {fileID: 21300000, guid: 58ab2f26f65daf648a9dd0b2d21a1a49, type: 3}
+  dividerLine: {fileID: 21300000, guid: c99ec98256741d84680a230f3cc4b086, type: 3}
+  dividerOrnament: {fileID: 21300000, guid: 80223480e692d3b40bdfc987620b93fc, type: 3}
+  kelp: {fileID: 21300000, guid: fe61aed52302cc049a38abf680ba44ce, type: 3}
+  bubble: {fileID: 21300000, guid: 254606c8a918e6c4b835c56adeb32e44, type: 3}
+  worldShadeSprite: {fileID: 21300000, guid: 5ec3aa15803e13642ad0c780de0899d6, type: 3}
+  panelGradient: {fileID: 21300000, guid: 3ee6d0c206bc4324aa14046e63f381e7, type: 3}
+  caustics: {fileID: 2800000, guid: db16d1ad706615c4b9222db5c536ac71, type: 3}
+  iconOverview: {fileID: 21300000, guid: a5cb4ba9742a57f4eafec6bb883c281b, type: 3}
+  iconReef: {fileID: 21300000, guid: 1d460959414ddde4ab68b224d2aad3fb, type: 3}
+  iconMap: {fileID: 21300000, guid: 470d7c58724c8df409b73e3aa1769bf9, type: 3}
+  iconQuestLog: {fileID: 21300000, guid: af6fc3f5b4aa828429d89a0e8c0f5ee4, type: 3}
+  iconCoral: {fileID: 21300000, guid: 1d460959414ddde4ab68b224d2aad3fb, type: 3}
+  iconUnlock: {fileID: 21300000, guid: fdbc1333d037929498f664cb4f35d8fc, type: 3}
+  iconQuest: {fileID: 21300000, guid: af6fc3f5b4aa828429d89a0e8c0f5ee4, type: 3}
+  iconCheck: {fileID: 21300000, guid: 447aefddd2a25374a8c25e51e5bc84f7, type: 3}
+  iconCollection: {fileID: 21300000, guid: 7cd43cc323b72354093c4ce128e69b34, type: 3}
+  iconCategoryAll: {fileID: 21300000, guid: 8fb47f73796638c429f70722df9be799, type: 3}
+  iconCategoryTrash: {fileID: 21300000, guid: e15bc6b629d44374595cdc9f59ab5456, type: 3}
+  slotBackgroundSprite: {fileID: 21300000, guid: c38d9bc53faef7746a0afeb36f25a09d, type: 3}
+  slotFrame: {fileID: 21300000, guid: c4fca02dd0b9b424583da83c6bea5ae4, type: 3}
+  badge: {fileID: 21300000, guid: 58776044530fd934e84dce3b05d33dfd, type: 3}
+  categoryDisc: {fileID: 21300000, guid: 21701d13dd5deee4db173c0c1b7b1a92, type: 3}
+  categoryRing: {fileID: 21300000, guid: e8651b9855059d941858798925d59d80, type: 3}
+  diamondOrnament: {fileID: 21300000, guid: c1015273f755b204eb54cdc6cf5a0c9d, type: 3}
+  causticsEnabled: 1
+  causticsAlpha: 0.07
+  causticsSpeed: {x: 0.012, y: 0.007}
+  causticsTileSize: 320
+  bubblesEnabled: 1
+  maxBubbles: 10
+  bubbleSpawnInterval: {x: 0.4, y: 1.4}
+  bubbleSize: {x: 8, y: 20}
+  bubbleRiseSpeed: {x: 40, y: 90}
+  bubbleAlpha: 0.45

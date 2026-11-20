@@ -1611,9 +1611,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5637b1c2876a2c483ad454a9af4cabd5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 1
-  rotationSpeed: 2
-  neighbourDistance: 5
+  _speedMultiplier: 1
 --- !u!1 &4857721369924528738
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
@@ -11,6 +13,7 @@ public class HUDController : MonoBehaviour, IHUDService
 
     [Header("Animal Return")]
     [SerializeField] private Text animalReturnLabel;
+    [SerializeField] private float notificationSeconds = 3f;
 
     [Header("End Screen")]
     [SerializeField] private GameObject endScreenPanel;
@@ -19,50 +22,135 @@ public class HUDController : MonoBehaviour, IHUDService
     [SerializeField] private Text endAnimalsLabel;
     [SerializeField] private Button restartButton;
 
+    [Header("Inventory Panel")]
+    [SerializeField] private CanvasGroup inventoryGroup;
+    [SerializeField] private float fadeDuration = 0.2f;
+    [SerializeField] private CharacterPanel characterPanel;
+    [SerializeField] private PlayerStatsPanel playerStatsPanel;
+    [SerializeField] private ReefStatusPanel reefStatusPanel;
+
+    [Header("Reef Map")]
+    [SerializeField] private ReefMapPanel reefMapPanel;
+    [SerializeField] private Transform mapPlayer;
+    [SerializeField] private Terrain mapTerrain;
+
+    [Header("Collection")]
+    [SerializeField] private CollectionPanel collectionPanel;
+
+    [Header("Quest Log")]
+    [SerializeField] private InventoryTabBar tabBar;
+    [SerializeField] private QuestLogPanel questLogPanel;
+    [SerializeField] private Sprite wellnessIcon;
+
+    [Header("Look")]
+    [SerializeField] private InventoryTheme theme;
+    [SerializeField] private InventoryFooter footer;
+    [SerializeField] private InventoryAmbience ambience;
+
     [Inject] private IWellnessService _wellness;
     [Inject] private IAnimalSpawnService _animals;
+    [Inject] private ICoralRegistry _coralRegistry;
+    [Inject] private IReefStateService _reefState;
+    [Inject] private IQuestService _quests;
+    [Inject] private ITrashCollectionService _trashCollection;
+    [Inject] private ICoralCollectionService _coralCollection;
+    [Inject] private ICoralUnlockService _unlocks;
+    [Inject] private IInputService _input;
+    [Inject] private IDialogService _dialogs;
+    [Inject] private IObjectResolver _resolver;
+
+    public bool IsVisible { get; private set; }
+    public event Action<bool> OnVisibilityChanged;
+
+    private static readonly int CoralTypeCount = Enum.GetValues(typeof(CoralType)).Length;
+    private static readonly int ReefStateCount = Enum.GetValues(typeof(ReefState)).Length;
+
+    private readonly List<QuestLogItem> _questLogItems = new List<QuestLogItem>();
+    private QuestObjectiveFormatter _questFormatter;
+    private ReefMapPresenter _mapPresenter;
+    private CollectionPresenter _collectionPresenter;
+    private Coroutine _fade;
+    private Coroutine _notification;
+    private int _questsCompleted;
+    private bool _endScreenShown;
 
     private void Start()
     {
         if (endScreenPanel != null) endScreenPanel.SetActive(false);
         if (animalReturnLabel != null) animalReturnLabel.gameObject.SetActive(false);
+        if (restartButton != null) restartButton.onClick.AddListener(RestartScene);
 
-        _wellness.OnScoreChanged += OnScoreChanged;
-        _animals.OnAnimalSpawned += OnAnimalSpawned;
+        SetInventoryAlpha(0f);
 
-        if (restartButton != null)
-            restartButton.onClick.AddListener(RestartScene);
+        _wellness.OnScoreChanged += HandleScoreChanged;
+        _animals.OnAnimalSpawned += HandleAnimalSpawned;
+        _animals.OnAnimalDespawned += HandleAnimalDespawned;
+        _reefState.OnReefStateChanged += HandleReefStateChanged;
+        _quests.OnQuestRegistered += HandleQuestRegistered;
+        _quests.OnQuestStarted += HandleQuestStarted;
+        _quests.OnQuestProgressChanged += HandleQuestProgressChanged;
+        _quests.OnQuestCompleted += HandleQuestCompleted;
+        _trashCollection.OnTrashCountChanged += HandleTrashCountChanged;
+        _unlocks.OnCoralUnlocked += HandleCoralUnlocked;
+        _coralCollection.OnCoralCountChanged += HandleCoralCountChanged;
+        if (tabBar != null) tabBar.OnTabClicked += ShowTab;
+        if (footer != null) footer.OnCloseClicked += HandleCloseClicked;
 
-        OnScoreChanged(_wellness.Score);
+        InitializeSubPanels();
     }
 
     private void OnDestroy()
     {
-        _wellness.OnScoreChanged -= OnScoreChanged;
-        _animals.OnAnimalSpawned -= OnAnimalSpawned;
+        if (_wellness == null) return;
+
+        _wellness.OnScoreChanged -= HandleScoreChanged;
+        _animals.OnAnimalSpawned -= HandleAnimalSpawned;
+        _animals.OnAnimalDespawned -= HandleAnimalDespawned;
+        _reefState.OnReefStateChanged -= HandleReefStateChanged;
+        _quests.OnQuestRegistered -= HandleQuestRegistered;
+        _quests.OnQuestStarted -= HandleQuestStarted;
+        _quests.OnQuestProgressChanged -= HandleQuestProgressChanged;
+        _quests.OnQuestCompleted -= HandleQuestCompleted;
+        _trashCollection.OnTrashCountChanged -= HandleTrashCountChanged;
+        _unlocks.OnCoralUnlocked -= HandleCoralUnlocked;
+        _coralCollection.OnCoralCountChanged -= HandleCoralCountChanged;
+        if (tabBar != null) tabBar.OnTabClicked -= ShowTab;
+        if (footer != null) footer.OnCloseClicked -= HandleCloseClicked;
+
+        _mapPresenter?.Dispose();
+        _collectionPresenter?.Dispose();
+        if (IsVisible) _input.SetMovementEnabled(true);
     }
 
-    private void OnScoreChanged(float score)
+    private void Update()
     {
-        if (wellnessSlider != null) wellnessSlider.value = score * 0.5f; // 0-2 → 0-1
-        if (wellnessLabel != null) wellnessLabel.text = $"Wellness: {score:0.00}";
-    }
-
-    private void OnAnimalSpawned(AnimalType type)
-    {
-        string name = type switch
+        if (!_endScreenShown && !_dialogs.IsActive && _input.IsInventoryToggleTriggered()) Toggle();
+        if (IsVisible && tabBar != null)
         {
-            AnimalType.Crab     => "Krabbe",
-            AnimalType.Turtle   => "Schildkröte",
-            AnimalType.MantaRay => "Mantarochen",
-            AnimalType.Shark    => "Hai",
-            _                   => type.ToString()
-        };
-        StartCoroutine(ShowPopup($"{name} ist zurückgekehrt!"));
+            if (_input.IsInventoryTabNextTriggered()) ShowTab(tabBar.Next());
+            else if (_input.IsInventoryTabPreviousTriggered()) ShowTab(tabBar.Previous());
+        }
+        // A restart reloads the scene, so time since level load is the session time.
+        if (IsVisible && footer != null) footer.SetSessionTime(Time.timeSinceLevelLoad);
+        _mapPresenter?.Tick();
+    }
+
+    // ── IHUDService ───────────────────────────────────────────────────────────
+
+    public void Toggle() => SetInventoryVisible(!IsVisible);
+
+    public void ShowNotification(string message)
+    {
+        if (animalReturnLabel == null) return;
+        if (_notification != null) StopCoroutine(_notification);
+        _notification = StartCoroutine(ShowNotificationRoutine(message));
     }
 
     public void ShowEndScreen(bool won, float sessionTime, int animalsReturned)
     {
+        _endScreenShown = true;
+        SetInventoryVisible(false);
+
         if (endScreenPanel != null) endScreenPanel.SetActive(true);
         if (endResultLabel  != null) endResultLabel.text  = won ? "Riff gerettet!" : "Riff zerstört";
         if (endTimeLabel    != null) endTimeLabel.text    = $"Zeit: {Mathf.RoundToInt(sessionTime)}s";
@@ -71,16 +159,248 @@ public class HUDController : MonoBehaviour, IHUDService
 
     public void HideEndScreen()
     {
+        _endScreenShown = false;
         if (endScreenPanel != null) endScreenPanel.SetActive(false);
     }
 
-    private IEnumerator ShowPopup(string message)
+    // ── Inventory ─────────────────────────────────────────────────────────────
+
+    private void SetInventoryVisible(bool visible)
     {
-        if (animalReturnLabel == null) yield break;
+        if (visible == IsVisible) return;
+
+        IsVisible = visible;
+        _input.SetMovementEnabled(!visible);
+        UpdatePageVisibility();
+        if (visible) RefreshSubPanels();
+        if (ambience != null) ambience.SetPlaying(visible);
+
+        if (inventoryGroup != null)
+        {
+            inventoryGroup.interactable = visible;
+            inventoryGroup.blocksRaycasts = visible;
+            if (_fade != null) StopCoroutine(_fade);
+            _fade = StartCoroutine(FadeInventory(visible ? 1f : 0f));
+        }
+
+        OnVisibilityChanged?.Invoke(visible);
+    }
+
+    // Unscaled time so the panel still fades while the end screen has paused the game.
+    private IEnumerator FadeInventory(float target)
+    {
+        float start = inventoryGroup.alpha;
+        for (float t = 0f; t < fadeDuration; t += Time.unscaledDeltaTime)
+        {
+            inventoryGroup.alpha = Mathf.Lerp(start, target, t / fadeDuration);
+            yield return null;
+        }
+        inventoryGroup.alpha = target;
+        _fade = null;
+    }
+
+    private void SetInventoryAlpha(float alpha)
+    {
+        if (inventoryGroup == null) return;
+        inventoryGroup.alpha = alpha;
+        inventoryGroup.interactable = alpha > 0f;
+        inventoryGroup.blocksRaycasts = alpha > 0f;
+    }
+
+    private void InitializeSubPanels()
+    {
+        _resolver.TryResolve(out TrashCatalog trashCatalog);
+        _resolver.TryResolve(out CoralCatalog coralCatalog);
+        _questFormatter = new QuestObjectiveFormatter(trashCatalog, coralCatalog, wellnessIcon,
+            InventoryTheme.OrDefault(theme).progress);
+
+        if (playerStatsPanel != null && trashCatalog != null)
+            playerStatsPanel.BuildTrashList(trashCatalog);
+
+        InitializeMap();
+        if (collectionPanel != null)
+            _collectionPresenter = new CollectionPresenter(collectionPanel, _trashCollection, _coralCollection,
+                trashCatalog, coralCatalog);
+
+        if (tabBar != null) tabBar.Show(InventoryTab.Overview);
+        UpdatePageVisibility();
+        RefreshSubPanels();
+    }
+
+    private void ShowTab(InventoryTab tab)
+    {
+        if (tabBar == null) return;
+        tabBar.Show(tab);
+        UpdatePageVisibility();
+    }
+
+    private void InitializeMap()
+    {
+        if (reefMapPanel == null) return;
+
+        if (mapPlayer == null)
+        {
+            GameObject tagged = GameObject.FindWithTag("Player");
+            if (tagged != null) mapPlayer = tagged.transform;
+        }
+        if (mapTerrain == null) mapTerrain = Terrain.activeTerrain;
+
+        _mapPresenter = new ReefMapPresenter(reefMapPanel, _quests, _animals, _coralRegistry, _input,
+            _questFormatter, mapPlayer, ReefMapProjection.FromTerrain(mapTerrain));
+    }
+
+    // Map markers and collection slots only update while their page is actually on screen.
+    private void UpdatePageVisibility()
+    {
+        _mapPresenter?.SetVisible(IsPageShown(InventoryTab.Map));
+        _collectionPresenter?.SetVisible(IsPageShown(InventoryTab.Collection));
+    }
+
+    private bool IsPageShown(InventoryTab tab) => IsVisible && tabBar != null && tabBar.Current == tab;
+
+    private void RefreshSubPanels()
+    {
+        HandleScoreChanged(_wellness.Score);
+        HandleReefStateChanged(_reefState.CurrentState);
+        RebuildQuestLog();
+
+        if (playerStatsPanel == null) return;
+        playerStatsPanel.SetCoralsPlanted(_coralCollection.TotalCount);
+        playerStatsPanel.SetQuestsCompleted(_questsCompleted);
+        playerStatsPanel.SetCoralsUnlocked(CountUnlockedCorals(), CoralTypeCount);
+        playerStatsPanel.SetActiveQuest(_quests.ActiveQuest, _quests.GetProgress());
+
+        if (_resolver.TryResolve(out TrashCatalog catalog) && catalog.entries != null)
+            foreach (TrashCatalog.Entry entry in catalog.entries)
+                playerStatsPanel.SetTrashCount(entry.trashId, _trashCollection.GetCount(entry.trashId));
+    }
+
+    private int CountUnlockedCorals()
+    {
+        int count = 0;
+        foreach (CoralType type in Enum.GetValues(typeof(CoralType)))
+            if (_unlocks.IsUnlocked(type)) count++;
+        return count;
+    }
+
+    // ── Event handlers ────────────────────────────────────────────────────────
+
+    private void HandleScoreChanged(float score)
+    {
+        if (wellnessSlider != null) wellnessSlider.value = score * 0.5f; // 0-2 → 0-1
+        if (wellnessLabel != null) wellnessLabel.text = $"Wellness: {score:0.00}";
+        if (reefStatusPanel != null) reefStatusPanel.SetWellness(score);
+        if (footer != null) footer.SetWellness(score);
+        UpdateRankProgress(score);
+    }
+
+    // Rank = ReefState; progress is how far the score has come within the current state's range.
+    private void UpdateRankProgress(float score)
+    {
+        ReefState state = ReefStateThresholds.FromScore(score);
+        (float from, float to) = ReefStateThresholds.Range(state);
+        float withinState = Mathf.InverseLerp(from, to, score);
+        bool highest = state == ReefState.Restored;
+
+        if (characterPanel != null)
+        {
+            ReefState? next = highest ? (ReefState?)null : state + 1;
+            string value = highest ? score.ToString("0.00") : $"{score:0.00} / {to:0.00}";
+            characterPanel.SetRankProgress(state, next, highest ? 1f : withinState, value);
+        }
+        if (footer != null) footer.SetReefProgress(state, ((int)state + withinState) / ReefStateCount);
+    }
+
+    private void HandleCloseClicked() => SetInventoryVisible(false);
+
+    private void HandleReefStateChanged(ReefState state)
+    {
+        if (reefStatusPanel != null) reefStatusPanel.SetReefState(state);
+        if (characterPanel != null) characterPanel.SetReefState(state);
+    }
+
+    private void HandleAnimalSpawned(AnimalType type)
+    {
+        if (reefStatusPanel != null) reefStatusPanel.SetAnimalActive(type, true);
+        ShowNotification($"{AnimalDisplayName(type)} ist zurückgekehrt!");
+    }
+
+    private void HandleAnimalDespawned(AnimalType type)
+    {
+        if (reefStatusPanel != null) reefStatusPanel.SetAnimalActive(type, false);
+    }
+
+    private void HandleQuestRegistered(QuestLogEntry entry) => RebuildQuestLog();
+
+    private void HandleQuestStarted(QuestDefinition quest)
+    {
+        UpdateActiveQuestStats();
+        RebuildQuestLog();
+    }
+
+    private void HandleQuestProgressChanged(QuestDefinition quest, int progress)
+    {
+        UpdateActiveQuestStats();
+
+        QuestLogEntry entry = _quests.GetEntry(quest);
+        if (questLogPanel == null || entry == null || _questFormatter == null) return;
+        if (!questLogPanel.UpdateItem(_questFormatter.Format(entry))) RebuildQuestLog();
+    }
+
+    private void HandleQuestCompleted(QuestDefinition quest)
+    {
+        _questsCompleted++;
+        if (playerStatsPanel != null) playerStatsPanel.SetQuestsCompleted(_questsCompleted);
+        UpdateActiveQuestStats();
+        RebuildQuestLog();
+    }
+
+    private void UpdateActiveQuestStats()
+    {
+        if (playerStatsPanel != null) playerStatsPanel.SetActiveQuest(_quests.ActiveQuest, _quests.GetProgress());
+    }
+
+    private void RebuildQuestLog()
+    {
+        if (questLogPanel == null || _questFormatter == null) return;
+
+        _questLogItems.Clear();
+        foreach (QuestLogEntry entry in _quests.Entries)
+            _questLogItems.Add(_questFormatter.Format(entry));
+        questLogPanel.SetItems(_questLogItems);
+    }
+
+    private void HandleTrashCountChanged(string trashId, int count)
+    {
+        if (playerStatsPanel != null) playerStatsPanel.SetTrashCount(trashId, count);
+    }
+
+    private void HandleCoralUnlocked(CoralType type)
+    {
+        if (playerStatsPanel != null) playerStatsPanel.SetCoralsUnlocked(CountUnlockedCorals(), CoralTypeCount);
+    }
+
+    private void HandleCoralCountChanged(CoralType type, int count)
+    {
+        if (playerStatsPanel != null) playerStatsPanel.SetCoralsPlanted(_coralCollection.TotalCount);
+    }
+
+    private static string AnimalDisplayName(AnimalType type) => type switch
+    {
+        AnimalType.Crab     => "Krabbe",
+        AnimalType.Turtle   => "Schildkröte",
+        AnimalType.MantaRay => "Mantarochen",
+        AnimalType.Shark    => "Hai",
+        _                   => type.ToString()
+    };
+
+    private IEnumerator ShowNotificationRoutine(string message)
+    {
         animalReturnLabel.text = message;
         animalReturnLabel.gameObject.SetActive(true);
-        yield return new WaitForSeconds(3f);
+        yield return new WaitForSecondsRealtime(notificationSeconds);
         animalReturnLabel.gameObject.SetActive(false);
+        _notification = null;
     }
 
     private static void RestartScene()

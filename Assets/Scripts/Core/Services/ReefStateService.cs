@@ -12,9 +12,7 @@ public class ReefStateService : IReefStateService
 
     private void OnScoreChanged(float score)
     {
-        ReefState next = score >= 1.6f ? ReefState.Restored
-                       : score >= 1.2f ? ReefState.Recovering
-                       : ReefState.Degraded;
+        ReefState next = ReefStateThresholds.FromScore(score);
 
         if (next == CurrentState) return;
         CurrentState = next;

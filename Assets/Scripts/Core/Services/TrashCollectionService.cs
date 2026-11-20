@@ -6,6 +6,7 @@ public class TrashCollectionService : ITrashCollectionService
     public const string UnknownTrashId = "unknown";
 
     public int TotalCount { get; private set; }
+    public IReadOnlyDictionary<string, int> Counts => _counts;
     public event Action<string, int> OnTrashCountChanged;
 
     private readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
