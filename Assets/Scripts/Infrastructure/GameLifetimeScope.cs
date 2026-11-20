@@ -7,6 +7,8 @@ public class GameLifetimeScope : LifetimeScope
     [SerializeField] private WellnessConfig wellnessConfig;
     [SerializeField] private TrashCatalog _trashCatalog;
     [SerializeField] private CoralCatalog _coralCatalog;
+    [Tooltip("Baked by Riff → Bake Reef Zones, assigned by Riff → Setup Zone UI. Without it the game runs without zones.")]
+    [SerializeField] private ReefZoneMap _zoneMap;
 
     protected override void Configure(IContainerBuilder builder)
     {
@@ -24,6 +26,11 @@ public class GameLifetimeScope : LifetimeScope
         builder.Register<TrashCollectionService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<CoralCollectionService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<DialogService>(Lifetime.Singleton).AsImplementedInterfaces();
+        // Built by hand so a missing map still gives a (zone-less) service instead of a resolve exception.
+        if (_zoneMap == null)
+            Debug.LogWarning("[GameLifetimeScope] No ReefZoneMap assigned — running without zones. " +
+                             "Run Riff → Bake Reef Zones, then Riff → Setup Zone UI.", this);
+        builder.RegisterInstance(new ReefZoneService(_zoneMap)).AsImplementedInterfaces();
         builder.RegisterEntryPoint<QuestEventRelay>();
 
         // MonoBehaviour services (must exist in scene)
@@ -60,6 +67,12 @@ public class GameLifetimeScope : LifetimeScope
             // Optional until Riff → Setup Underwater has been run.
             foreach (UnderwaterCameraEffect effect in FindObjectsOfType<UnderwaterCameraEffect>())
                 resolver.Inject(effect);
+
+            // Optional until Riff → Setup Zone UI has been run.
+            foreach (ReefZoneManager manager in FindObjectsOfType<ReefZoneManager>())
+                resolver.Inject(manager);
+            foreach (ZoneEntryBannerController banner in FindObjectsOfType<ZoneEntryBannerController>())
+                resolver.Inject(banner);
 
             // Without a catalog the panel's injection would throw and take the whole scope down.
             if (_trashCatalog == null) return;

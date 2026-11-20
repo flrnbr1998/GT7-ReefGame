@@ -155,7 +155,7 @@ public class DialogPanel : MonoBehaviour, IDialogView
             _gradient.rectTransform.sizeDelta = new Vector2(_gradient.rectTransform.sizeDelta.x, theme.dialogGradientHeight);
         }
 
-        _shadowMaterial = BuildShadowMaterial(_line != null ? _line : _speaker, theme.dialogShadowColor);
+        _shadowMaterial = TextShadow.CreateMaterial(_line != null ? _line : _speaker, theme.dialogShadowColor, "DialogTextShadow");
         StyleText(_speaker, theme.dialogSpeakerColor, theme.dialogSpeakerFontSize);
         StyleText(_line, theme.dialogTextColor, theme.dialogLineFontSize);
         StyleText(_continueHint, theme.dialogOptionColor, theme.dialogOptionFontSize * 0.75f);
@@ -177,20 +177,6 @@ public class DialogPanel : MonoBehaviour, IDialogView
         if (bar == null) return;
         Image image = bar.GetComponent<Image>();
         if (image != null) image.color = color;
-    }
-
-    // A soft underlay instead of a box keeps the subtitle readable over bright water.
-    private static Material BuildShadowMaterial(TMP_Text source, Color shadow)
-    {
-        if (source == null || source.fontSharedMaterial == null) return null;
-        var material = new Material(source.fontSharedMaterial) { name = "DialogTextShadow (runtime)" };
-        material.EnableKeyword(ShaderUtilities.Keyword_Underlay);
-        material.SetColor(ShaderUtilities.ID_UnderlayColor, shadow);
-        material.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.4f);
-        material.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.4f);
-        material.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.3f);
-        material.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.5f);
-        return material;
     }
 
     private Sprite BuildGradientSprite()

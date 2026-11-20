@@ -11,6 +11,8 @@ public class TrashPickupHandler : MonoBehaviour
     // destroyed trash (pickup end, wellness-0 reset) via OnDisable.
     private static readonly List<TrashPickupHandler> _active = new List<TrashPickupHandler>();
     public static IReadOnlyList<TrashPickupHandler> Active => _active;
+    // Fires whenever Active gains or loses an entry, so listeners can recount instead of polling every frame.
+    public static event System.Action OnActiveChanged;
 
     [SerializeField] private float speed = 20f;
     [SerializeField] private string _trashId;
@@ -25,10 +27,15 @@ public class TrashPickupHandler : MonoBehaviour
 
     private void OnEnable()
     {
-        if (!_flying) _active.Add(this);
+        if (_flying) return;
+        _active.Add(this);
+        OnActiveChanged?.Invoke();
     }
 
-    private void OnDisable() => _active.Remove(this);
+    private void OnDisable()
+    {
+        if (_active.Remove(this)) OnActiveChanged?.Invoke();
+    }
 
     private void Start()
     {
@@ -40,7 +47,7 @@ public class TrashPickupHandler : MonoBehaviour
     {
         if (_flying) return;
         _flying = true;
-        _active.Remove(this);
+        if (_active.Remove(this)) OnActiveChanged?.Invoke();
         _feedback?.PlayPickupFeedback(transform.position);
         if (_rb != null) _rb.isKinematic = true;
         StartCoroutine(FlyToCamera());

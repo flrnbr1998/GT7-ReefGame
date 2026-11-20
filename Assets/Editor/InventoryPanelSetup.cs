@@ -835,6 +835,8 @@ public static class InventoryPanelSetup
         Sprite coralSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.CoralMarkerPath);
         Sprite trashSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.TrashMarkerPath);
         Sprite animalSprite  = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.AnimalMarkerPath(AnimalType.Turtle));
+        Texture2D zoneBorders = AssetDatabase.LoadAssetAtPath<Texture2D>(ReefMapBaker.ZoneBorderPath);
+        Sprite zoneSprite    = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.ZoneLegendPath);
         if (coralSprite == null || trashSprite == null) _report.Add("coral/trash map glyphs missing — re-run Riff → Bake Reef Map");
         if (mapTexture == null) _report.Add("no baked map — run Riff → Bake Reef Map, then this setup again");
 
@@ -859,6 +861,20 @@ public static class InventoryPanelSetup
         RectTransform content = mapImage.rectTransform;
         Stretch(content);
 
+        // Zone borders zoom with the parchment and sit under every marker; the Zonen legend entry hides them.
+        GameObject zoneOverlay = null;
+        if (zoneBorders != null)
+        {
+            zoneOverlay = new GameObject("ZoneBorders", typeof(RectTransform));
+            zoneOverlay.transform.SetParent(content, false);
+            var zoneImage = zoneOverlay.AddComponent<RawImage>();
+            zoneImage.texture = zoneBorders;
+            zoneImage.raycastTarget = false;
+            Stretch(zoneImage.rectTransform);
+            _report.Add("zone borders on the map");
+        }
+        else _report.Add("no zone borders — run Riff → Bake Reef Zones, Riff → Bake Reef Map, then this setup again");
+
         RectTransform markers = CreateRect("Markers", content, Vector2.zero, Vector2.one, Vector4.zero);
 
         RectTransform pingRect = CreateRect("PlayerPing", content, Vector2.zero, Vector2.zero, Vector4.zero);
@@ -881,7 +897,8 @@ public static class InventoryPanelSetup
             giverSprite != null ? giverSprite : _circleSprite,
             animalSprite != null ? animalSprite : _circleSprite,
             coralSprite != null ? coralSprite : _circleSprite,
-            trashSprite != null ? trashSprite : _circleSprite);
+            trashSprite != null ? trashSprite : _circleSprite,
+            zoneSprite != null ? zoneSprite : _circleSprite);
 
         // Brass frame over the parchment so the sea chart matches the dock.
         RectTransform rim = CreateRect("Rim", border, Vector2.zero, Vector2.one, Vector4.zero);
@@ -900,6 +917,7 @@ public static class InventoryPanelSetup
         serialized.FindProperty("_notesLabel").objectReferenceValue = notes;
         serialized.FindProperty("_zoom").objectReferenceValue = zoom;
         serialized.FindProperty("_legend").objectReferenceValue = legend;
+        serialized.FindProperty("_zoneOverlay").objectReferenceValue = zoneOverlay;
         serialized.FindProperty("_theme").objectReferenceValue = _theme;
         serialized.FindProperty("_coralSprite").objectReferenceValue = coralSprite != null ? coralSprite : _circleSprite;
         serialized.FindProperty("_trashSiteSprite").objectReferenceValue = trashSprite != null ? trashSprite : _circleSprite;
@@ -978,7 +996,8 @@ public static class InventoryPanelSetup
 
     // Bottom-left counterpart to the key bar: symbol + ink caption per row; switchable layers are buttons
     // with a dark state chip in the key bar style.
-    private static ReefMapLegend BuildLegend(RectTransform frame, Sprite player, Sprite questGiver, Sprite animal, Sprite coral, Sprite trash)
+    private static ReefMapLegend BuildLegend(RectTransform frame, Sprite player, Sprite questGiver, Sprite animal, Sprite coral, Sprite trash,
+        Sprite zone)
     {
         var legendObject = new GameObject("Legend", typeof(RectTransform));
         legendObject.transform.SetParent(frame, false);
@@ -1003,11 +1022,12 @@ public static class InventoryPanelSetup
         CreateLegendRow(legendRect, "Tiere", animal, Color.white, null, out _);
         ReefMapLegend.LayerEntry coralEntry = CreateLayerRow(legendRect, MapLayer.Corals, "Korallen", coral, _theme.mapCoralInk, null);
         ReefMapLegend.LayerEntry trashEntry = CreateLayerRow(legendRect, MapLayer.Trash, "Müll", trash, _theme.mapTrashInk, "M");
+        ReefMapLegend.LayerEntry zoneEntry = CreateLayerRow(legendRect, MapLayer.Zones, "Zonen", zone, _theme.mapZoneInk, "Z");
 
         var legend = legendObject.AddComponent<ReefMapLegend>();
         var serialized = new SerializedObject(legend);
         SerializedProperty layers = serialized.FindProperty("_layers");
-        ReefMapLegend.LayerEntry[] entries = { coralEntry, trashEntry };
+        ReefMapLegend.LayerEntry[] entries = { coralEntry, trashEntry, zoneEntry };
         layers.arraySize = entries.Length;
         for (int i = 0; i < entries.Length; i++)
         {

@@ -16,6 +16,7 @@ public interface IInputService
     // Talking to an NPC; gated with movement so the same key can switch tabs while the inventory is open.
     bool IsInteractTriggered();
     bool IsMapTrashLayerToggleTriggered();
+    bool IsMapZoneLayerToggleTriggered();
 
     // Dialog input is read only by the dialog presenter, which runs while movement is disabled.
     bool IsDialogAdvanceTriggered();

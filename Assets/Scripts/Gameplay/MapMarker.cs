@@ -1,10 +1,10 @@
 using UnityEngine;
 
-// Declaration order is drawing order: landmark names lie lowest, moving markers on top.
-public enum MapMarkerKind { Landmark, Coral, TrashCluster, QuestGiver, Animal }
+// Declaration order is drawing order: zone and landmark names lie lowest, moving markers on top.
+public enum MapMarkerKind { Zone, Landmark, Coral, TrashCluster, QuestGiver, Animal }
 
-// Map layers the player can switch on and off in the legend.
-public enum MapLayer { Corals, Trash }
+// Map layers the player can switch on and off in the legend. Append only: the legend stores the index.
+public enum MapLayer { Corals, Trash, Zones }
 
 public struct MapMarker
 {
@@ -24,6 +24,9 @@ public struct MapMarker
 
     public static MapMarker Landmark(Vector2 position, string name, Color tint) =>
         new MapMarker { kind = MapMarkerKind.Landmark, position = position, label = name, tint = tint, count = 1 };
+
+    public static MapMarker Zone(Vector2 position, string name, bool highlighted) =>
+        new MapMarker { kind = MapMarkerKind.Zone, position = position, label = name, highlighted = highlighted, count = 1 };
 
     public static MapMarker Coral(Vector2 position, int count, string countLabel) =>
         new MapMarker { kind = MapMarkerKind.Coral, position = position, count = count, label = countLabel };

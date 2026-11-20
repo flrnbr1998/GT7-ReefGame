@@ -57,6 +57,7 @@ public class HUDController : MonoBehaviour, IHUDService
     [Inject] private ICoralUnlockService _unlocks;
     [Inject] private IInputService _input;
     [Inject] private IDialogService _dialogs;
+    [Inject] private IReefZoneService _zones;
     [Inject] private IObjectResolver _resolver;
 
     public bool IsVisible { get; private set; }
@@ -245,7 +246,7 @@ public class HUDController : MonoBehaviour, IHUDService
         }
         if (mapTerrain == null) mapTerrain = Terrain.activeTerrain;
 
-        _mapPresenter = new ReefMapPresenter(reefMapPanel, _quests, _animals, _coralRegistry, _input,
+        _mapPresenter = new ReefMapPresenter(reefMapPanel, _quests, _animals, _coralRegistry, _zones, _input,
             _questFormatter, mapPlayer, ReefMapProjection.FromTerrain(mapTerrain));
     }
 

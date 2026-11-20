@@ -116,6 +116,21 @@ public class InventoryTheme : ScriptableObject
     public float dialogCharactersPerSecond = 45f;
     [Range(0.05f, 1.5f)] public float dialogTransitionSeconds = 0.45f;
 
+    [Header("Zone banner")]
+    public Color zoneBannerTitleColor    = new Color32(0xF5, 0xEE, 0xDF, 0xFF);
+    public Color zoneBannerSubtitleColor = new Color32(0xE8, 0xDC, 0xC0, 0xCC);
+    public Color zoneBannerOrnamentColor = new Color32(0xC9, 0xB4, 0x8A, 0xE6);
+    [Tooltip("Canvas units at 1920×1080, from the top edge to the zone name.")]
+    public float zoneBannerTop           = 110f;
+    public float zoneBannerTitleFontSize = 40f;
+    public float zoneBannerSubtitleFontSize = 20f;
+    public float zoneBannerLetterSpacing = 10f;
+    public float zoneBannerDiamondSize   = 22f;
+
+    [Header("Parchment map zones")]
+    public Color mapZoneInk          = new Color32(0x5A, 0x46, 0x30, 0xB3);
+    public float mapZoneFontSize     = 13f;
+
     [Header("Ambience")]
     public bool causticsEnabled = true;
     [Range(0f, 0.3f)] public float causticsAlpha = 0.07f;

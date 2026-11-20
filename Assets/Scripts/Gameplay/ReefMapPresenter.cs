@@ -21,6 +21,7 @@ public sealed class ReefMapPresenter : IDisposable
     private readonly IQuestService _quests;
     private readonly IAnimalSpawnService _animals;
     private readonly ICoralRegistry _corals;
+    private readonly IReefZoneService _zones;
     private readonly IInputService _input;
     private readonly QuestObjectiveFormatter _formatter;
     private readonly Transform _player;
@@ -32,18 +33,20 @@ public sealed class ReefMapPresenter : IDisposable
     private readonly List<MapCluster> _clusters = new List<MapCluster>();
     private readonly MapMarkerClusterer _clusterer = new MapMarkerClusterer();
     private readonly StringBuilder _notes = new StringBuilder();
-    private readonly bool[] _layerVisible = { true, false }; // indexed by MapLayer: corals on, trash off by default
+    private readonly bool[] _layerVisible = { true, false, true }; // indexed by MapLayer: corals on, trash off, zones on
     private bool _visible;
     private bool _notesDirty = true;
     private bool _coralsDirty = true;
 
     public ReefMapPresenter(ReefMapPanel view, IQuestService quests, IAnimalSpawnService animals, ICoralRegistry corals,
-        IInputService input, QuestObjectiveFormatter formatter, Transform player, ReefMapProjection projection)
+        IReefZoneService zones, IInputService input, QuestObjectiveFormatter formatter, Transform player,
+        ReefMapProjection projection)
     {
         _view = view;
         _quests = quests;
         _animals = animals;
         _corals = corals;
+        _zones = zones;
         _input = input;
         _formatter = formatter;
         _player = player;
@@ -54,6 +57,11 @@ public sealed class ReefMapPresenter : IDisposable
         _quests.OnQuestProgressChanged += HandleQuestProgressChanged;
         _quests.OnQuestCompleted += HandleQuestChanged;
         if (_corals != null) _corals.OnCoralsChanged += HandleCoralsChanged;
+        if (_zones != null)
+        {
+            _zones.OnPlayerZoneChanged += HandlePlayerZoneChanged;
+            _zones.OnZoneCleanlinessChanged += HandleZoneCleanlinessChanged;
+        }
         _view.OnMapScaleChanged += HandleCoralsChanged;
         _view.OnLayerToggleRequested += ToggleLayer;
 
@@ -70,6 +78,11 @@ public sealed class ReefMapPresenter : IDisposable
         _quests.OnQuestProgressChanged -= HandleQuestProgressChanged;
         _quests.OnQuestCompleted -= HandleQuestChanged;
         if (_corals != null) _corals.OnCoralsChanged -= HandleCoralsChanged;
+        if (_zones != null)
+        {
+            _zones.OnPlayerZoneChanged -= HandlePlayerZoneChanged;
+            _zones.OnZoneCleanlinessChanged -= HandleZoneCleanlinessChanged;
+        }
         _view.OnMapScaleChanged -= HandleCoralsChanged;
         _view.OnLayerToggleRequested -= ToggleLayer;
     }
@@ -93,6 +106,7 @@ public sealed class ReefMapPresenter : IDisposable
         if (!_visible) return;
 
         if (_input != null && _input.IsMapTrashLayerToggleTriggered()) ToggleLayer(MapLayer.Trash);
+        if (_input != null && _input.IsMapZoneLayerToggleTriggered()) ToggleLayer(MapLayer.Zones);
 
         if (_player != null)
             _view.SetPlayerPosition(_projection.WorldToMap(_player.position),
@@ -116,6 +130,10 @@ public sealed class ReefMapPresenter : IDisposable
     private void CollectMarkers()
     {
         _markers.Clear();
+
+        if (_layerVisible[(int)MapLayer.Zones] && _zones != null)
+            foreach (IReefZone zone in _zones.Zones)
+                _markers.Add(MapMarker.Zone(_projection.WorldToMap(zone.LabelPosition), zone.DisplayName, zone == _zones.PlayerZone));
 
         foreach (MapLandmark landmark in MapLandmark.Active)
             _markers.Add(MapMarker.Landmark(_projection.WorldToMap(landmark.LabelPosition), landmark.DisplayName, landmark.MapColor));
@@ -184,6 +202,8 @@ public sealed class ReefMapPresenter : IDisposable
     private string BuildNotes()
     {
         _notes.Clear();
+        AppendPlayerZone();
+        int questStart = _notes.Length;
 
         QuestLogEntry active = _quests.ActiveQuest != null ? _quests.GetEntry(_quests.ActiveQuest) : null;
         if (active != null)
@@ -198,11 +218,21 @@ public sealed class ReefMapPresenter : IDisposable
         {
             if (entry.Status != QuestStatus.Available) continue;
             QuestLogItem item = _formatter.Format(entry);
-            if (_notes.Length > 0) _notes.Append('\n');
+            if (_notes.Length > questStart) _notes.Append('\n');
             _notes.Append("□ ").Append(item.giverName).Append(": ").Append(item.description);
         }
 
-        return _notes.Length > 0 ? _notes.ToString() : "Keine offenen Aufgaben.";
+        if (_notes.Length == questStart) _notes.Append("Keine offenen Aufgaben.");
+        return _notes.ToString();
+    }
+
+    // "Nördliche Abbruchkante: stark vermüllt" above the quests, so the note also says where the player is.
+    private void AppendPlayerZone()
+    {
+        IReefZone zone = _zones?.PlayerZone;
+        if (zone == null) return;
+        _notes.Append("<b>").Append(zone.DisplayName).Append("</b>: ")
+              .Append(ReefZoneCleanliness.Describe(zone.CleanlinessLevel)).Append('\n');
     }
 
     private void HandleQuestRegistered(QuestLogEntry entry) => _notesDirty = true;
@@ -212,4 +242,11 @@ public sealed class ReefMapPresenter : IDisposable
     private void HandleQuestProgressChanged(QuestDefinition quest, int progress) => _notesDirty = true;
 
     private void HandleCoralsChanged() => _coralsDirty = true;
+
+    private void HandlePlayerZoneChanged(IReefZone previous, IReefZone current) => _notesDirty = true;
+
+    private void HandleZoneCleanlinessChanged(IReefZone zone)
+    {
+        if (zone == _zones.PlayerZone) _notesDirty = true;
+    }
 }

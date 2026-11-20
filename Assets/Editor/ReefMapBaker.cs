@@ -16,6 +16,8 @@ public static class ReefMapBaker
     public const string QuestGiverPath   = Folder + "/ReefMap_QuestGiver.png";
     public const string CoralMarkerPath  = Folder + "/ReefMap_Coral.png";
     public const string TrashMarkerPath  = Folder + "/ReefMap_TrashSite.png";
+    public const string ZoneBorderPath   = Folder + "/ReefMap_ZoneBorders.png";
+    public const string ZoneLegendPath   = Folder + "/ReefMap_ZoneLegend.png";
     private const string SettingsPath    = "Assets/Settings/ReefMapBakeSettings.asset";
     private const string InventoryIconFolder = "Assets/Sprites/InventoryIcons";
     private const int MarkerResolution = 64;
@@ -80,12 +82,16 @@ public static class ReefMapBaker
             SavePng(DrawCoralMarker(MarkerResolution), MarkerResolution, MarkerResolution, CoralMarkerPath, asSprite: true);
             SavePng(DrawTrashSiteMarker(MarkerResolution), MarkerResolution, MarkerResolution, TrashMarkerPath, asSprite: true);
             int animalIcons = BakeAnimalMarkers();
+            SavePng(DrawZoneLegendGlyph(MarkerResolution), MarkerResolution, MarkerResolution, ZoneLegendPath, asSprite: true);
+
+            EditorUtility.DisplayProgressBar("Bake Reef Map", "Inking zone borders…", 0.95f);
+            string zones = BakeZoneBorders(terrain, width, height, noise);
 
             string landmarks = washes.Count > 0
                 ? $"{washes.Count} landmark wash(es):\n  " + string.Join("\n  ", landmarkReport)
                 : "no MapLandmark in the scene — run Riff → Setup Map Landmarks first";
             Debug.Log($"[ReefMapBaker] Baked {width}×{height} map to {Folder} (water level {waterLevel:0.0} m from {waterSource}, " +
-                      $"{animalIcons} sepia animal icons, {landmarks}). Run Riff → Setup Inventory Panel to assign the textures.");
+                      $"{animalIcons} sepia animal icons, {landmarks}, {zones}). Run Riff → Setup Inventory Panel to assign the textures.");
         }
         finally
         {
@@ -154,7 +160,8 @@ public static class ReefMapBaker
         return weights;
     }
 
-    private static int FindRockLayer(TerrainData data)
+    // Shared with ReefZoneBaker so map and zones agree on what counts as rock.
+    public static int FindRockLayer(TerrainData data)
     {
         TerrainLayer[] layers = data.terrainLayers;
         if (layers == null) return -1;
@@ -705,6 +712,118 @@ public static class ReefMapBaker
             }
         }
         return baked;
+    }
+
+    // ── Zones ─────────────────────────────────────────────────────────────────
+
+    // Dashed ink borders between the baked reef zones on a transparent overlay, so the Zonen map layer can hide
+    // them. Without a ReefZoneMap an old overlay is deleted instead of showing stale borders.
+    private static string BakeZoneBorders(Terrain terrain, int width, int height, Noise noise)
+    {
+        var zoneMap = AssetDatabase.LoadAssetAtPath<ReefZoneMap>(ReefZoneBaker.MapPath);
+        if (zoneMap == null || !zoneMap.IsValid)
+        {
+            if (File.Exists(ZoneBorderPath)) AssetDatabase.DeleteAsset(ZoneBorderPath);
+            return "no zone borders (run Riff → Bake Reef Zones first)";
+        }
+
+        Vector3 origin = terrain.transform.position;
+        Vector3 size = terrain.terrainData.size;
+        float metersPerPixel = 0.5f * (size.x / width + size.z / height);
+        float cellPixels = zoneMap.cellSize / metersPerPixel;
+        float scale = Mathf.Max(width, height) / 1024f;
+        float dashPeriod = 7f * scale;
+        float lineWidth = 0.8f * scale;
+        // The dash checkerboard is turned so straight, diagonal and axis-aligned borders all break into dashes.
+        const float DashAngle = 22.5f * Mathf.Deg2Rad;
+        float cos = Mathf.Cos(DashAngle), sin = Mathf.Sin(DashAngle);
+
+        var pixels = new Color[width * height];
+        var labels = new int[4];
+        var weights = new float[4];
+        for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+        {
+            float wx = origin.x + (x + 0.5f) / width * size.x;
+            float wz = origin.z + (y + 0.5f) / height * size.z;
+            float margin = BorderMargin(zoneMap, wx, wz, labels, weights);
+            if (margin >= 1f) { pixels[y * width + x] = Color.clear; continue; }
+
+            // Bilinear membership crosses 0.5 at the border and reaches 1 half a cell away.
+            float distancePx = margin * cellPixels * 0.5f;
+            float wobble = (noise.Value(x * 0.06f + 700f, y * 0.06f) - 0.5f) * 0.8f * scale;
+            float stroke = 1f - Smooth(lineWidth - 0.6f, lineWidth + 0.6f, distancePx + wobble);
+            if (stroke <= 0f) { pixels[y * width + x] = Color.clear; continue; }
+
+            float u = (x * cos + y * sin) / dashPeriod, v = (-x * sin + y * cos) / dashPeriod;
+            bool dash = ((Mathf.FloorToInt(u) + Mathf.FloorToInt(v)) & 1) == 0;
+            float alpha = stroke * (dash ? 0.85f : 0f);
+            pixels[y * width + x] = new Color(DarkInk.r, DarkInk.g, DarkInk.b, alpha);
+        }
+
+        SavePng(pixels, width, height, ZoneBorderPath, asSprite: false);
+        return $"{zoneMap.zones.Count} zone borders";
+    }
+
+    // 1 inside a zone, falling to 0 on the border: best minus second-best bilinear weight of the four
+    // surrounding zone cells. Smooths the cell staircase into diagonal runs.
+    private static float BorderMargin(ReefZoneMap map, float worldX, float worldZ, int[] labels, float[] weights)
+    {
+        float fx = (worldX - map.origin.x) / map.cellSize - 0.5f;
+        float fy = (worldZ - map.origin.y) / map.cellSize - 0.5f;
+        int x0 = Mathf.FloorToInt(fx), y0 = Mathf.FloorToInt(fy);
+        float tx = fx - x0, ty = fy - y0;
+
+        int distinct = 0;
+        AddCorner(x0, y0, (1f - tx) * (1f - ty));
+        AddCorner(x0 + 1, y0, tx * (1f - ty));
+        AddCorner(x0, y0 + 1, (1f - tx) * ty);
+        AddCorner(x0 + 1, y0 + 1, tx * ty);
+        if (distinct <= 1) return 1f;
+
+        float best = 0f, second = 0f;
+        for (int i = 0; i < distinct; i++)
+        {
+            if (weights[i] > best) { second = best; best = weights[i]; }
+            else if (weights[i] > second) second = weights[i];
+        }
+        return best - second;
+
+        void AddCorner(int cx, int cy, float weight)
+        {
+            cx = Mathf.Clamp(cx, 0, map.width - 1);
+            cy = Mathf.Clamp(cy, 0, map.height - 1);
+            int label = map.cells[cy * map.width + cx];
+            for (int i = 0; i < distinct; i++)
+            {
+                if (labels[i] != label) continue;
+                weights[i] += weight;
+                return;
+            }
+            labels[distinct] = label;
+            weights[distinct] = weight;
+            distinct++;
+        }
+    }
+
+    // White glyph tinted by the legend: three dashes, like the borders on the chart.
+    private static Color[] DrawZoneLegendGlyph(int resolution)
+    {
+        var pixels = new Color[resolution * resolution];
+        float aa = 1.5f / resolution;
+        for (int y = 0; y < resolution; y++)
+        for (int x = 0; x < resolution; x++)
+        {
+            Vector2 p = new Vector2((x + 0.5f) / resolution, (y + 0.5f) / resolution);
+            float distance = float.MaxValue;
+            for (int i = 0; i < 3; i++)
+            {
+                float start = 0.08f + i * 0.31f;
+                distance = Mathf.Min(distance, SegmentDistance(p, new Vector2(start, 0.5f), new Vector2(start + 0.2f, 0.5f)) - 0.045f);
+            }
+            pixels[y * resolution + x] = new Color(1f, 1f, 1f, 1f - Smooth(-aa, aa, distance));
+        }
+        return pixels;
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

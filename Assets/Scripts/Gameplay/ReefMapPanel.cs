@@ -21,6 +21,8 @@ public class ReefMapPanel : MonoBehaviour
     [SerializeField] private TMP_Text _notesLabel;
     [SerializeField] private ReefMapZoom _zoom;
     [SerializeField] private ReefMapLegend _legend;
+    [Tooltip("Baked dashed zone borders (Riff → Bake Reef Map with a ReefZoneMap); shown with the Zonen layer.")]
+    [SerializeField] private GameObject _zoneOverlay;
 
     [Header("Marker Sprites")]
     [SerializeField] private Sprite _questGiverSprite;
@@ -86,6 +88,7 @@ public class ReefMapPanel : MonoBehaviour
     public void SetLayerVisible(MapLayer layer, bool visible)
     {
         if (_legend != null) _legend.SetLayerVisible(layer, visible);
+        if (layer == MapLayer.Zones && _zoneOverlay != null) _zoneOverlay.SetActive(visible);
     }
 
     public void SetPlayerPosition(Vector2 mapPosition, float rotation)
@@ -133,6 +136,7 @@ public class ReefMapPanel : MonoBehaviour
                 (sprite, color, size) = (_trashSiteSprite, Theme.mapTrashInk, _trashSiteSize * ClusterGrowth(marker.count));
                 break;
             case MapMarkerKind.Landmark:
+            case MapMarkerKind.Zone:
                 (sprite, color, size) = (null, Color.clear, 0f);
                 break;
             default:
@@ -170,7 +174,16 @@ public class ReefMapPanel : MonoBehaviour
         if (!ReferenceEquals(slot.label.text, marker.label)) slot.label.text = marker.label;
 
         RectTransform rect = slot.label.rectTransform;
-        if (marker.kind == MapMarkerKind.Landmark)
+        if (marker.kind == MapMarkerKind.Zone)
+        {
+            // Smaller and lighter than the reef names; the player's zone is inked a little darker.
+            slot.label.fontSize = Theme.mapZoneFontSize;
+            slot.label.fontStyle = marker.highlighted ? FontStyles.Italic | FontStyles.Bold : FontStyles.Italic;
+            slot.label.alignment = TextAlignmentOptions.Center;
+            slot.label.color = marker.highlighted ? Theme.mapInkDark : Theme.mapZoneInk;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+        }
+        else if (marker.kind == MapMarkerKind.Landmark)
         {
             slot.label.fontSize = _landmarkFontSize;
             slot.label.fontStyle = FontStyles.Italic | FontStyles.Bold;
