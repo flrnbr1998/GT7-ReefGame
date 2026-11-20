@@ -69,7 +69,7 @@ public static class ReefSceneSetup
 
         if (Object.FindObjectOfType<TrashSpawnerScript>() == null)
         {
-            var go  = CreateGO("TrashSpawnerScript");
+            var go  = CreateGO("TrashSpawnSystem");
             var svc = go.AddComponent<TrashSpawnerScript>();
             AutoAssignTrashPrefabs(svc);
         }

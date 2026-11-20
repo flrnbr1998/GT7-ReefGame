@@ -137,8 +137,8 @@ public class PlayerStatsPanel : MonoBehaviour
         icon.preserveAspect = true;
         icon.raycastTarget = false;
         var iconLayout = iconObject.AddComponent<LayoutElement>();
-        iconLayout.preferredWidth = iconLayout.minWidth = theme.rowIconSize;
-        iconLayout.preferredHeight = iconLayout.minHeight = theme.rowIconSize;
+        iconLayout.preferredWidth = iconLayout.minWidth = theme.rowItemIconSize;
+        iconLayout.preferredHeight = iconLayout.minHeight = theme.rowItemIconSize;
 
         TMP_Text name = CreateLabel(rowObject.transform, "Name", displayName, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
         name.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;

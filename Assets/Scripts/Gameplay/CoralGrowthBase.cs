@@ -479,8 +479,16 @@ public abstract class CoralGrowthBase : MonoBehaviour, ISpawnable, IColorable
         meshRenderer.material.color = targetColor;
     }
 
+    // The building-block mesh of L-system corals is shared between types; icons tint it with this.
+    public Color CommonColor => _commonColor == null
+        ? Color.white
+        : new Color(_commonColor[0], _commonColor[1], _commonColor[2], 1f);
+
+    private float[] _commonColor;
+
     protected void SetRGBArray(float[] commonColor, float[] uncommonColor, float[] rareColor)
     {
+        _commonColor = commonColor;
 
         int randomVal = random.Next(1, 101);
 

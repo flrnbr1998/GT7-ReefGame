@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b8058bb0f88bf540b8aebe3fb6992ed, type: 3}
+  m_Name: MantaRayPersonality
+  m_EditorClassIdentifier: 
+  animalType: 2
+  speakerName: Mantarochen Mira
+  tone: "Poetisch und mystisch: Licht, Str\xF6mung, Gezeiten."
+  situations:
+  - situation: 0
+    lines:
+    - "Ich habe deinen Schatten im Licht gesehen. H\xF6r zu."
+    - "Die Wellen fl\xFCstern von dir, Schwimmer."
+    - Gleite mit mir, nur einen Atemzug lang.
+    - Aus der Weite komme ich zu dir. Ich trage eine Bitte.
+  - situation: 1
+    lines:
+    - "\xDCber \u201E{zone}\u201C liegt ein grauer Schleier. {amount} Fremdk\xF6rper
+      tr\xFCben den Tanz des Lichts."
+    - "In \u201E{zone}\u201C singt das Riff leiser. {amount} Teile M\xFCll lasten
+      auf ihm."
+    - "Ich sah \u201E{zone}\u201C von oben: {amount} Narben im Sand. Nimm sie fort."
+  - situation: 2
+    lines:
+    - "Ein Schwarm aus {trash} treibt mit der Str\xF6mung. Fang {amount} davon ein."
+    - "{trash}, so zahlreich wie Sterne in klarer Nacht. {amount} St\xFCck geh\xF6ren
+      nicht ins Meer."
+    - Die Gezeiten haben {trash} gebracht. Sammle {amount}, und das Wasser wird wieder
+      klar.
+  - situation: 3
+    lines:
+    - "Ich schenke dir {reward} \u2013 Keime aus dem tiefen Blau."
+    - "{reward}, gewiegt vom Mondlicht. Sie geh\xF6ren dir."
+    - 'Was ich gebe: {reward}. Was du gibst: ein freieres Riff.'
+  - situation: 4
+    lines:
+    - "\u201E{zone}\u201C \u2013 {geology}, {depth} Meter unter dem Spiegel der Welt."
+    - "Folge dem Licht hinab bis \u201E{zone}\u201C. {geology}, etwa {depth} Meter
+      tief."
+    - "Wo \u201E{zone}\u201C liegt, wird es {depth} Meter still. {geology}."
+  - situation: 5
+    lines:
+    - "Dann gleite, und das Wasser tr\xE4gt dich."
+    - "Ich sp\xFCre es schon: Das Riff atmet auf."
+    - "M\xF6ge die Str\xF6mung mit dir sein."
+  - situation: 6
+    lines:
+    - "Auch die Flut zieht sich zur\xFCck. Ich warte."
+    - Nicht jede Welle bricht sofort. Bis bald.
+    - Ich ziehe weiter. Vielleicht kreuzen sich unsere Bahnen wieder.
+  - situation: 7
+    lines:
+    - "{progress} von {amount} \u2013 ich sehe das Wasser heller werden."
+    - "Noch {remaining}. Das Licht kehrt zur\xFCck."
+    - Du bist auf dem Weg. {progress} von {amount}.
+  - situation: 8
+    lines:
+    - Das Wasser leuchtet wieder. Nimm {reward}.
+    - "Ich danke dir, Schwimmer. {reward} \u2013 f\xFCr deine H\xE4nde."
+    - Das Riff singt wieder. Hier, {reward}.

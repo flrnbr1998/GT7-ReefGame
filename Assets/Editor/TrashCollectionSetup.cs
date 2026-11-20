@@ -31,8 +31,10 @@ public static class TrashCollectionSetup
             $"{Barrels}/Set_1/Prefabs/1024/Dirt/Barrel_01.prefab",
             $"{Barrels}/Set_1/Prefabs/1024/Dirt/Barrel_02.prefab",
             $"{Barrels}/Set_1/Prefabs/1024/Dirt/Barrel_04.prefab",
+            $"{Barrels}/Set_1/Prefabs/1024/Dirt/Barrel_03.prefab",
         }),
-        ("absperrung", "Absperrung", new[] { $"{Barrier}/barrier_plastic.prefab" }),
+        // barrier_warning is the same mesh with warning stripes — a variant, not a sort of its own.
+        ("absperrung", "Absperrung", new[] { $"{Barrier}/barrier_plastic.prefab", $"{Barrier}/barrier_warning.prefab" }),
         ("pylon", "Pylon", new[] { $"{Barrier}/big_cone.prefab" }),
         ("stuhl", "Stuhl", new[]
         {
@@ -64,7 +66,13 @@ public static class TrashCollectionSetup
         "Assets/ThirdParty/russian_buildings/prefabs/buildings/rus_build_5et_04.prefab",
     };
 
+    // Variants of one sort larger or smaller than the sort's first prefab by more than this are rescaled to it.
+    private const float VariantSizeTolerance = 1.5f;
+
     private static readonly List<string> _report = new List<string>();
+
+    // Source of truth for the trash sorts; Riff → Setup Trash Spawner builds its spawn table from it.
+    internal static IReadOnlyList<(string trashId, string displayName, string[] prefabPaths)> TrashTypes => _trashTypes;
 
     [MenuItem("Riff/Setup Trash Collection")]
     public static void Setup()
@@ -82,6 +90,7 @@ public static class TrashCollectionSetup
         foreach ((string trashId, string displayName, string[] prefabPaths) in _trashTypes)
         {
             GameObject iconPrefab = null;
+            float referenceSize = 0f;
             foreach (string prefabPath in prefabPaths)
             {
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
@@ -91,8 +100,18 @@ public static class TrashCollectionSetup
                     continue;
                 }
 
+                EnsureTrashComponents(prefabPath);
+                prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
                 AssignTrashId(prefab, trashId);
-                if (iconPrefab == null) iconPrefab = prefab;
+                if (iconPrefab == null)
+                {
+                    iconPrefab = prefab;
+                    referenceSize = MeasureSize(prefab);
+                }
+                else
+                {
+                    MatchVariantSize(prefab, referenceSize);
+                }
             }
             if (iconPrefab == null) continue;
 
@@ -124,6 +143,83 @@ public static class TrashCollectionSetup
         WarnAboutUnidentifiedSpawnedTrash(catalog);
 
         Debug.Log($"[TrashCollectionSetup] {string.Join(", ", _report)}. Save the scene with Ctrl+S.");
+    }
+
+    // Prefabs that were never spawned may lack what a pickable, sinking piece of trash needs.
+    private static void EnsureTrashComponents(string prefabPath)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        bool hasHandler = prefab.GetComponentsInChildren<TrashPickupHandler>(true).Length > 0;
+        bool hasHighlight = prefab.GetComponentsInChildren<TrashHighlight>(true).Length > 0;
+        bool hasBody = prefab.GetComponent<Rigidbody>() != null;
+        bool hasCollider = false;
+        foreach (Collider collider in prefab.GetComponentsInChildren<Collider>(true))
+            if (!collider.isTrigger) hasCollider = true;
+        if (hasHandler && hasHighlight && hasBody && hasCollider) return;
+
+        var added = new List<string>();
+        using (var scope = new PrefabUtility.EditPrefabContentsScope(prefabPath))
+        {
+            GameObject root = scope.prefabContentsRoot;
+            if (!hasHandler) { root.AddComponent<TrashPickupHandler>(); added.Add("TrashPickupHandler"); }
+            if (!hasHighlight) { root.AddComponent<TrashHighlight>(); added.Add("TrashHighlight"); }
+            if (!hasBody) { root.AddComponent<Rigidbody>(); added.Add("Rigidbody"); }
+            if (!hasCollider && TryMeasureBounds(root, root.transform.worldToLocalMatrix, out Bounds local))
+            {
+                var box = root.AddComponent<BoxCollider>();
+                box.center = local.center;
+                box.size = local.size;
+                added.Add("BoxCollider");
+            }
+        }
+        _report.Add($"{prefab.name}: {string.Join(" + ", added)} added");
+    }
+
+    // A sort's variants should read as the same kind of object; the first prefab (also the icon) sets the size.
+    private static void MatchVariantSize(GameObject prefab, float referenceSize)
+    {
+        float size = MeasureSize(prefab);
+        if (referenceSize <= 0f || size <= 0f) return;
+        float ratio = referenceSize / size;
+        if (ratio <= VariantSizeTolerance && ratio >= 1f / VariantSizeTolerance) return;
+
+        prefab.transform.localScale *= ratio;
+        EditorUtility.SetDirty(prefab);
+        PrefabUtility.SavePrefabAsset(prefab);
+        _report.Add($"{prefab.name} rescaled ×{ratio:0.###} to match its sort");
+    }
+
+    // Largest extent (m) of the visible meshes, root scale included — what the spawned object measures.
+    internal static float MeasureSize(GameObject prefab)
+    {
+        Matrix4x4 rootSpaceScaled = Matrix4x4.Scale(prefab.transform.localScale) * prefab.transform.worldToLocalMatrix;
+        if (!TryMeasureBounds(prefab, rootSpaceScaled, out Bounds bounds)) return 0f;
+        return Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+    }
+
+    // Bounds of the visible meshes in the space given by toSpace (applied to world positions).
+    private static bool TryMeasureBounds(GameObject root, Matrix4x4 toSpace, out Bounds bounds)
+    {
+        bounds = default;
+        bool found = false;
+        foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>(true))
+        {
+            Mesh mesh = filter.sharedMesh;
+            var renderer = filter.GetComponent<MeshRenderer>();
+            if (mesh == null || mesh.vertexCount == 0 || renderer == null || !renderer.enabled) continue;
+
+            Matrix4x4 matrix = toSpace * filter.transform.localToWorldMatrix;
+            Bounds meshBounds = mesh.bounds;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                Vector3 local = meshBounds.center + Vector3.Scale(meshBounds.extents, new Vector3(
+                    (corner & 1) == 0 ? -1f : 1f, (corner & 2) == 0 ? -1f : 1f, (corner & 4) == 0 ? -1f : 1f));
+                Vector3 point = matrix.MultiplyPoint3x4(local);
+                if (!found) { bounds = new Bounds(point, Vector3.zero); found = true; }
+                else bounds.Encapsulate(point);
+            }
+        }
+        return found;
     }
 
     private static void AssignTrashId(GameObject prefab, string trashId)
@@ -190,23 +286,45 @@ public static class TrashCollectionSetup
         }
     }
 
-    private static void WarnAboutUnidentifiedSpawnedTrash(TrashCatalog catalog)
+    // Checks everything that can spawn: the spawn table of every spawner's TrashSpawnConfig and the fallback list.
+    internal static void WarnAboutUnidentifiedSpawnedTrash(TrashCatalog catalog)
     {
         foreach (TrashSpawnerScript spawner in Object.FindObjectsOfType<TrashSpawnerScript>(true))
         {
-            if (spawner.objectsToSpawn == null) continue;
-            foreach (GameObject spawned in spawner.objectsToSpawn)
+            var serializedSpawner = new SerializedObject(spawner);
+            var config = serializedSpawner.FindProperty("_config").objectReferenceValue as TrashSpawnConfig;
+            if (config != null && config.sorts != null)
             {
-                if (spawned == null) continue;
-                foreach (TrashPickupHandler handler in spawned.GetComponentsInChildren<TrashPickupHandler>(true))
+                foreach (TrashSpawnSort sort in config.sorts)
                 {
-                    string trashId = new SerializedObject(handler).FindProperty("_trashId").stringValue;
-                    if (string.IsNullOrWhiteSpace(trashId))
-                        Debug.LogWarning($"[TrashCollectionSetup] Spawned prefab {spawned.name} still has an empty trashId.", spawned);
-                    else if (catalog.Find(trashId) == null)
-                        Debug.LogWarning($"[TrashCollectionSetup] Spawned prefab {spawned.name} has trashId '{trashId}' with no TrashCatalog entry.", spawned);
+                    if (sort?.prefabs == null) continue;
+                    foreach (GameObject spawned in sort.prefabs)
+                        WarnAboutPrefab(spawned, catalog, sort.trashId);
                 }
             }
+
+            if (spawner.objectsToSpawn == null) continue;
+            foreach (GameObject spawned in spawner.objectsToSpawn)
+                WarnAboutPrefab(spawned, catalog, null);
+        }
+    }
+
+    private static void WarnAboutPrefab(GameObject spawned, TrashCatalog catalog, string expectedTrashId)
+    {
+        if (spawned == null) return;
+        TrashPickupHandler[] handlers = spawned.GetComponentsInChildren<TrashPickupHandler>(true);
+        if (handlers.Length == 0)
+            Debug.LogWarning($"[TrashCollectionSetup] Spawned prefab {spawned.name} has no TrashPickupHandler — it cannot be picked up.", spawned);
+
+        foreach (TrashPickupHandler handler in handlers)
+        {
+            string trashId = new SerializedObject(handler).FindProperty("_trashId").stringValue;
+            if (string.IsNullOrWhiteSpace(trashId))
+                Debug.LogWarning($"[TrashCollectionSetup] Spawned prefab {spawned.name} still has an empty trashId.", spawned);
+            else if (catalog.Find(trashId) == null)
+                Debug.LogWarning($"[TrashCollectionSetup] Spawned prefab {spawned.name} has trashId '{trashId}' with no TrashCatalog entry.", spawned);
+            else if (expectedTrashId != null && !TrashId.Matches(trashId, expectedTrashId))
+                Debug.LogWarning($"[TrashCollectionSetup] Spawned prefab {spawned.name} has trashId '{trashId}' but sits in the spawn sort '{expectedTrashId}'.", spawned);
         }
     }
 

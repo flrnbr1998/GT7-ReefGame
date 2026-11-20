@@ -60,6 +60,8 @@ public class InventoryTheme : ScriptableObject
     public float sectionSpacing  = 18f;
     public float rowHeight       = 34f;
     public float rowIconSize     = 26f;
+    [Tooltip("Trash and seedling rows in the overview: rendered item icons need more room than the UI glyphs.")]
+    public float rowItemIconSize = 36f;
     public float headerFontSize  = 17f;
     public float bodyFontSize    = 20f;
 
@@ -144,9 +146,9 @@ public class InventoryTheme : ScriptableObject
     [Tooltip("Full-screen shade behind the trade window.")]
     public Color tradeBackdrop       = new Color(0f, 0.03f, 0.06f, 0.55f);
     [Tooltip("Canvas units at 1920×1080.")]
-    public float tradeWindowWidth    = 880f;
+    public float tradeWindowWidth    = 920f;
     public float tradeRowHeight      = 84f;
-    public float tradeIconSize       = 40f;
+    public float tradeIconSize       = 48f;
     public float tradeArrowFontSize  = 34f;
     public float tradeTitleFontSize  = 34f;
     [Tooltip("Coral ring: seedling count under each preview; slots with 0 seedlings are tinted with this.")]

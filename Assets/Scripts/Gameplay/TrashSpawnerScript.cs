@@ -3,71 +3,104 @@ using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
+// Spawns trash over the whole reef (TrashSpawnPlacement) with weighted sorts (TrashSpawnConfig).
+// Lives on its own scene object "TrashSpawnSystem" (Riff → Setup Trash Spawner), not on the player.
 public class TrashSpawnerScript : MonoBehaviour, ITrashSpawnService
 {
-    public GameObject[] objectsToSpawn; // Eine Liste der Objekte, die du fallen lassen mÃ¶chtest
-    public float spawnInterval = 20f; // Das Intervall, in dem Objekte spawnen
-    public float spawnRadius = 5f; // Der Radius innerhalb dessen Objekte spawnen
+    [Tooltip("Sorts, weights and placement (Riff → Setup Trash Spawner). Without it: objectsToSpawn, equally likely, default placement.")]
+    [SerializeField] private TrashSpawnConfig _config;
+    [Tooltip("Fallback when no config is assigned or it has nothing to spawn.")]
+    public GameObject[] objectsToSpawn;
+    [Tooltip("Keeps spawns away from the player. Empty: the object tagged Player.")]
+    [SerializeField] private Transform _player;
 
-    [Inject] private IAudioService _audio;
+    // Without a terrain the old behaviour is kept, around this object.
+    private const float NoTerrainRadius = 30f;
+    private const float DropClearanceRadius = 0.75f;
+
     [Inject] private IObjectResolver _container;
+    [Inject] private IReefZoneService _zones;
 
-    private List<GameObject> spawnedObjects = new List<GameObject>();
+    private readonly List<GameObject> _spawnedObjects = new List<GameObject>();
+    private TrashSpawnPlacement _placement;
+    private int _blockingMask;
+    private bool _warnedEmpty;
 
-    private float timer;
-    // Start is called before the first frame update
-    void Start()
+    private void Awake() => _blockingMask = ~LayerMask.GetMask("Water", "UI");
+
+    private void Start()
     {
-
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-
+        if (_player != null) return;
+        GameObject tagged = GameObject.FindWithTag("Player");
+        if (tagged != null) _player = tagged.transform;
     }
 
     public GameObject SpawnTrash() => SpawnRandomObject();
 
-    public float GetScore() => getTrashScore();
+    public float GetScore() => GetTrashScore();
 
     public GameObject SpawnRandomObject()
     {
-        // Definiere die HÃ¶he Ã¼ber dem Spielfeld, von der aus die Objekte fallen sollen
-        float spawnHeight = 20f; // BeispielhÃ¶he, passe dies entsprechend deiner Szene an
+        GameObject prefab = PickPrefab();
+        if (prefab == null)
+        {
+            if (!_warnedEmpty) Debug.LogWarning("[TrashSpawner] Nothing to spawn — run Riff → Setup Trash Spawner.", this);
+            _warnedEmpty = true;
+            return null;
+        }
 
-        // Erzeuge eine zufÃ¤llige X- und Z-Position innerhalb des Spawn-Radius
-        Vector3 spawnPosition = transform.position + new Vector3(Random.Range(-spawnRadius, spawnRadius), spawnHeight, Random.Range(-spawnRadius, spawnRadius));
+        if (_placement == null) _placement = CreatePlacement();
+        Vector3 position = _placement.FindPosition(_player != null ? _player.position : (Vector3?)null);
+        Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 
-        // WÃ¤hle ein zufÃ¤lliges Objekt aus der Liste aus
-        int randomIndex = Random.Range(0, objectsToSpawn.Length);
-
-        // Erzeuge das ausgewÃ¤hlte Objekt an der berechneten Spawn-Position ohne Drehung
-        GameObject spawnedObject = Instantiate(objectsToSpawn[randomIndex], spawnPosition, Quaternion.identity);
+        GameObject spawnedObject = Instantiate(prefab, position, rotation);
         _container?.InjectGameObject(spawnedObject);
-        spawnedObjects.Add(spawnedObject);
+        _spawnedObjects.Add(spawnedObject);
         return spawnedObject;
     }
 
-    public float getTrashScore()
+    public float GetTrashScore()
     {
+        for (int i = _spawnedObjects.Count - 1; i >= 0; i--)
+            if (_spawnedObjects[i] == null) _spawnedObjects.RemoveAt(i);
+        return _spawnedObjects.Count;
+    }
 
-        for (int i = spawnedObjects.Count - 1; i >= 0; i--)
+    private GameObject PickPrefab()
+    {
+        if (_config != null && _config.CanSpawn) return _config.Pick(Random.value, Random.value);
+        if (objectsToSpawn == null || objectsToSpawn.Length == 0) return null;
+        return objectsToSpawn[Random.Range(0, objectsToSpawn.Length)];
+    }
+
+    private TrashSpawnPlacement CreatePlacement()
+    {
+        TrashSpawnPlacementSettings settings = TrashSpawnConfig.PlacementOrDefault(_config);
+        Terrain terrain = Terrain.activeTerrain;
+        if (terrain == null || terrain.terrainData == null)
         {
-            if (spawnedObjects[i] == null)
-            {
-                spawnedObjects.RemoveAt(i);
-            }
+            Debug.LogWarning("[TrashSpawner] No active terrain — spawning around the spawner object.", this);
+            Vector3 center = transform.position;
+            var around = new Rect(center.x - NoTerrainRadius, center.z - NoTerrainRadius, 2f * NoTerrainRadius, 2f * NoTerrainRadius);
+            return new TrashSpawnPlacement(settings, around, null, (x, z) => center.y, () => Random.value);
         }
-        return spawnedObjects.Count;
-    }
-    /*
-    IEnumerator playAmbientShot() {
-        for(;;) {
-            AudioManager.instance.PlayOneShot(FMODEvents.instance.choralFact,transform.position + new Vector3(Random.Range(-spawnRadius, spawnRadius), Random.Range(-spawnRadius, spawnRadius), Random.Range(-spawnRadius, spawnRadius)));
-            yield return new WaitForSeconds(40f);
-        }
-    }
-    */
-}
 
+        Vector3 origin = terrain.GetPosition();
+        Vector3 size = terrain.terrainData.size;
+        var area = new Rect(origin.x, origin.z, size.x, size.z);
+        return new TrashSpawnPlacement(settings, area, _zones,
+            (x, z) => terrain.SampleHeight(new Vector3(x, 0f, z)) + origin.y,
+            () => Random.value, IsClearDrop);
+    }
+
+    // Rejects points inside or above anything but the floor — the reef groups hold invisible blocker cubes
+    // that would otherwise catch the trash mid-water.
+    private bool IsClearDrop(Vector3 point, float groundHeight)
+    {
+        if (Physics.CheckSphere(point, DropClearanceRadius, _blockingMask, QueryTriggerInteraction.Ignore)) return false;
+        float distance = point.y - groundHeight + 0.5f;
+        if (!Physics.Raycast(point, Vector3.down, out RaycastHit hit, distance, _blockingMask, QueryTriggerInteraction.Ignore))
+            return true;
+        return hit.collider is TerrainCollider;
+    }
+}

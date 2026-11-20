@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b057cfb693487945837d5ec080d3c39, type: 3}
+  m_Name: ReefTrade_Blau
+  m_EditorClassIdentifier: 
+  stationId: reef_blue
+  tagline: "Schweres Metall \u2013 F\xE4sser gegen Baumkorallen"
+  offers:
+  - offerId: blue_bubble_barrel
+    inputs:
+    - trashId: fass
+      amount: 1
+    rewardType: 0
+    rewardAmount: 2
+    conditions: []
+    stockPerSession: 0
+  - offerId: blue_tree
+    inputs:
+    - trashId: fass
+      amount: 2
+    rewardType: 2
+    rewardAmount: 1
+    conditions:
+    - type: 0
+      coralType: 2
+      wellness: 1.6
+    stockPerSession: 0
+  - offerId: blue_tree_bundle
+    inputs:
+    - trashId: fass
+      amount: 3
+    - trashId: random
+      amount: 2
+    rewardType: 2
+    rewardAmount: 3
+    conditions:
+    - type: 0
+      coralType: 2
+      wellness: 1.6
+    stockPerSession: 0

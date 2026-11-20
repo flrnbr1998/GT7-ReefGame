@@ -113,7 +113,8 @@ public static class CoralCatalogSetup
             return null;
         }
 
-        Sprite icon = EditorIconRenderer.RenderToSprite(source, $"{IconFolder}/{type}.png", IconResolution);
+        Color? tint = source == prefab ? (Color?)null : GrowthColor(prefab);
+        Sprite icon = EditorIconRenderer.RenderToSprite(source, $"{IconFolder}/{type}.png", IconResolution, tint);
         _report.Add(source == prefab ? $"icon {type}.png" : $"icon {type}.png (from {source.name})");
         return icon;
     }
@@ -137,6 +138,13 @@ public static class CoralCatalogSetup
             }
         }
         return null;
+    }
+
+    // Tree and red coral share the same building-block model; only the growth colour tells them apart.
+    private static Color? GrowthColor(GameObject prefab)
+    {
+        CoralGrowthBase growth = prefab.GetComponentInChildren<CoralGrowthBase>(true);
+        return growth != null ? growth.CommonColor : (Color?)null;
     }
 
     private static bool HasMesh(GameObject prefab)
