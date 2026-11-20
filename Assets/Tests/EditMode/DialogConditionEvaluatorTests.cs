@@ -133,4 +133,42 @@ public class DialogConditionEvaluatorTests
         Assert.AreEqual(DialogEntry.Available, DialogGraph.SelectEntry(current, other));
         Assert.AreEqual(DialogEntry.Active, DialogGraph.SelectEntry(current, current));
     }
+
+    private QuestDefinition ProceduralQuest(string id)
+    {
+        QuestDefinition quest = _assets.Quest(id);
+        quest.origin = QuestOrigin.Procedural;
+        return quest;
+    }
+
+    [Test]
+    public void NoActiveQuest_IgnoresProceduralQuests()
+    {
+        _quests.StartQuest(ProceduralQuest("proc_zone_a_1"));
+
+        Assert.IsTrue(_evaluator.IsMet(Condition(DialogConditionType.NoActiveQuest), null), "story slot is free");
+    }
+
+    [Test]
+    public void QuestAvailable_StoryQuestStaysStartableNextToProceduralOnes()
+    {
+        QuestDefinition current = _assets.Quest("crab_1");
+        _quests.RegisterAvailable(current, "Krabbe");
+        _quests.StartQuest(ProceduralQuest("proc_zone_a_1"));
+        _quests.StartQuest(ProceduralQuest("proc_trash_fass_2"));
+
+        Assert.IsTrue(_evaluator.IsMet(Condition(DialogConditionType.QuestAvailable), current));
+    }
+
+    [Test]
+    public void QuestActive_HoldsForEachRunningQuest()
+    {
+        QuestDefinition story = _assets.Quest("crab_1");
+        QuestDefinition procedural = ProceduralQuest("proc_zone_a_1");
+        _quests.StartQuest(story);
+        _quests.StartQuest(procedural);
+
+        Assert.IsTrue(_evaluator.IsMet(Condition(DialogConditionType.QuestActive), story));
+        Assert.IsTrue(_evaluator.IsMet(Condition(DialogConditionType.QuestActive), procedural));
+    }
 }

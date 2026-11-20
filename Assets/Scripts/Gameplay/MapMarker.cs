@@ -12,6 +12,8 @@ public struct MapMarker
     public AnimalType animal;
     public Vector2 position;
     public bool highlighted;
+    // Zone: target of an active zone quest, inked in the quest colour and shown even with the zone layer off.
+    public bool questTarget;
     public int count;
     public string label;
     public Color tint;
@@ -29,8 +31,9 @@ public struct MapMarker
     public static MapMarker TradeStation(Vector2 position) =>
         new MapMarker { kind = MapMarkerKind.TradeStation, position = position, count = 1 };
 
-    public static MapMarker Zone(Vector2 position, string name, bool highlighted) =>
-        new MapMarker { kind = MapMarkerKind.Zone, position = position, label = name, highlighted = highlighted, count = 1 };
+    public static MapMarker Zone(Vector2 position, string name, bool highlighted, bool questTarget = false) =>
+        new MapMarker { kind = MapMarkerKind.Zone, position = position, label = name, highlighted = highlighted,
+                        questTarget = questTarget, count = 1 };
 
     public static MapMarker Coral(Vector2 position, int count, string countLabel) =>
         new MapMarker { kind = MapMarkerKind.Coral, position = position, count = count, label = countLabel };

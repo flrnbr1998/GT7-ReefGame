@@ -147,7 +147,7 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
     private void StartDialog()
     {
         DialogGraph graph = _dialog.dialogGraph;
-        DialogEntry entry = DialogGraph.SelectEntry(CurrentQuest, _quests.ActiveQuest);
+        DialogEntry entry = DialogGraph.SelectEntry(CurrentQuest, _quests.ActiveStoryQuest);
         _dialogs.StartDialog(graph, graph.EntryNodeId(entry), this);
     }
 
@@ -155,7 +155,7 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
     private void StartQuestWithoutDialog()
     {
         QuestDefinition current = CurrentQuest;
-        if (current != null && _quests.ActiveQuest == null) _quests.StartQuest(current);
+        if (_quests.CanStart(current)) _quests.StartQuest(current);
     }
 
     private string BuildLabelText()
@@ -165,15 +165,16 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
 
         if (HasDialogGraph)
         {
-            if (quest != null && _quests.ActiveQuest == quest)
-                return $"{quest.displayText}\n{_quests.GetProgress()}/{quest.targetAmount}{Prompt("Sprechen")}";
+            if (_quests.IsActive(quest))
+                return $"{quest.displayText}\n{_quests.GetProgress(quest)}/{quest.targetAmount}{Prompt("Sprechen")}";
             return _focused ? "[E] Sprechen" : GiverName;
         }
 
         if (quest == null) return "Danke!";
-        if (_quests.ActiveQuest == quest)
-            return $"{quest.displayText}\n{_quests.GetProgress()}/{quest.targetAmount}";
-        if (_quests.ActiveQuest != null)
+        if (_quests.IsActive(quest))
+            return $"{quest.displayText}\n{_quests.GetProgress(quest)}/{quest.targetAmount}";
+        // Another story quest holds the story slot; running procedural quests do not block the chain.
+        if (!_quests.CanStart(quest))
             return Greeting;
         return $"{Greeting}{Prompt("Quest annehmen")}";
     }

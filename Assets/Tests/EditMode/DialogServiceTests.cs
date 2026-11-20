@@ -96,7 +96,7 @@ public class DialogServiceTests
 
         _service.Choose(0);
 
-        Assert.AreSame(_quest, _quests.ActiveQuest);
+        Assert.AreSame(_quest, _quests.ActiveStoryQuest);
         Assert.AreEqual("accepted", _service.CurrentNode.id);
 
         _service.EndDialog();
@@ -127,7 +127,7 @@ public class DialogServiceTests
         _service.Choose(1);
 
         Assert.IsFalse(_service.IsActive);
-        Assert.IsNull(_quests.ActiveQuest);
+        Assert.IsNull(_quests.ActiveStoryQuest);
     }
 
     [Test]

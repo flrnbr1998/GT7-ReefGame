@@ -56,6 +56,7 @@ public sealed class ReefMapPresenter : IDisposable
         _quests.OnQuestStarted += HandleQuestChanged;
         _quests.OnQuestProgressChanged += HandleQuestProgressChanged;
         _quests.OnQuestCompleted += HandleQuestChanged;
+        _quests.OnQuestWithdrawn += HandleQuestChanged;
         if (_corals != null) _corals.OnCoralsChanged += HandleCoralsChanged;
         if (_zones != null)
         {
@@ -77,6 +78,7 @@ public sealed class ReefMapPresenter : IDisposable
         _quests.OnQuestStarted -= HandleQuestChanged;
         _quests.OnQuestProgressChanged -= HandleQuestProgressChanged;
         _quests.OnQuestCompleted -= HandleQuestChanged;
+        _quests.OnQuestWithdrawn -= HandleQuestChanged;
         if (_corals != null) _corals.OnCoralsChanged -= HandleCoralsChanged;
         if (_zones != null)
         {
@@ -131,9 +133,15 @@ public sealed class ReefMapPresenter : IDisposable
     {
         _markers.Clear();
 
-        if (_layerVisible[(int)MapLayer.Zones] && _zones != null)
+        // Quest target zones stay on the map with the zone layer off — they are where the player should go.
+        if (_zones != null)
             foreach (IReefZone zone in _zones.Zones)
-                _markers.Add(MapMarker.Zone(_projection.WorldToMap(zone.LabelPosition), zone.DisplayName, zone == _zones.PlayerZone));
+            {
+                bool target = IsQuestTarget(zone);
+                if (target || _layerVisible[(int)MapLayer.Zones])
+                    _markers.Add(MapMarker.Zone(_projection.WorldToMap(zone.LabelPosition), zone.DisplayName,
+                        zone == _zones.PlayerZone, target));
+            }
 
         foreach (MapLandmark landmark in MapLandmark.Active)
             _markers.Add(MapMarker.Landmark(_projection.WorldToMap(landmark.LabelPosition), landmark.DisplayName, landmark.MapColor));
@@ -196,6 +204,13 @@ public sealed class ReefMapPresenter : IDisposable
         return labels;
     }
 
+    private bool IsQuestTarget(IReefZone zone)
+    {
+        foreach (QuestDefinition quest in _quests.ActiveQuests)
+            if (quest.HasZone && string.Equals(quest.zoneId, zone.ZoneId, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
     private bool HasAvailableQuest(string giverId)
     {
         foreach (QuestLogEntry entry in _quests.Entries)
@@ -209,14 +224,16 @@ public sealed class ReefMapPresenter : IDisposable
         AppendPlayerZone();
         int questStart = _notes.Length;
 
-        QuestLogEntry active = _quests.ActiveQuest != null ? _quests.GetEntry(_quests.ActiveQuest) : null;
-        if (active != null)
+        foreach (QuestDefinition quest in _quests.ActiveQuests)
         {
+            QuestLogEntry active = _quests.GetEntry(quest);
+            if (active == null) continue;
             QuestLogItem item = _formatter.Format(active);
+            if (_notes.Length > questStart) _notes.Append('\n');
             _notes.Append("■ ").Append(item.description).Append('\n');
             _notes.Append("    ").Append(item.objectiveLabel);
-            return _notes.ToString();
         }
+        if (_notes.Length > questStart) return _notes.ToString();
 
         foreach (QuestLogEntry entry in _quests.Entries)
         {

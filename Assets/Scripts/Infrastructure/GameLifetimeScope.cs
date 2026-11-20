@@ -11,6 +11,8 @@ public class GameLifetimeScope : LifetimeScope
     [SerializeField] private ReefZoneMap _zoneMap;
     [Tooltip("Start stock of coral seedlings (Riff → Setup Reef Trade). Without it: 5× BubbleCoral.")]
     [SerializeField] private CoralSeedlingConfig _seedlingConfig;
+    [Tooltip("Rules for quests generated from the reef state (Riff → Setup Procedural Quests). Without it: defaults.")]
+    [SerializeField] private ProceduralQuestConfig _proceduralQuestConfig;
 
     protected override void Configure(IContainerBuilder builder)
     {
@@ -37,7 +39,24 @@ public class GameLifetimeScope : LifetimeScope
             Debug.LogWarning("[GameLifetimeScope] No ReefZoneMap assigned — running without zones. " +
                              "Run Riff → Bake Reef Zones, then Riff → Setup Zone UI.", this);
         builder.RegisterInstance(new ReefZoneService(_zoneMap)).AsImplementedInterfaces();
+        builder.Register<ReefConditionSampler>(Lifetime.Singleton).AsImplementedInterfaces();
+        if (_proceduralQuestConfig == null)
+            Debug.LogWarning("[GameLifetimeScope] No ProceduralQuestConfig assigned — procedural quests use the defaults. " +
+                             "Run Riff → Setup Procedural Quests to tune them.", this);
+        // Built by hand: the catalogs are optional registrations, and the relay ticks the concrete director.
+        builder.Register<ProceduralQuestDirector>(resolver =>
+        {
+            ProceduralQuestConfig config = ProceduralQuestConfig.OrDefault(_proceduralQuestConfig);
+            resolver.TryResolve(out TrashCatalog trashCatalog);
+            resolver.TryResolve(out CoralCatalog coralCatalog);
+            var generator = new ProceduralQuestGenerator(config, resolver.Resolve<ICoralUnlockService>(),
+                trashCatalog, coralCatalog);
+            return new ProceduralQuestDirector(config, generator, resolver.Resolve<IQuestService>(),
+                resolver.Resolve<IReefConditionSource>());
+        }, Lifetime.Singleton).As<IProceduralQuestService>().AsSelf();
         builder.RegisterEntryPoint<QuestEventRelay>();
+        // Until Prompt 4's courier animals present offers: notification + J accepts.
+        builder.RegisterEntryPoint<ProceduralQuestOfferFallback>();
         // The only reader of E: picks between quest NPCs, reef trade stations (and later courier animals).
         builder.RegisterEntryPoint<InteractionDirector>();
 

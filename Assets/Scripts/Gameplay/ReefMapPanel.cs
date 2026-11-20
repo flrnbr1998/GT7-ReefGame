@@ -185,11 +185,13 @@ public class ReefMapPanel : MonoBehaviour
         RectTransform rect = slot.label.rectTransform;
         if (marker.kind == MapMarkerKind.Zone)
         {
-            // Smaller and lighter than the reef names; the player's zone is inked a little darker.
-            slot.label.fontSize = Theme.mapZoneFontSize;
-            slot.label.fontStyle = marker.highlighted ? FontStyles.Italic | FontStyles.Bold : FontStyles.Italic;
+            // Smaller and lighter than the reef names; the player's zone is inked a little darker,
+            // the target zone of an active quest larger and in the quest ink.
+            slot.label.fontSize = marker.questTarget ? Theme.mapZoneFontSize * Theme.mapQuestZoneScale : Theme.mapZoneFontSize;
+            slot.label.fontStyle = marker.highlighted || marker.questTarget ? FontStyles.Italic | FontStyles.Bold : FontStyles.Italic;
             slot.label.alignment = TextAlignmentOptions.Center;
-            slot.label.color = marker.highlighted ? Theme.mapInkDark : Theme.mapZoneInk;
+            slot.label.color = marker.questTarget ? Theme.mapQuestZoneInk
+                : marker.highlighted ? Theme.mapInkDark : Theme.mapZoneInk;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
         }
         else if (marker.kind == MapMarkerKind.Landmark)

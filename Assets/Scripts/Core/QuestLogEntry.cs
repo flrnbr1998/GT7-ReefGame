@@ -3,7 +3,7 @@ using UnityEngine;
 public sealed class QuestLogEntry
 {
     public QuestDefinition Quest { get; }
-    public string GiverId { get; }
+    public string GiverId { get; internal set; }
     public QuestStatus Status { get; internal set; }
     public int Progress { get; internal set; }
 

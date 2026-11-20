@@ -17,6 +17,8 @@ public interface IInputService
     bool IsInteractTriggered();
     bool IsMapTrashLayerToggleTriggered();
     bool IsMapZoneLayerToggleTriggered();
+    // Accepts the newest procedural quest offer until courier animals present them; gated with movement.
+    bool IsQuestOfferAcceptTriggered();
 
     // Dialog input is read only by the dialog presenter, which runs while movement is disabled.
     bool IsDialogAdvanceTriggered();

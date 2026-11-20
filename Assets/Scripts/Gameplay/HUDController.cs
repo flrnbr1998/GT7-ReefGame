@@ -69,6 +69,7 @@ public class HUDController : MonoBehaviour, IHUDService
     private static readonly int ReefStateCount = Enum.GetValues(typeof(ReefState)).Length;
 
     private readonly List<QuestLogItem> _questLogItems = new List<QuestLogItem>();
+    private readonly List<QuestLogEntry> _activeQuestEntries = new List<QuestLogEntry>();
     private QuestObjectiveFormatter _questFormatter;
     private ReefMapPresenter _mapPresenter;
     private CollectionPresenter _collectionPresenter;
@@ -93,6 +94,7 @@ public class HUDController : MonoBehaviour, IHUDService
         _quests.OnQuestStarted += HandleQuestStarted;
         _quests.OnQuestProgressChanged += HandleQuestProgressChanged;
         _quests.OnQuestCompleted += HandleQuestCompleted;
+        _quests.OnQuestWithdrawn += HandleQuestWithdrawn;
         _trashCollection.OnTrashCountChanged += HandleTrashCountChanged;
         _unlocks.OnCoralUnlocked += HandleCoralUnlocked;
         _coralCollection.OnCoralCountChanged += HandleCoralCountChanged;
@@ -115,6 +117,7 @@ public class HUDController : MonoBehaviour, IHUDService
         _quests.OnQuestStarted -= HandleQuestStarted;
         _quests.OnQuestProgressChanged -= HandleQuestProgressChanged;
         _quests.OnQuestCompleted -= HandleQuestCompleted;
+        _quests.OnQuestWithdrawn -= HandleQuestWithdrawn;
         _trashCollection.OnTrashCountChanged -= HandleTrashCountChanged;
         _unlocks.OnCoralUnlocked -= HandleCoralUnlocked;
         _coralCollection.OnCoralCountChanged -= HandleCoralCountChanged;
@@ -222,7 +225,7 @@ public class HUDController : MonoBehaviour, IHUDService
         _resolver.TryResolve(out TrashCatalog trashCatalog);
         _resolver.TryResolve(out CoralCatalog coralCatalog);
         _questFormatter = new QuestObjectiveFormatter(trashCatalog, coralCatalog, wellnessIcon,
-            InventoryTheme.OrDefault(theme).progress);
+            InventoryTheme.OrDefault(theme).progress, _zones);
 
         if (playerStatsPanel != null && trashCatalog != null)
             playerStatsPanel.BuildTrashList(trashCatalog);
@@ -280,7 +283,7 @@ public class HUDController : MonoBehaviour, IHUDService
         playerStatsPanel.SetCoralsPlanted(_coralCollection.TotalCount);
         playerStatsPanel.SetQuestsCompleted(_questsCompleted);
         playerStatsPanel.SetCoralsUnlocked(CountUnlockedCorals(), CoralTypeCount);
-        playerStatsPanel.SetActiveQuest(_quests.ActiveQuest, _quests.GetProgress());
+        UpdateActiveQuestStats();
 
         RefreshTrashStats();
         foreach (CoralType type in Enum.GetValues(typeof(CoralType)))
@@ -343,7 +346,7 @@ public class HUDController : MonoBehaviour, IHUDService
     private void HandleAnimalSpawned(AnimalType type)
     {
         if (reefStatusPanel != null) reefStatusPanel.SetAnimalActive(type, true);
-        ShowNotification($"{AnimalDisplayName(type)} ist zurückgekehrt!");
+        ShowNotification($"{AnimalTypeNames.DisplayName(type)} ist zurückgekehrt!");
     }
 
     private void HandleAnimalDespawned(AnimalType type)
@@ -376,9 +379,18 @@ public class HUDController : MonoBehaviour, IHUDService
         RebuildQuestLog();
     }
 
+    private void HandleQuestWithdrawn(QuestDefinition quest) => RebuildQuestLog();
+
     private void UpdateActiveQuestStats()
     {
-        if (playerStatsPanel != null) playerStatsPanel.SetActiveQuest(_quests.ActiveQuest, _quests.GetProgress());
+        if (playerStatsPanel == null) return;
+        _activeQuestEntries.Clear();
+        foreach (QuestDefinition quest in _quests.ActiveQuests)
+        {
+            QuestLogEntry entry = _quests.GetEntry(quest);
+            if (entry != null) _activeQuestEntries.Add(entry);
+        }
+        playerStatsPanel.SetActiveQuests(_activeQuestEntries);
     }
 
     private void RebuildQuestLog()
@@ -408,15 +420,6 @@ public class HUDController : MonoBehaviour, IHUDService
     {
         if (playerStatsPanel != null) playerStatsPanel.SetCoralsPlanted(_coralCollection.TotalCount);
     }
-
-    private static string AnimalDisplayName(AnimalType type) => type switch
-    {
-        AnimalType.Crab     => "Krabbe",
-        AnimalType.Turtle   => "Schildkröte",
-        AnimalType.MantaRay => "Mantarochen",
-        AnimalType.Shark    => "Hai",
-        _                   => type.ToString()
-    };
 
     private IEnumerator ShowNotificationRoutine(string message)
     {

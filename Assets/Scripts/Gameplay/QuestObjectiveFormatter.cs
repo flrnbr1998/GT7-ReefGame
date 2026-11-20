@@ -6,6 +6,10 @@ public struct QuestLogItem
     public QuestStatus status;
     public string giverName;
     public string description;
+    // Generated from the reef state (compass mark in the quest log).
+    public bool isProcedural;
+    // Display name of QuestDefinition.zoneId; empty for quests that count everywhere.
+    public string zoneName;
 
     public Sprite objectiveIcon;
     public Color objectiveTint;
@@ -23,13 +27,16 @@ public class QuestObjectiveFormatter
     private readonly CoralCatalog _coralCatalog;
     private readonly Sprite _wellnessIcon;
     private readonly Color _wellnessTint;
+    private readonly IReefZoneService _zones;
 
-    public QuestObjectiveFormatter(TrashCatalog trashCatalog, CoralCatalog coralCatalog, Sprite wellnessIcon, Color wellnessTint)
+    public QuestObjectiveFormatter(TrashCatalog trashCatalog, CoralCatalog coralCatalog, Sprite wellnessIcon, Color wellnessTint,
+        IReefZoneService zones = null)
     {
         _trashCatalog = trashCatalog;
         _coralCatalog = coralCatalog;
         _wellnessIcon = wellnessIcon;
         _wellnessTint = wellnessTint;
+        _zones = zones;
     }
 
     public QuestLogItem Format(QuestLogEntry entry)
@@ -44,6 +51,8 @@ public class QuestObjectiveFormatter
             objectiveTint = Color.white,
             progress = entry.Status == QuestStatus.Completed ? 1f : entry.NormalizedProgress,
             rewardText = quest.rewardText,
+            isProcedural = quest.origin == QuestOrigin.Procedural,
+            zoneName = ZoneName(quest),
         };
 
         int shownProgress = entry.Status == QuestStatus.Completed ? quest.targetAmount : entry.Progress;
@@ -55,7 +64,9 @@ public class QuestObjectiveFormatter
             case QuestType.TrashZoneClear:
                 TrashCatalog.Entry trash = FindTrash(quest.trashTag);
                 item.objectiveIcon = trash?.icon;
-                item.objectiveLabel = $"{TrashName(trash, quest.trashTag)}  {count}";
+                item.objectiveLabel = string.IsNullOrEmpty(item.zoneName)
+                    ? $"{TrashName(trash, quest.trashTag)}  {count}"
+                    : $"{TrashName(trash, quest.trashTag)} · {item.zoneName}  {count}";
                 break;
 
             case QuestType.CoralPlant:
@@ -75,8 +86,18 @@ public class QuestObjectiveFormatter
 
         if (quest.rewardUnlock != CoralType.BubbleCoral && _coralCatalog != null)
             item.rewardIcon = _coralCatalog.Find(quest.rewardUnlock)?.icon;
+        else if (quest.rewardSeedlingAmount > 0 && _coralCatalog != null)
+            item.rewardIcon = _coralCatalog.Find(quest.rewardSeedlingType)?.icon;
 
         return item;
+    }
+
+    // Falls back to the raw id so a quest for a zone missing from the current bake still says where.
+    private string ZoneName(QuestDefinition quest)
+    {
+        if (!quest.HasZone) return string.Empty;
+        IReefZone zone = _zones?.GetZone(quest.zoneId);
+        return zone != null ? zone.DisplayName : quest.zoneId;
     }
 
     private static string HoldText(QuestLogEntry entry)

@@ -19,24 +19,20 @@ public sealed class DialogConditionEvaluator
             case DialogConditionType.Always:
                 return true;
 
+            // Dialog graphs belong to story NPCs, so "no active quest" means the story slot is free;
+            // running procedural quests do not block a story chain.
             case DialogConditionType.NoActiveQuest:
-                return _quests.ActiveQuest == null;
+                return _quests.ActiveStoryQuest == null;
 
             case DialogConditionType.WellnessAtLeast:
                 return _wellness != null && _wellness.Score >= condition.wellness;
 
-            // "Available" means startable right now — the quest service only allows one active quest.
+            // "Available" means this quest is startable right now: not started yet and its slot (QuestSlots) is free.
             case DialogConditionType.QuestAvailable:
-            {
-                QuestDefinition quest = Resolve(condition, currentQuest);
-                return quest != null && _quests.ActiveQuest == null && StatusOf(quest) == QuestStatus.Available;
-            }
+                return _quests.CanStart(Resolve(condition, currentQuest));
 
             case DialogConditionType.QuestActive:
-            {
-                QuestDefinition quest = Resolve(condition, currentQuest);
-                return quest != null && _quests.ActiveQuest == quest;
-            }
+                return _quests.IsActive(Resolve(condition, currentQuest));
 
             case DialogConditionType.QuestCompleted:
                 if (string.IsNullOrEmpty(condition.questId)) return currentQuest == null;
@@ -51,7 +47,6 @@ public sealed class DialogConditionEvaluator
     private QuestDefinition Resolve(DialogCondition condition, QuestDefinition currentQuest) =>
         string.IsNullOrEmpty(condition.questId) ? currentQuest : FindById(condition.questId);
 
-    // Unregistered quests have no log entry yet; they are still offerable.
     private QuestStatus StatusOf(QuestDefinition quest) => _quests.GetEntry(quest)?.Status ?? QuestStatus.Available;
 
     private QuestDefinition FindById(string questId)

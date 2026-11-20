@@ -86,22 +86,31 @@ public class PlayerStatsPanel : MonoBehaviour
         if (_questsCompletedLabel != null) _questsCompletedLabel.text = count.ToString();
     }
 
-    public void SetActiveQuest(QuestDefinition quest, int progress)
+    // One line per active quest (story first); the bar follows the first one.
+    public void SetActiveQuests(IReadOnlyList<QuestLogEntry> active)
     {
+        bool any = active != null && active.Count > 0;
         if (_activeQuestLabel != null)
         {
-            string accent = ColorUtility.ToHtmlStringRGB(Theme.accent);
-            _activeQuestLabel.text = quest != null
-                ? $"{quest.displayText}  <color=#{accent}>{progress}/{quest.targetAmount}</color>"
-                : "Keine aktive Quest – sprich mit den Tieren (E)";
-            _activeQuestLabel.color = quest != null ? Theme.text : Theme.inactive;
+            if (any)
+            {
+                string accent = ColorUtility.ToHtmlStringRGB(Theme.accent);
+                var text = new System.Text.StringBuilder();
+                foreach (QuestLogEntry entry in active)
+                {
+                    if (text.Length > 0) text.Append('\n');
+                    text.Append(entry.Quest.displayText)
+                        .Append($"  <color=#{accent}>{entry.Progress}/{entry.Quest.targetAmount}</color>");
+                }
+                _activeQuestLabel.text = text.ToString();
+            }
+            else _activeQuestLabel.text = "Keine aktive Quest – sprich mit den Tieren (E)";
+            _activeQuestLabel.color = any ? Theme.text : Theme.inactive;
         }
 
         if (_activeQuestProgressFill != null)
         {
-            _activeQuestProgressFill.fillAmount = quest != null && quest.targetAmount > 0
-                ? Mathf.Clamp01((float)progress / quest.targetAmount)
-                : 0f;
+            _activeQuestProgressFill.fillAmount = any ? active[0].NormalizedProgress : 0f;
             _activeQuestProgressFill.color = Theme.progress;
         }
     }

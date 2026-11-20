@@ -130,6 +130,9 @@ public class InventoryTheme : ScriptableObject
     [Header("Parchment map zones")]
     public Color mapZoneInk          = new Color32(0x5A, 0x46, 0x30, 0xB3);
     public float mapZoneFontSize     = 13f;
+    // Target zone of an active zone quest (procedural cleanups) on the map.
+    public Color mapQuestZoneInk     = new Color32(0xA8, 0x3A, 0x2C, 0xFF);
+    public float mapQuestZoneScale   = 1.3f;
 
     [Header("Reef trade")]
     [Tooltip("Inputs the player does not have enough of, and the reason a trade is off.")]

@@ -58,6 +58,7 @@ internal sealed class FakeTradeInput : IInputService
     public bool IsInventoryTabNextTriggered() => false;
     public bool IsInventoryTabPreviousTriggered() => false;
     public bool IsInteractTriggered() => false;
+    public bool IsQuestOfferAcceptTriggered() => false;
     public bool IsMapTrashLayerToggleTriggered() => false;
     public bool IsMapZoneLayerToggleTriggered() => false;
     public bool IsDialogAdvanceTriggered() => false;

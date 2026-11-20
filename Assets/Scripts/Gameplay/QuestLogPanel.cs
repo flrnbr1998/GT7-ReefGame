@@ -104,6 +104,8 @@ public class QuestLogPanel : MonoBehaviour
 
         TMP_Text description = CreateText("Description", body, item.description, theme.bodyFontSize, FontStyles.Normal, textColor);
         description.enableWordWrapping = true;
+        if (!string.IsNullOrEmpty(item.zoneName))
+            CreateText("Zone", body, $"Zone: {item.zoneName}", 16f, FontStyles.Italic, accentColor);
 
         var row = new Row { root = root.gameObject, status = item.status };
         BuildObjective(body, item, textColor, row);
@@ -121,6 +123,13 @@ public class QuestLogPanel : MonoBehaviour
             Image check = AddImage(CreateRect("Check", header).gameObject, Theme.iconCheck, Theme.progress, sliced: false);
             SetSize(check.gameObject, 20f, 20f);
         }
+        else if (item.isProcedural && Theme.iconMap != null)
+        {
+            // Compass = generated from the reef state, not part of an animal's story chain.
+            Image compass = AddImage(CreateRect("Procedural", header).gameObject, Theme.iconMap, accentColor, sliced: false);
+            compass.preserveAspect = true;
+            SetSize(compass.gameObject, 20f, 20f);
+        }
 
         TMP_Text giver = CreateText("Giver", header, item.giverName, 18f, FontStyles.Bold, accentColor);
         giver.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -128,6 +137,8 @@ public class QuestLogPanel : MonoBehaviour
         string statusText = item.status switch
         {
             QuestStatus.Active    => "Aktiv",
+            // Until courier animals present the offers, they are accepted with J (ProceduralQuestOfferFallback).
+            QuestStatus.Available when item.isProcedural => "Angebot · [J] annehmen",
             QuestStatus.Available => $"[E] bei {item.giverName} annehmen",
             _                     => "Abgeschlossen",
         };

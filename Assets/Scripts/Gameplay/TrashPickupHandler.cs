@@ -5,7 +5,8 @@ using VContainer;
 
 public class TrashPickupHandler : MonoBehaviour
 {
-    public static event System.Action<string> OnTrashCollected;
+    // (trashId, where it lay when picked up) — the position decides the reef zone for zone quests.
+    public static event System.Action<string, Vector3> OnTrashCollected;
 
     // Trash lying in the reef — the map reads this; collected trash leaves as soon as it starts flying,
     // destroyed trash (pickup end, wellness-0 reset) via OnDisable.
@@ -20,6 +21,7 @@ public class TrashPickupHandler : MonoBehaviour
     [Inject] private IFeedbackService _feedback;
 
     private bool _flying;
+    private Vector3 _pickupPosition;
     private Rigidbody _rb;
     private Camera _cam;
 
@@ -47,6 +49,7 @@ public class TrashPickupHandler : MonoBehaviour
     {
         if (_flying) return;
         _flying = true;
+        _pickupPosition = transform.position;
         if (_active.Remove(this)) OnActiveChanged?.Invoke();
         _feedback?.PlayPickupFeedback(transform.position);
         if (_rb != null) _rb.isKinematic = true;
@@ -69,7 +72,7 @@ public class TrashPickupHandler : MonoBehaviour
 
             if (offScreen || transform.localScale.magnitude < 0.01f)
             {
-                OnTrashCollected?.Invoke(_trashId);
+                OnTrashCollected?.Invoke(_trashId, _pickupPosition);
                 Destroy(gameObject);
                 yield break;
             }
