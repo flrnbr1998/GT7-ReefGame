@@ -1,0 +1,71 @@
+# Status der Ausbau-Prompts (automatischer Lauf vom 20.11.2026)
+
+Alle vier Prompts sind im Code umgesetzt und einzeln committet (Branch `refactor/vcontainer-clean-arch`, **nicht gepusht**).
+
+| # | Prompt | Status | Commit |
+|---|---|---|---|
+| 0 | Vorbereitung: offene Änderungen (Icon-Framing-Fix, Prefab-Updates, Prompt-Dateien) | committet | `c795176` chore: pending icon framing fix and prefab updates |
+| 01 | Schwebeteilchen + God Rays | fertig (Code) | `3e26694` feat: marine snow particles and god rays for the underwater look |
+| 02 | Korallen-Freischaltung über Story-Quests + ReefStateService | fertig (Code) | `49e2e7e` feat: coral unlocks through story quests of crab, turtle and manta ray |
+| 03 | Endlosspiel + Spielstände | fertig (Code) | `195bbed` feat: endless game with save slots, pause menu and player animal |
+| 04 | Hauptmenü + Charaktererstellung | fertig (Code) | `dbd4fa3` feat: main menu with save slot list, settings and character creation |
+
+Details zu jedem Feature stehen in `CLAUDE.md` (Abschnitte „Unterwasser-Look“, „Korallen-Freischaltung“, „Endlosspiel + Spielstände“, „Hauptmenü + Spielstand-Auswahl + Charaktererstellung“).
+
+## Wie geprüft wurde – und was nicht
+
+- Unity hatte das Projekt während des Laufs geöffnet, ein Batch-Mode-Lauf (Tests im Unity-Test-Runner) war deshalb nicht möglich.
+- **Kompiliert:** alle Projekt-Assemblies (Core, Audio, Input, Gameplay, Tests, Assembly-CSharp, Assembly-CSharp-Editor) mit Roslyn `csc` gegen die Unity-2021.3-DLLs — fehlerfrei, keine neuen Warnungen.
+- **Tests:** EditMode-Tests per Reflection-Runner unter Unitys Mono (Kopie der Tests mit `ScriptableObject.CreateInstance` → uninitialisiertes Objekt): **394 grün, 20 rot – alle 20 nur wegen des Runners**, nicht wegen des Codes:
+  13 × `DialogShotMathTests` (`Quaternion.LookRotation` ist nativ), 5 × `TrashSpawnConfigTests` (brauchen GameObjects), 1 × `DialogServiceTests.StartDialog_UnknownEntry_Fails` (LogAssert), 1 × `JsonSaveSerializerTests.RoundTripsEverySection` (`JsonUtility` ist nativ). Diese liefen schon vor dem Lauf so bzw. laufen im Unity-Test-Runner normal.
+- **Nicht geprüft:** Shader (`Underwater.shader` Pass 3, `MarineSnow.shader`) sind nicht kompiliert, kein Play-Test, keine Editor-Menüs ausgeführt, keine Performance-Messung (Ziel < 0,5 ms GPU für die Partikel ist ungemessen).
+- **Meta-Dateien:** Für neue Skripte/Ordner (`Assets/Scripts/Core/Save/`, neue `.cs`, `.shader`) erzeugt Unity die `.meta`-Dateien beim nächsten Öffnen — danach bitte mit committen (wie schon bei früheren Features).
+
+## Editor-Menüs in dieser Reihenfolge ausführen
+
+Mit geöffneter `Assets/Scenes/Riff.unity`:
+
+1. **Riff → Setup Underwater** — legt `MarineSnow.mat` an, hängt `MarineSnowRenderer` an die MainCamera. Achtung: `UnderwaterConfig.asset` steht noch auf `lookRevision 0`, das Menü setzt deshalb **beide Wasser-Presets auf die aktuellen Defaults zurück** (so war es schon vor diesem Lauf vorgesehen). Wer die Presets von Hand getunt hat, vorher sichern.
+2. **Riff → Create Example Dialogs** — die Frage, ob der Krabben-Graph überschrieben werden soll, mit „Keep“ beantworten ist ok. Legt Selmas und Miras Quests, Dialog-Graphen und `TurtleDialog`/`MantaDialog` an (bestehende Assets werden nie überschrieben; Abweichungen werden in der Konsole gemeldet).
+3. **Riff → Setup Animal Quest Givers** — gibt `turtle Variant` und `ray Variant` einen `QuestNpcHandler` mit ihrer Kette und entfernt den alten Szenen-Override an der Test-Schildkröte.
+4. **Riff → Setup Save System** — `Assets/Resources/SaveGameConfig.asset`, `QuestCatalog` (+ Zuweisung), `Assets/Resources/PlayerAnimalCatalog.asset` + Portraits, `MainMenu.unity` (falls fehlend), Build Settings (MainMenu 0, Riff 1), entfernt das Missing-Script des gelöschten `GameSessionController`.
+5. **Riff.unity speichern** (Strg+S).
+6. **Riff → Setup Main Menu** — baut `MainMenu.unity` (öffnet sie, speichert, öffnet Riff wieder). Riff.unity sollte dabei offen sein, damit der Fischschwarm kopiert werden kann.
+7. Play-Test aus `MainMenu.unity`. Riff.unity direkt starten geht weiterhin (nutzt den Dev-Spielstand); **Riff → Delete Dev Save** setzt ihn zurück.
+
+## Getroffene Annahmen / Entscheidungen
+
+**Prompt 01**
+- Schwebeteilchen als GPU-Wrap-around (ein statisches Quad-Mesh, Animation + Umklappen im Vertex-Shader) statt `ParticleSystem`: keine CPU-Last, kein Respawn-Ploppen, Dichte stufenlos per Rang-Schnitt.
+- God Rays ohne Verschattung durch Geometrie (Strahlen auch unter Überhängen) — für 8–16 Schritte ohne Shadow-Map nicht sinnvoll machbar.
+- `lookRevision` 3; Assets mit Revision 2 bekommen nur die neuen Felder, ältere werden wie bisher ganz zurückgesetzt.
+
+**Prompt 02**
+- `ReefStateService` existierte schon; erweitert um Hysterese (0,05), Startzustand aus dem aktuellen Score, Event `(previous, current)` und Tier-Rückkehr (`IsAnimalReturned`/`OnAnimalReturnChanged`). `AnimalSpawnService` hängt jetzt daran.
+- Krabben-Kette umverteilt (Assets direkt editiert): `crab_01` → Wildkoralle (vorher keine), `crab_02` → nur Setzlinge (vorher Wildkoralle), `crab_03` → nur Setzlinge (vorher Baumkoralle). Das alte Test-Asset `Assets/Quests/QuestDefinition.asset` schaltete Rote Koralle frei → auf „keine“ gesetzt.
+- Quests von Selma/Mira: Typ-Mix, moderate Ziele; Zonen-Quest von Selma im größten Riffsaum laut gebackenem Zonen-Asset (`fringe_c`), Mira-Quest 3 = 3 Fässer.
+- Optionale Sperre „Mira-Quest 3 erst nach Selmas Kette“ **nicht** umgesetzt (bräuchte eine negierbare Dialog-Bedingung).
+
+**Prompt 03**
+- Alle Korallen werden gespeichert (nicht nur gepflanzte), weil der Wellness-Score aus der Korallenzahl berechnet wird. Beim Laden wachsen sie ohne Wartezeit neu — die Form wird neu gewürfelt.
+- Prozedurale Quests (Angebote **und** angenommene) werden nicht gespeichert: sie hängen an Laufzeit-Definitionen und an Müll, der neu spawnt; es geht keine Belohnung verloren.
+- Story-Quests werden über einen `QuestCatalog` sofort wiederhergestellt; ohne Katalog kommen sie zurück, sobald ihr Geber in der Szene ist.
+- Root-Scope `ProjectLifetimeScope` wird bei Bedarf erzeugt (`Ensure()`), Kind-Scopes setzen `parentReference.Object` — kein VContainerSettings-Asset nötig, keine statischen Singletons.
+- `GameSessionController` (Sieg/Niederlage, Endscreen) gelöscht; `endScreenPanel` bleibt nur versteckt in der Szene.
+- Pause-Menü wird zur Laufzeit gebaut (kein Setup-Schritt).
+- Spieler-Tier ist reine Optik; der Fisch behält sein eigenes Modell (Kaiserfisch nur für Vorschau/Portrait).
+
+**Prompt 04**
+- Menü-Hintergrund ist ein statisches Diorama, nicht Riff.unity im Hintergrund (würde alle Spiel-Services starten).
+- UI komplett aus Code gebaut (passive View), Editor-Menü baut Szene/Kameras/Diorama und verdrahtet nur Referenzen.
+- Größe + Farbton sind umgesetzt (günstig), Farbton überschreibt `_Color` per MaterialPropertyBlock (bei Materialien mit eigener Grundfarbe ≠ weiß ersetzt er diese).
+- „Weitere Einstellungen“ ist ein Platzhalter; Einstellungen: Gesamtlautstärke, Musik (nur gespeichert), Vollbild. Maus-Empfindlichkeit gibt es im Spiel nicht (Drehen per Tastatur).
+
+## Offene Fragen an dich
+
+1. **Wellness-0-Reset** (`RiffGameLoop.ResetAfterDelay`: nach 60 s bei Wellness 0 wird aller Müll zerstört und der Score auf 1,0 gesetzt) passt nur halb zu „Spiel ohne Ende“. Er ist bewusst **unverändert**. Vorschlag: abmildern statt entfernen — z. B. „Die Strömung hat Müll fortgetragen“: nur ~50 % des Mülls entfernen, Score nicht hart setzen, Notification statt stillem Reset, und nur einmal pro X Minuten. Soll ich das so umsetzen?
+2. **Titel** im Hauptmenü ist „RIFF“ / „Ein Riff kehrt zurück“ (im Inspector von `MainMenuUI` änderbar). Wunschtitel?
+3. **Font:** Es gibt nur LiberationSans SDF. Für den Referenz-Look würde eine OFL-lizenzierte Serifenschrift viel bringen, z. B. **Cinzel** (Titel, verwitterte Antiqua-Versalien) + **Cormorant Garamond** oder **EB Garamond** (Menütext) von Google Fonts. Wenn du sie herunterlädst und in `Assets/Fonts/` legst, kann ich daraus TMP-Font-Assets erzeugen und sie im Theme hinterlegen.
+4. **Zwei Selmas:** In Riff.unity steht eine Szenen-Schildkröte (Instanz von `turtle Variant`), zusätzlich spawnt ab Wellness 1,4 eine zweite. Beide bieten dieselbe Kette an (unschädlich, das Log ist geteilt). Szenen-Schildkröte löschen?
+5. **Musiklautstärke** wird gespeichert, ist aber noch nicht an den FMOD-Musikbus angebunden (FMOD-Pfade sind laut Issue #3 ohnehin noch ungeprüft).
+6. **Tiermodelle als Spieler/Vorschau:** Zielgrößen und Rotations-Offsets in `PlayerAnimalCatalog` sind geschätzt — besonders das Hai-glTF muss im Editor kontrolliert werden.
