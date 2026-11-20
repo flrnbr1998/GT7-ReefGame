@@ -51,6 +51,27 @@ public class UnderwaterConfig : ScriptableObject
         [Tooltip("Colour the corners fade towards (linear).")]
         [ColorUsage(false, true)] public Color vignetteColor;
 
+        [Header("Suspended particles")]
+        [Tooltip("Share of the fine marine-snow budget that is drawn (0–1 of snowMaxParticles).")]
+        [Range(0f, 1f)] public float snowDensity;
+        [Tooltip("Diameter of one marine-snow speck in metres.")]
+        [Min(0f)] public float snowSize;
+        [Tooltip("Share of the large-flake budget that is drawn (0–1 of flakeMaxParticles).")]
+        [Range(0f, 1f)] public float flakeDensity;
+        [Min(0f)] public float flakeSize;
+        [Tooltip("Colour of the particles before water absorption (linear).")]
+        [ColorUsage(false, true)] public Color particleColor;
+        [Min(0f)] public float particleBrightness;
+        [Tooltip("Strength of the slow twinkle of single specks; clear water glitters, murky water does not.")]
+        [Range(0f, 2f)] public float particleSparkle;
+
+        [Header("God rays")]
+        [Min(0f)] public float godRayIntensity;
+        [Tooltip("Metres the light travels down from the surface until the shafts have faded to a third.")]
+        [Min(0.1f)] public float godRayLength;
+        [Tooltip("Contrast of the shaft mask; low = diffuse haze, high = crisp separate shafts.")]
+        [Range(0.5f, 8f)] public float godRaySharpness;
+
         public static WaterLook Lerp(WaterLook a, WaterLook b, float t) => new WaterLook
         {
             extinction         = Vector3.Lerp(a.extinction, b.extinction, t),
@@ -71,6 +92,16 @@ public class UnderwaterConfig : ScriptableObject
             vignetteRadius     = Mathf.Lerp(a.vignetteRadius, b.vignetteRadius, t),
             vignetteSoftness   = Mathf.Lerp(a.vignetteSoftness, b.vignetteSoftness, t),
             vignetteColor      = Color.Lerp(a.vignetteColor, b.vignetteColor, t),
+            snowDensity        = Mathf.Lerp(a.snowDensity, b.snowDensity, t),
+            snowSize           = Mathf.Lerp(a.snowSize, b.snowSize, t),
+            flakeDensity       = Mathf.Lerp(a.flakeDensity, b.flakeDensity, t),
+            flakeSize          = Mathf.Lerp(a.flakeSize, b.flakeSize, t),
+            particleColor      = Color.Lerp(a.particleColor, b.particleColor, t),
+            particleBrightness = Mathf.Lerp(a.particleBrightness, b.particleBrightness, t),
+            particleSparkle    = Mathf.Lerp(a.particleSparkle, b.particleSparkle, t),
+            godRayIntensity    = Mathf.Lerp(a.godRayIntensity, b.godRayIntensity, t),
+            godRayLength       = Mathf.Lerp(a.godRayLength, b.godRayLength, t),
+            godRaySharpness    = Mathf.Lerp(a.godRaySharpness, b.godRaySharpness, t),
         };
 
         // Murky, green water of a degraded reef: short sight, flat and desaturated, caustics barely there.
@@ -94,6 +125,17 @@ public class UnderwaterConfig : ScriptableObject
             vignetteRadius     = 0.50f,
             vignetteSoftness   = 0.80f,
             vignetteColor      = new Color(0.004f, 0.008f, 0.004f),
+            // Silt everywhere: many, large, brownish-green specks; short, hazy shafts.
+            snowDensity        = 1f,
+            snowSize           = 0.035f,
+            flakeDensity       = 1f,
+            flakeSize          = 0.16f,
+            particleColor      = new Color(0.42f, 0.40f, 0.24f),
+            particleBrightness = 0.55f,
+            particleSparkle    = 0f,
+            godRayIntensity    = 0.35f,
+            godRayLength       = 10f,
+            godRaySharpness    = 1.2f,
         };
 
         // Tuned to the reference screenshot: dark desaturated petrol, sharp near-white caustics net with
@@ -118,12 +160,23 @@ public class UnderwaterConfig : ScriptableObject
             vignetteRadius     = 0.55f,
             vignetteSoftness   = 0.75f,
             vignetteColor      = new Color(0.002f, 0.008f, 0.012f),
+            // Few, fine, bright specks that glint in the sun; long, separate shafts.
+            snowDensity        = 0.35f,
+            snowSize           = 0.018f,
+            flakeDensity       = 0.2f,
+            flakeSize          = 0.08f,
+            particleColor      = new Color(0.80f, 0.92f, 1f),
+            particleBrightness = 1.1f,
+            particleSparkle    = 0.8f,
+            godRayIntensity    = 0.6f,
+            godRayLength       = 35f,
+            godRaySharpness    = 4f,
         };
     }
 
     // Bumped whenever WaterLook gains fields. Assets saved before that carry an older revision (0 if the field
     // is missing), and Riff -> Setup Underwater resets both presets to the current defaults.
-    public const int CurrentLookRevision = 2;
+    public const int CurrentLookRevision = 3;
     [HideInInspector] public int lookRevision;
 
     public bool LooksAreOutdated => lookRevision < CurrentLookRevision;
@@ -144,6 +197,36 @@ public class UnderwaterConfig : ScriptableObject
         murky = WaterLook.Murky;
         clear = WaterLook.Reference;
         lookRevision = CurrentLookRevision;
+    }
+
+    // Revision 3 only added the particle and god ray fields: a revision-2 asset keeps its water, caustics,
+    // grading and vignette tuning and only gets those new fields from the defaults. Older ones reset fully.
+    public void UpgradeLooks()
+    {
+        if (!LooksAreOutdated) return;
+        if (lookRevision < 2)
+        {
+            ResetLooks();
+            return;
+        }
+        murky = WithParticlesAndRaysOf(murky, WaterLook.Murky);
+        clear = WithParticlesAndRaysOf(clear, WaterLook.Reference);
+        lookRevision = CurrentLookRevision;
+    }
+
+    private static WaterLook WithParticlesAndRaysOf(WaterLook look, WaterLook source)
+    {
+        look.snowDensity = source.snowDensity;
+        look.snowSize = source.snowSize;
+        look.flakeDensity = source.flakeDensity;
+        look.flakeSize = source.flakeSize;
+        look.particleColor = source.particleColor;
+        look.particleBrightness = source.particleBrightness;
+        look.particleSparkle = source.particleSparkle;
+        look.godRayIntensity = source.godRayIntensity;
+        look.godRayLength = source.godRayLength;
+        look.godRaySharpness = source.godRaySharpness;
+        return look;
     }
 
     [Tooltip("Fraction of the camera far plane at which geometry starts fading fully into water. " +
@@ -244,6 +327,40 @@ public class UnderwaterConfig : ScriptableObject
     [Range(0f, 1f)] public float distanceBlurStrength = 0.8f;
     [Tooltip("Sample spread of the blur in half-resolution texels.")]
     [Range(0.5f, 4f)] public float distanceBlurRadius = 1.5f;
+
+    [Header("Suspended particles")]
+    public bool particlesEnabled = true;
+    [Tooltip("Upper bound of fine marine-snow specks; the look's snowDensity picks a share of it.")]
+    [Range(0, MarineSnowMath.MaxParticlesPerMesh)] public int snowMaxParticles = 2500;
+    [Tooltip("Upper bound of large soft flakes.")]
+    [Range(0, MarineSnowMath.MaxParticlesPerMesh)] public int flakeMaxParticles = 160;
+    [Tooltip("Size of the box around the camera the particles live in. They wrap around inside it in world space.")]
+    public Vector3 particleVolume = new Vector3(30f, 20f, 30f);
+    [Tooltip("Particles closer than this are invisible, so none sticks to the lens.")]
+    [Min(0f)] public float particleNearFadeStart = 0.4f;
+    [Tooltip("From here on particles are fully visible (before the water swallows them).")]
+    [Min(0f)] public float particleNearFadeEnd = 2f;
+    [Tooltip("Metres per second the particles sink.")]
+    [Min(0f)] public float particleSinkSpeed = 0.03f;
+    [Tooltip("Slow current all particles drift with, metres per second.")]
+    public Vector3 particleCurrent = new Vector3(0.05f, 0f, 0.02f);
+    [Tooltip("Amplitude in metres of the swirling drift around the straight current.")]
+    [Min(0f)] public float particleWander = 0.35f;
+    [Tooltip("Extra brightness when looking towards the sun through a particle (forward scattering).")]
+    [Min(0f)] public float particleSunGlow = 1.5f;
+    [Range(1f, 32f)] public float particleSunGlowSharpness = 6f;
+
+    [Header("God rays")]
+    [Tooltip("Light shafts from the imagined surface along the refracted sun. Off for weak machines.")]
+    public bool godRaysEnabled = true;
+    [Tooltip("Multiplies the look's god ray intensity.")]
+    [Min(0f)] public float godRayIntensity = 1f;
+    [Tooltip("Raymarch steps per half-resolution pixel.")]
+    [Range(MarineSnowMath.MinGodRaySteps, MarineSnowMath.MaxGodRaySteps)] public int godRaySteps = 12;
+    [Tooltip("The march ends here even when nothing is hit; also where the shafts have faded out.")]
+    [Min(1f)] public float godRayMaxDistance = 40f;
+    [Tooltip("Spatial frequency of the shaft pattern on the surface, per metre; lower = wider shafts.")]
+    [Min(0.01f)] public float godRayScale = 0.35f;
 
     [Header("Wellness")]
     [Tooltip("At or below this score the water looks fully murky.")]

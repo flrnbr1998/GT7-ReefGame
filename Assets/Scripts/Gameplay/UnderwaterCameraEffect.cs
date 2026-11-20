@@ -13,7 +13,9 @@ public class UnderwaterCameraEffect : MonoBehaviour
     private const int WaterPass = 0;
     private const int BlurPass = 1;
     private const int CompositePass = 2;
+    private const int GodRayPass = 3;
     private const int BlurDownsample = 2;
+    private const int GodRayDownsample = 2;
     // Floors for values a half-filled preset could deserialize as 0 and that the shader divides by or uses as exponent.
     private const float MinExponent = 0.01f;
     private const float MinWidth = 0.001f;
@@ -75,6 +77,15 @@ public class UnderwaterCameraEffect : MonoBehaviour
     private static readonly int BlurEndId      = Shader.PropertyToID("_BlurEnd");
     private static readonly int BlurStrengthId = Shader.PropertyToID("_BlurStrength");
 
+    private static readonly int GodRaysEnabledId   = Shader.PropertyToID("_GodRaysEnabled");
+    private static readonly int GodRaysTexId       = Shader.PropertyToID("_GodRaysTex");
+    private static readonly int GodRayColorId      = Shader.PropertyToID("_GodRayColor");
+    private static readonly int GodRayStepsId      = Shader.PropertyToID("_GodRaySteps");
+    private static readonly int GodRayMaxDistanceId = Shader.PropertyToID("_GodRayMaxDistance");
+    private static readonly int GodRayScaleId      = Shader.PropertyToID("_GodRayScale");
+    private static readonly int GodRayLengthId     = Shader.PropertyToID("_GodRayLength");
+    private static readonly int GodRaySharpnessId  = Shader.PropertyToID("_GodRaySharpness");
+
     [SerializeField] private UnderwaterConfig _config;
     [Tooltip("Hidden/Riff/Underwater — referenced here so it is included in builds.")]
     [SerializeField] private Shader _shader;
@@ -105,7 +116,7 @@ public class UnderwaterCameraEffect : MonoBehaviour
         if (_config != null && _config.absorptionEnabled) RenderSettings.fog = false;
         if (_config != null && _config.LooksAreOutdated)
             Debug.LogWarning($"[UnderwaterCameraEffect] {_config.name} predates the current water presets. " +
-                             "Run Riff → Setup Underwater to fill in the caustics, grading and vignette values.", _config);
+                             "Run Riff → Setup Underwater to fill in the caustics, grading, vignette, particle and god ray values.", _config);
         SnapClarity();
     }
 
@@ -118,6 +129,12 @@ public class UnderwaterCameraEffect : MonoBehaviour
     }
 
     private void OnScoreChanged(float score) => _score = score;
+
+    public UnderwaterConfig Config => _config;
+
+    // The blended look at the current clarity; MarineSnowRenderer reads it so particles follow the same blend.
+    public UnderwaterConfig.WaterLook CurrentLook =>
+        _config != null ? _config.LookAt(_clarity) : default;
 
     // Runtime-only stronger vignette (e.g. during dialogs, standing in for depth of field); weight 0 = preset value.
     public void SetVignetteOverride(float intensity, float weight)
@@ -169,13 +186,50 @@ public class UnderwaterCameraEffect : MonoBehaviour
         SetCaustics(look);
         SetGrading(look);
 
-        if (_config.distanceBlurEnabled && _config.distanceBlurStrength > 0f)
+        RenderTexture godRays = RenderGodRays(source, look);
+        try
         {
-            RenderWithDistanceBlur(source, destination);
-            return;
+            if (_config.distanceBlurEnabled && _config.distanceBlurStrength > 0f)
+            {
+                RenderWithDistanceBlur(source, destination);
+                return;
+            }
+            _material.SetFloat(FinishInPassId, 1f);
+            Graphics.Blit(source, destination, _material, WaterPass);
         }
-        _material.SetFloat(FinishInPassId, 1f);
-        Graphics.Blit(source, destination, _material, WaterPass);
+        finally
+        {
+            _material.SetTexture(GodRaysTexId, null);
+            if (godRays != null) RenderTexture.ReleaseTemporary(godRays);
+        }
+    }
+
+    // Half-resolution raymarch into a two-channel target (shaft light, eye depth). The water pass upsamples it
+    // depth-aware, so shafts do not bleed across silhouettes. Returns null when the rays are off.
+    private RenderTexture RenderGodRays(RenderTexture source, UnderwaterConfig.WaterLook look)
+    {
+        float intensity = look.godRayIntensity * _config.godRayIntensity;
+        bool enabled = _config.godRaysEnabled && intensity > 0f;
+        _material.SetFloat(GodRaysEnabledId, enabled ? 1f : 0f);
+        if (!enabled) return null;
+
+        _material.SetColor(GodRayColorId, _config.surfaceLightColor * intensity);
+        _material.SetFloat(GodRayStepsId, MarineSnowMath.ClampGodRaySteps(_config.godRaySteps));
+        _material.SetFloat(GodRayMaxDistanceId, Mathf.Min(_config.godRayMaxDistance, _camera.farClipPlane));
+        _material.SetFloat(GodRayScaleId, _config.godRayScale);
+        _material.SetFloat(GodRayLengthId, Mathf.Max(look.godRayLength, 0.1f));
+        _material.SetFloat(GodRaySharpnessId, Mathf.Max(look.godRaySharpness, MinExponent));
+
+        RenderTextureFormat format = SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.RGHalf)
+            ? RenderTextureFormat.RGHalf
+            : RenderTextureFormat.ARGBHalf;
+        RenderTexture rays = RenderTexture.GetTemporary(Mathf.Max(1, source.width / GodRayDownsample),
+                                                        Mathf.Max(1, source.height / GodRayDownsample), 0, format,
+                                                        RenderTextureReadWrite.Linear);
+        rays.filterMode = FilterMode.Point;
+        Graphics.Blit(source, rays, _material, GodRayPass);
+        _material.SetTexture(GodRaysTexId, rays);
+        return rays;
     }
 
     // Water pass into a temporary target, two half-resolution blur taps, then a composite that mixes the

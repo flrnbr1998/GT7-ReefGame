@@ -104,6 +104,59 @@ public class UnderwaterConfigTests
         AssertMid(a.vignetteSoftness, b.vignetteSoftness, mid.vignetteSoftness);
         AssertMid(a.vignetteColor, b.vignetteColor, mid.vignetteColor);
         AssertMid(a.scatterColor, b.scatterColor, mid.scatterColor);
+        AssertMid(a.snowDensity, b.snowDensity, mid.snowDensity);
+        AssertMid(a.snowSize, b.snowSize, mid.snowSize);
+        AssertMid(a.flakeDensity, b.flakeDensity, mid.flakeDensity);
+        AssertMid(a.flakeSize, b.flakeSize, mid.flakeSize);
+        AssertMid(a.particleColor, b.particleColor, mid.particleColor);
+        AssertMid(a.particleBrightness, b.particleBrightness, mid.particleBrightness);
+        AssertMid(a.particleSparkle, b.particleSparkle, mid.particleSparkle);
+        AssertMid(a.godRayIntensity, b.godRayIntensity, mid.godRayIntensity);
+        AssertMid(a.godRayLength, b.godRayLength, mid.godRayLength);
+        AssertMid(a.godRaySharpness, b.godRaySharpness, mid.godRaySharpness);
+    }
+
+    [Test]
+    public void DefaultPresets_MurkyHasMoreLargerBrownerParticlesAndShorterDiffuserRays()
+    {
+        UnderwaterConfig.WaterLook murky = _config.murky, clear = _config.clear;
+
+        Assert.That(murky.snowDensity, Is.GreaterThan(clear.snowDensity));
+        Assert.That(murky.flakeDensity, Is.GreaterThan(clear.flakeDensity));
+        Assert.That(murky.snowSize, Is.GreaterThan(clear.snowSize));
+        Assert.That(murky.flakeSize, Is.GreaterThan(clear.flakeSize));
+        Assert.That(murky.particleColor.b, Is.LessThan(murky.particleColor.g), "murky silt is brownish green");
+        Assert.That(clear.particleColor.b, Is.GreaterThan(murky.particleColor.b), "clear specks are bright and cool");
+        Assert.That(clear.particleSparkle, Is.GreaterThan(murky.particleSparkle));
+        Assert.That(clear.godRayLength, Is.GreaterThan(murky.godRayLength));
+        Assert.That(clear.godRaySharpness, Is.GreaterThan(murky.godRaySharpness));
+    }
+
+    [Test]
+    public void UpgradeLooks_FromRevisionTwoKeepsTuningAndFillsParticlesAndRays()
+    {
+        _config.lookRevision = 2;
+        _config.clear.causticsIntensity = 9f;
+        _config.clear.snowDensity = 0f;
+        _config.clear.godRayLength = 0f;
+
+        _config.UpgradeLooks();
+
+        Assert.That(_config.clear.causticsIntensity, Is.EqualTo(9f));
+        Assert.That(_config.clear.snowDensity, Is.EqualTo(UnderwaterConfig.WaterLook.Reference.snowDensity));
+        Assert.That(_config.clear.godRayLength, Is.EqualTo(UnderwaterConfig.WaterLook.Reference.godRayLength));
+        Assert.That(_config.LooksAreOutdated, Is.False);
+    }
+
+    [Test]
+    public void UpgradeLooks_FromRevisionZeroResetsEverything()
+    {
+        _config.lookRevision = 0;
+        _config.clear.causticsIntensity = 9f;
+
+        _config.UpgradeLooks();
+
+        Assert.That(_config.clear.causticsIntensity, Is.EqualTo(UnderwaterConfig.WaterLook.Reference.causticsIntensity));
     }
 
     [Test]

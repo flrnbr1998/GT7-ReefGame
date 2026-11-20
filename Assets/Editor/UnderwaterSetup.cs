@@ -7,6 +7,8 @@ public static class UnderwaterSetup
 {
     private const string ConfigPath = "Assets/Settings/UnderwaterConfig.asset";
     private const string ShaderPath = "Assets/Shaders/Underwater/Underwater.shader";
+    private const string SnowShaderPath = "Assets/Shaders/Underwater/MarineSnow.shader";
+    private const string SnowMaterialPath = "Assets/Shaders/Underwater/MarineSnow.mat";
     private const float SurfaceMarginAboveTerrain = 10f;
 
     [MenuItem("Riff/Setup Underwater")]
@@ -31,6 +33,8 @@ public static class UnderwaterSetup
         so.FindProperty("_config").objectReferenceValue = config;
         so.FindProperty("_shader").objectReferenceValue = shader;
         so.ApplyModifiedProperties();
+
+        SetupMarineSnow(camera);
 
         // The effect owns the distance fade; Unity's fog would darken opaque geometry a second time.
         RenderSettings.fog = false;
@@ -122,12 +126,49 @@ public static class UnderwaterSetup
         AssetDatabase.SaveAssets();
     }
 
-    // Older configs deserialize the newer WaterLook fields (caustics shape, grading, vignette) as 0, which
-    // would render the scene black and the caustics invisible. Both presets and the settings that replaced
-    // older ones are reset to the current defaults; everything else keeps its tuning.
+    // One particle renderer on the main camera; a second one would draw the volume twice.
+    private static void SetupMarineSnow(Camera camera)
+    {
+        Material material = LoadOrCreateSnowMaterial();
+        var renderer = camera.GetComponent<MarineSnowRenderer>();
+        if (renderer == null) renderer = Undo.AddComponent<MarineSnowRenderer>(camera.gameObject);
+        Undo.RecordObject(renderer, "Assign marine snow material");
+        renderer.SetMaterial(material);
+        EditorUtility.SetDirty(renderer);
+    }
+
+    private static Material LoadOrCreateSnowMaterial()
+    {
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>(SnowShaderPath);
+        if (shader == null)
+        {
+            Debug.LogWarning($"[UnderwaterSetup] Shader not found at {SnowShaderPath}.");
+            return null;
+        }
+        var material = AssetDatabase.LoadAssetAtPath<Material>(SnowMaterialPath);
+        if (material != null)
+        {
+            material.shader = shader;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+        material = new Material(shader) { name = "MarineSnow" };
+        AssetDatabase.CreateAsset(material, SnowMaterialPath);
+        return material;
+    }
+
+    // Older configs deserialize the newer WaterLook fields as 0, which would render the scene black, the
+    // caustics invisible or the particles and god rays missing. Revision-2 assets only get the particle and
+    // god ray fields; older ones get both presets and the settings that replaced older ones reset.
     private static void ApplyDefaultsIfOutdated(UnderwaterConfig config)
     {
         if (!config.LooksAreOutdated) return;
+        if (config.lookRevision >= 2)
+        {
+            config.UpgradeLooks();
+            Debug.Log("[UnderwaterSetup] Particle and god ray values added to both water presets; the rest keeps its tuning.");
+            return;
+        }
         var defaults = ScriptableObject.CreateInstance<UnderwaterConfig>();
         try
         {

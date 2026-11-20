@@ -9,6 +9,7 @@
 // Pass 0: water (absorption, caustics), optionally graded + vignetted
 // Pass 1: 4-tap downsample blur
 // Pass 2: distance-weighted mix of sharp and blurred image, graded + vignetted
+// Pass 3: god rays — half-resolution raymarch (shaft light in r, eye depth in g), upsampled depth-aware in pass 0
 Shader "Hidden/Riff/Underwater"
 {
     Properties
@@ -85,6 +86,20 @@ Shader "Hidden/Riff/Underwater"
     float  _BlurStart;
     float  _BlurEnd;
     float  _BlurStrength;
+
+    float  _GodRaysEnabled;
+    sampler2D _GodRaysTex;
+    float4 _GodRaysTex_TexelSize;
+    float3 _GodRayColor;            // surface light × intensity
+    float  _GodRaySteps;
+    float  _GodRayMaxDistance;
+    float  _GodRayScale;            // pattern frequency on the surface, per metre
+    float  _GodRayLength;           // metres along the sun until 1/e
+    float  _GodRaySharpness;
+    static const int MaxGodRaySteps = 16;   // MarineSnowMath.MaxGodRaySteps
+    // Depth difference (metres) at which a low-resolution sample stops counting for a full-resolution pixel.
+    static const float GodRayDepthTolerance = 0.5;
+    static const float2 BilateralOffsets[4] = { float2(0, 0), float2(1, 0), float2(0, 1), float2(1, 1) };
 
     // Depth values this close to the far plane mean nothing was drawn: open water.
     static const float BackgroundDepth01 = 0.9999;
@@ -215,6 +230,80 @@ Shader "Hidden/Riff/Underwater"
         return web * _CausticsColor * facing * depth * nearby;
     }
 
+    // Shafts are where the rippling surface focuses the light: the same interfering waves as the window
+    // wobble, sampled where the refracted sun ray through p entered the water, plus a second, finer octave.
+    float ShaftMask(float3 p, float t)
+    {
+        float up = max(_SunDir.y, 0.01);
+        float2 entry = p.xz + _SunDir.xz / up * (_SurfaceHeight - p.y);
+        float2 q = entry * _GodRayScale;
+        float m = Ripple(q, t) * 0.65 + Ripple(q * 2.3 + 7.1, t * 1.4) * 0.35;
+        return pow(saturate(m * 0.5 + 0.5), _GodRaySharpness);
+    }
+
+    // Interleaved gradient noise: offsets the first step per pixel so the few steps do not band.
+    float StepJitter(float2 pixel)
+    {
+        return frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
+    }
+
+    float4 fragGodRays(v2f i) : SV_Target
+    {
+        float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uvDepth);
+        float eyeDepth = LinearEyeDepth(rawDepth);
+        float3 dir = normalize(i.ray);
+        float hitDist = Linear01Depth(rawDepth) > BackgroundDepth01 ? _GodRayMaxDistance : length(i.ray * eyeDepth);
+        float dist = min(hitDist, _GodRayMaxDistance);
+
+        int steps = (int)_GodRaySteps;
+        float stepLength = dist / max(_GodRaySteps, 1);
+        float jitter = StepJitter(i.pos.xy);
+        float t = _Time.y * _RippleSpeed;
+        float extinction = dot(_Extinction, 1.0 / 3.0);
+        float up = max(_SunDir.y, 0.01);
+
+        float light = 0;
+        [loop]
+        for (int s = 0; s < MaxGodRaySteps; s++)
+        {
+            if (s >= steps) break;
+            float along = (s + jitter) * stepLength;
+            float3 p = _WorldSpaceCameraPos + dir * along;
+            float belowSurface = max(0, _SurfaceHeight - p.y) / up;
+            float falloff = exp(-belowSurface / _GodRayLength);
+            // Light scattered at p is absorbed on its way back to the eye and fades out towards the march end.
+            float toEye = exp(-extinction * along) * (1 - along / _GodRayMaxDistance);
+            light += ShaftMask(p, t) * falloff * toEye * stepLength;
+        }
+
+        // Mild forward scattering: shafts are brightest looking towards the sun.
+        float phase = 0.35 + 0.65 * pow(saturate(dot(dir, _SunDir) * 0.5 + 0.5), 3);
+        return float4(light * phase / _GodRayMaxDistance, eyeDepth, 0, 1);
+    }
+
+    // Joint bilateral upsample: of the four nearest half-resolution samples, those whose depth is close to
+    // this pixel's depth count, so shafts behind a silhouette do not smear onto it.
+    float GodRaysAt(float2 uv, float eyeDepth)
+    {
+        if (_GodRaysEnabled < 0.5) return 0;
+        float2 texel = _GodRaysTex_TexelSize.xy;
+        float2 grid = uv / texel - 0.5;
+        float2 base = floor(grid);
+        float2 f = grid - base;
+        float sum = 0, weights = 0;
+        [unroll]
+        for (int k = 0; k < 4; k++)
+        {
+            float2 o = BilateralOffsets[k];
+            float2 s = tex2Dlod(_GodRaysTex, float4((base + o + 0.5) * texel, 0, 0)).rg;
+            float2 b = lerp(1 - f, f, o);
+            float w = b.x * b.y / (GodRayDepthTolerance + abs(s.y - eyeDepth));
+            sum += s.x * w;
+            weights += w;
+        }
+        return weights > 0 ? sum / weights : 0;
+    }
+
     float3 Grade(float3 c)
     {
         c *= _GradingGain;
@@ -262,6 +351,7 @@ Shader "Hidden/Riff/Underwater"
         float3 color = lit * transmittance + water * (1 - transmittance);
 
         color = Linear01Depth(rawDepth) > BackgroundDepth01 ? water : color;
+        color += _GodRayColor * GodRaysAt(i.uv, eyeDepth);
         if (_FinishInPass > 0.5) color = Finish(color, i.uv);
         return float4(color, 1);
     }
@@ -297,6 +387,7 @@ Shader "Hidden/Riff/Underwater"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment fragWater
+            #pragma target 3.0
             ENDCG
         }
 
@@ -313,6 +404,15 @@ Shader "Hidden/Riff/Underwater"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment fragComposite
+            ENDCG
+        }
+
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment fragGodRays
+            #pragma target 3.0
             ENDCG
         }
     }
