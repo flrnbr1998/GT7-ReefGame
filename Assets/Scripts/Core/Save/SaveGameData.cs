@@ -34,6 +34,8 @@ public class PlayerSaveData
 {
     public string name = PlayerAnimalNames.DefaultPlayerName;
     public PlayerAnimal animal = PlayerAnimal.Fish;
+    // Files written before the look existed keep this default (JsonUtility leaves missing fields alone).
+    public PlayerLook look = PlayerLook.Default;
     public bool hasPose;
     public Vector3 position;
     // Heading in radians around +Y (PlayerController._angle).

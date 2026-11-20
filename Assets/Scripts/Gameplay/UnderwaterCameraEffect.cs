@@ -89,6 +89,8 @@ public class UnderwaterCameraEffect : MonoBehaviour
     [SerializeField] private UnderwaterConfig _config;
     [Tooltip("Hidden/Riff/Underwater — referenced here so it is included in builds.")]
     [SerializeField] private Shader _shader;
+    [Tooltip("0–1 = fixed clarity (0 murky, 1 clear) regardless of wellness, e.g. for the main menu. Negative = follow wellness.")]
+    [SerializeField] private float _fixedClarity = -1f;
 
     private IWellnessService _wellness;
     private Camera _camera;
@@ -143,10 +145,14 @@ public class UnderwaterCameraEffect : MonoBehaviour
         _vignetteOverrideWeight = Mathf.Clamp01(weight);
     }
 
+    private float TargetClarity => _fixedClarity >= 0f ? Mathf.Clamp01(_fixedClarity) : _config.ClarityFor(_score);
+
+    public void SetFixedClarity(float clarity) => _fixedClarity = clarity;
+
     private void SnapClarity()
     {
         if (_config == null) return;
-        _clarity = _config.ClarityFor(_score);
+        _clarity = TargetClarity;
         _clarityVelocity = 0f;
     }
 
@@ -154,7 +160,7 @@ public class UnderwaterCameraEffect : MonoBehaviour
     {
         if (_config == null) return;
         // The target is re-read every frame so config edits show up immediately while tuning.
-        float target = _config.ClarityFor(_score);
+        float target = TargetClarity;
         _clarity = Application.isPlaying && _config.clarityBlendTime > 0f
             ? Mathf.SmoothDamp(_clarity, target, ref _clarityVelocity, _config.clarityBlendTime)
             : target;

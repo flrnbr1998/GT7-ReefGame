@@ -24,6 +24,7 @@ public interface IPlayerProfile
 {
     string PlayerName { get; }
     PlayerAnimal Animal { get; }
+    PlayerLook Look { get; }
 }
 
 // Moving between the main menu and the game, and quitting.

@@ -26,6 +26,7 @@ public class SaveGameService : ISaveGameService, IPlayerProfile
 
     public string PlayerName => ActiveData?.player.name ?? PlayerAnimalNames.DefaultPlayerName;
     public PlayerAnimal Animal => ActiveData?.player.animal ?? PlayerAnimal.Fish;
+    public PlayerLook Look => ActiveData != null ? ActiveData.player.look.Normalized() : PlayerLook.Default;
 
     public event Action OnSlotsChanged;
     public event Action<SaveSlotInfo> OnSaved;
@@ -57,11 +58,12 @@ public class SaveGameService : ISaveGameService, IPlayerProfile
         OnSlotsChanged?.Invoke();
     }
 
-    public SaveSlotInfo Create(string playerName, PlayerAnimal animal)
+    public SaveSlotInfo Create(string playerName, PlayerAnimal animal, PlayerLook? look = null)
     {
         string slotId = FreeSlotId();
         if (slotId == null) return null;
         SaveGameData data = NewData(slotId, playerName, animal);
+        data.player.look = (look ?? PlayerLook.Default).Normalized();
         if (!Write(data)) return null;
         Activate(data);
         RefreshSlots();

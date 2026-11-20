@@ -73,6 +73,13 @@ internal sealed class FakeTradeInput : IInputService
     public bool IsTradeCloseTriggered() => Close;
     public bool IsPauseTriggered() => false;
     public bool IsPauseCloseTriggered() => false;
+    public int GetMenuVertical(bool allowLetters) => 0;
+    public int GetMenuHorizontal() => 0;
+    public int GetMenuRotate(bool allowLetters) => 0;
+    public float GetMenuZoom() => 0f;
+    public bool IsMenuConfirmTriggered() => false;
+    public bool IsMenuBackTriggered() => false;
+    public bool IsMenuDeleteTriggered() => false;
 
     public void Release()
     {

@@ -35,5 +35,8 @@ public class ProjectLifetimeScope : LifetimeScope
         builder.RegisterInstance(new SaveGameService(new DiskSaveFileSystem(folder), new JsonSaveSerializer(), config.maxSlots))
             .As<ISaveGameService>().As<IPlayerProfile>();
         builder.Register<SceneFlowService>(Lifetime.Singleton).As<ISceneFlow>();
+        // Volume and fullscreen from PlayerPrefs apply in every scene, so the store is created right away.
+        builder.Register<PlayerPrefsSettingsStore>(Lifetime.Singleton).As<ISettingsStore>();
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<ISettingsStore>());
     }
 }

@@ -37,4 +37,18 @@ public interface IInputService
     bool IsPauseTriggered();
     // Escape (or the same key again) while the pause menu is open.
     bool IsPauseCloseTriggered();
+
+    // Main menu, read only by MainMenuPresenter. While a text field has focus the letter keys belong to it,
+    // so only the arrow keys navigate then.
+    // -1 = up, +1 = down, 0 = none.
+    int GetMenuVertical(bool allowLetters);
+    // Arrow keys: change the value of the selected row. -1 = left, +1 = right.
+    int GetMenuHorizontal();
+    // A / D: turn the character preview. -1 = left, +1 = right.
+    int GetMenuRotate(bool allowLetters);
+    // Mouse wheel steps, positive = towards the screen.
+    float GetMenuZoom();
+    bool IsMenuConfirmTriggered();
+    bool IsMenuBackTriggered();
+    bool IsMenuDeleteTriggered();
 }

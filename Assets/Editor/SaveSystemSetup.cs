@@ -198,7 +198,7 @@ public static class SaveSystemSetup
         report.Add($"{MainMenuScenePath} created (camera, EventSystem, MainMenuLifetimeScope)");
     }
 
-    private static void UpdateBuildSettings(List<string> report)
+    public static void UpdateBuildSettings(List<string> report)
     {
         var scenes = new List<EditorBuildSettingsScene>
         {

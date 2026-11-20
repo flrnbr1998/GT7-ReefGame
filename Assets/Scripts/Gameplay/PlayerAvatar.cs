@@ -20,18 +20,24 @@ public class PlayerAvatar : MonoBehaviour
         if (_profile == null) return;
         PlayerAnimalCatalog catalog = null;
         _resolver?.TryResolve(out catalog);
-        Apply(_profile.Animal, catalog);
+        Apply(_profile.Animal, _profile.Look, catalog);
     }
 
-    public void Apply(PlayerAnimal animal, PlayerAnimalCatalog catalog)
+    public void Apply(PlayerAnimal animal, PlayerLook look, PlayerAnimalCatalog catalog)
     {
         Animal = animal;
         PlayerAnimalCatalog.Entry entry = catalog != null ? catalog.Find(animal) : null;
-        if (entry == null || entry.model == null || !entry.replacePlayerModel) return;
+        if (entry == null || entry.model == null || !entry.replacePlayerModel)
+        {
+            ApplyLookToOwnModel(look);
+            return;
+        }
 
         Camera ownCamera = GetComponentInChildren<Camera>(true);
         _avatar = PlayerAvatarFactory.BuildVisual(entry.model, transform, entry.size, entry.rotationOffset);
         if (_avatar == null) return;
+        PlayerLookApplier.ApplyScale(_avatar.transform, _avatar.transform.localScale, look);
+        PlayerLookApplier.ApplyTint(_avatar, look);
 
         foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
         {
@@ -44,5 +50,22 @@ public class PlayerAvatar : MonoBehaviour
         // Only the camera that follows the player as a child; the dialog camera director overrides it anyway.
         if (ownCamera != null && ownCamera.transform.parent == transform && !Mathf.Approximately(entry.cameraDistanceScale, 1f))
             ownCamera.transform.localPosition *= entry.cameraDistanceScale;
+    }
+
+    // The fish keeps its own model: size and tint go onto the player's visual children (never the camera).
+    private void ApplyLookToOwnModel(PlayerLook look)
+    {
+        PlayerLook normalized = look.Normalized();
+        if (Mathf.Approximately(normalized.scale, 1f) && !normalized.tinted) return;
+        Camera ownCamera = GetComponentInChildren<Camera>(true);
+        foreach (Transform child in transform)
+        {
+            if (ownCamera != null && ownCamera.transform.IsChildOf(child)) continue;
+            if (child.GetComponentInChildren<Renderer>(true) == null) continue;
+            PlayerLookApplier.ApplyScale(child, child.localScale, normalized);
+            PlayerLookApplier.ApplyTint(child.gameObject, normalized);
+        }
+        foreach (Renderer renderer in GetComponents<Renderer>())
+            if (normalized.tinted) PlayerLookApplier.ApplyTint(renderer.gameObject, normalized);
     }
 }

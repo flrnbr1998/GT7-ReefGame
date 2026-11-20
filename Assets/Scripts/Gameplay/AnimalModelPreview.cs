@@ -16,6 +16,7 @@ public class AnimalModelPreview : MonoBehaviour
     [SerializeField] private float _zoomSmoothing = 8f;
 
     private GameObject _model;
+    private Vector3 _modelScale = Vector3.one;
     private float _yaw;
     private float _distance;
     private float _targetDistance;
@@ -32,13 +33,22 @@ public class AnimalModelPreview : MonoBehaviour
     }
 
     // The model is normalised to the catalog size; a missing entry or model shows nothing.
-    public void Show(PlayerAnimal animal, PlayerAnimalCatalog catalog)
+    // Rebuilds the model only when the animal changes; size and tint are applied on top every time.
+    public void Show(PlayerAnimal animal, PlayerLook look, PlayerAnimalCatalog catalog)
     {
-        Animal = animal;
-        if (_model != null) Destroy(_model);
-        PlayerAnimalCatalog.Entry entry = catalog != null ? catalog.Find(animal) : null;
-        if (entry == null || entry.model == null) return;
-        _model = PlayerAvatarFactory.BuildVisual(entry.model, _pivot, entry.size, entry.rotationOffset);
+        if (_model == null || animal != Animal)
+        {
+            if (_model != null) Destroy(_model);
+            _model = null;
+            Animal = animal;
+            PlayerAnimalCatalog.Entry entry = catalog != null ? catalog.Find(animal) : null;
+            if (entry == null || entry.model == null) return;
+            _model = PlayerAvatarFactory.BuildVisual(entry.model, _pivot, entry.size, entry.rotationOffset);
+            if (_model == null) return;
+            _modelScale = _model.transform.localScale;
+        }
+        PlayerLookApplier.ApplyScale(_model.transform, _modelScale, look);
+        PlayerLookApplier.ApplyTint(_model, look);
     }
 
     public void Rotate(float degrees)

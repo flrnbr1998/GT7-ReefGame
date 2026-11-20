@@ -18,7 +18,7 @@ public interface ISaveGameService
 
     void RefreshSlots();
     // Writes a fresh slot and makes it active; null when all slots are taken.
-    SaveSlotInfo Create(string playerName, PlayerAnimal animal);
+    SaveSlotInfo Create(string playerName, PlayerAnimal animal, PlayerLook? look = null);
     // Reads a slot into ActiveData; false for missing or damaged files.
     bool Load(string slotId);
     bool Delete(string slotId);

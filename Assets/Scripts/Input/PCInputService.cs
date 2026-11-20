@@ -79,4 +79,33 @@ public class PCInputService : IInputService
     public bool IsPauseTriggered() => IsMovementEnabled && Input.GetKeyDown(KeyCode.Escape);
 
     public bool IsPauseCloseTriggered() => Input.GetKeyDown(KeyCode.Escape);
+
+    public int GetMenuVertical(bool allowLetters)
+    {
+        if (Input.GetKeyDown(KeyCode.UpArrow) || (allowLetters && Input.GetKeyDown(KeyCode.W))) return -1;
+        if (Input.GetKeyDown(KeyCode.DownArrow) || (allowLetters && Input.GetKeyDown(KeyCode.S))) return 1;
+        return 0;
+    }
+
+    public int GetMenuHorizontal()
+    {
+        if (Input.GetKeyDown(KeyCode.LeftArrow)) return -1;
+        if (Input.GetKeyDown(KeyCode.RightArrow)) return 1;
+        return 0;
+    }
+
+    // Held, not pressed: the preview turns while the key is down.
+    public int GetMenuRotate(bool allowLetters)
+    {
+        if (!allowLetters) return 0;
+        return (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
+    }
+
+    public float GetMenuZoom() => Input.mouseScrollDelta.y;
+
+    public bool IsMenuConfirmTriggered() => Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+
+    public bool IsMenuBackTriggered() => Input.GetKeyDown(KeyCode.Escape);
+
+    public bool IsMenuDeleteTriggered() => Input.GetKeyDown(KeyCode.Delete) || Input.GetKeyDown(KeyCode.X);
 }
