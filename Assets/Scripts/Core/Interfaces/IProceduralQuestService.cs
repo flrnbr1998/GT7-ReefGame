@@ -12,7 +12,8 @@ public interface IProceduralQuestService
 
     event Action<QuestOffer> OnQuestOffered;
     event Action<QuestOffer> OnOfferAccepted;
-    // Pending offer left without being accepted: expired, cause gone or declined (QuestOffer.WithdrawReason).
+    // Offer left without being completed (QuestOffer.WithdrawReason): a pending one expired, lost its cause or was
+    // declined; ReefReset also withdraws accepted ones.
     event Action<QuestOffer> OnOfferWithdrawn;
     // Accepted offer finished — by progress or because its zone became clean first.
     event Action<QuestOffer> OnOfferCompleted;
@@ -23,4 +24,7 @@ public interface IProceduralQuestService
     void Decline(QuestOffer offer);
     // Pending or active offer of this quest, null otherwise.
     QuestOffer FindOffer(QuestDefinition quest);
+    // Withdraws every pending and accepted offer without completing it or paying a reward, e.g. before the
+    // wellness-0 reset destroys all trash (which would otherwise count as cleaned zones).
+    void WithdrawAll(OfferWithdrawReason reason);
 }

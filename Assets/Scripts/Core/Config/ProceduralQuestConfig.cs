@@ -70,7 +70,7 @@ public class ProceduralQuestConfig : ScriptableObject
         CoralType.BubbleCoral, CoralType.RandomCoral, CoralType.TreeCoral, CoralType.StaghornCoral, CoralType.RedCoral,
     };
 
-    [Header("Preferred quest givers (presented by Prompt 4's courier animals)")]
+    [Header("Preferred quest givers (the courier animal QuestCourierDispatch picks first)")]
     public List<GeologyGiver> zoneGivers = new List<GeologyGiver>
     {
         new GeologyGiver { geology = ReefGeology.Sandbank,    giver = AnimalType.Crab },

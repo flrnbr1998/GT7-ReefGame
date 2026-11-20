@@ -20,6 +20,8 @@ public class DialogCameraConfig : ScriptableObject
     public float overShoulderFov = 42f;
     [Tooltip("Where the NPC sits horizontally: 0 = centre, 0.33 = on the third line, 1 = screen edge.")]
     [Range(0f, 0.8f)] public float overShoulderThirds = 0.33f;
+    [Tooltip("Big animals (manta ray, shark): the FOV widens until the NPC's radius fills at most this × half the frame height.")]
+    public float overShoulderMaxFill = 1.2f;
 
     [Header("Close-Up (NPC and player)")]
     [Tooltip("Distance to the subject (× subject size).")]
@@ -31,6 +33,9 @@ public class DialogCameraConfig : ScriptableObject
     public float closeUpHeight = 0.15f;
     public float closeUpFov = 34f;
     [Range(0f, 0.8f)] public float closeUpThirds = 0.15f;
+    [Tooltip("A close-up never moves farther from its subject than this × the distance between both subjects " +
+             "(a shark's close-up would end up behind the player); the FOV widens instead to keep the framing.")]
+    [Range(0.2f, 1f)] public float closeUpMaxSeparation = 0.8f;
 
     [Header("Wide")]
     [Tooltip("Distance from the midpoint (× separation of both subjects).")]
@@ -38,6 +43,10 @@ public class DialogCameraConfig : ScriptableObject
     public float wideMinDistance = 3f;
     public float wideHeight = 1.2f;
     public float wideFov = 50f;
+
+    [Header("Big subjects")]
+    [Tooltip("Upper limit when a shot widens its FOV for a big animal.")]
+    public float maxFov = 70f;
 
     [Header("Collision")]
     public float collisionRadius = 0.2f;

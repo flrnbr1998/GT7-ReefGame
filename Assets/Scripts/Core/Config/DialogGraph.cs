@@ -10,7 +10,10 @@ public enum DialogCameraShot { OverShoulder, NpcCloseUp, PlayerCloseUp, Wide }
 public enum DialogConditionType { Always, QuestAvailable, QuestActive, QuestCompleted, NoActiveQuest, WellnessAtLeast }
 
 // New actions get a new value here plus one handler in DialogService; nodes and options stay untouched.
-public enum DialogAction { None, StartCurrentQuest, EndDialog }
+// AcceptOffer / DeclineOffer act on the procedural offer of the speaker's current quest (IProceduralQuestService);
+// FocusOffer switches a story NPC that also carries an offer to that offer (IDialogTopicHost). Append only:
+// graphs store the index.
+public enum DialogAction { None, StartCurrentQuest, EndDialog, AcceptOffer, DeclineOffer, FocusOffer }
 
 // Which of the graph's entry nodes fits the state of the NPC's quest chain.
 public enum DialogEntry { Available, Active, Done }

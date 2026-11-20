@@ -1,7 +1,7 @@
 using VContainer.Unity;
 
 // The only reader of the interact key (E): picks the focused interactable each frame via IInteractionService
-// and uses it. Quest NPCs, reef trade stations and (Prompt 4) courier animals only register themselves.
+// and uses it. Quest NPCs, courier animals (AnimalQuestGiver) and reef trade stations only register themselves.
 public sealed class InteractionDirector : ITickable
 {
     private readonly IInteractionService _interactions;

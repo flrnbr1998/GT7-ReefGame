@@ -15,7 +15,8 @@ public interface IQuestService
     event Action<QuestDefinition> OnQuestStarted;
     event Action<QuestDefinition, int> OnQuestProgressChanged;
     event Action<QuestDefinition> OnQuestCompleted;
-    // An available quest left the log without being started (procedural offer expired or declined).
+    // A quest left the log without being completed: an available one was withdrawn (procedural offer expired or
+    // declined) or an active one was abandoned.
     event Action<QuestDefinition> OnQuestWithdrawn;
 
     void RegisterAvailable(QuestDefinition quest, string giverId);
@@ -23,6 +24,8 @@ public interface IQuestService
     void AssignGiver(QuestDefinition quest, string giverId);
     // Only available entries can be withdrawn; active and completed quests stay in the log.
     bool Withdraw(QuestDefinition quest);
+    // Ends an active quest without completing it: no reward, its slot is free, it leaves the log (OnQuestWithdrawn).
+    bool Abandon(QuestDefinition quest);
 
     // Available (or not yet registered) and its slot (QuestSlots) is free.
     bool CanStart(QuestDefinition quest);

@@ -75,6 +75,18 @@ public class QuestService : IQuestService
         return true;
     }
 
+    public bool Abandon(QuestDefinition quest)
+    {
+        RunningQuest active = Find(quest);
+        if (active == null) return false;
+
+        _active.Remove(active);
+        RebuildActiveList();
+        _entries.Remove(active.Entry);
+        OnQuestWithdrawn?.Invoke(quest);
+        return true;
+    }
+
     public bool CanStart(QuestDefinition quest)
     {
         if (quest == null || !HasFreeSlot(quest.origin)) return false;

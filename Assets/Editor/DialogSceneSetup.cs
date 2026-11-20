@@ -238,7 +238,7 @@ public static class DialogSceneSetup
         // The trigger radius is local, the crab is scaled — keep the 3 m world range the quest was designed for.
         serialized.FindProperty("_interactRadius").floatValue = WorldInteractRadius / scale;
         if (serialized.FindProperty("_label").objectReferenceValue == null)
-            serialized.FindProperty("_label").objectReferenceValue = BuildLabel(crab.transform, scale);
+            serialized.FindProperty("_label").objectReferenceValue = BuildLabel(crab.transform);
         serialized.ApplyModifiedProperties();
         EnsureTrigger(crab.gameObject, WorldInteractRadius / scale);
 
@@ -296,22 +296,11 @@ public static class DialogSceneSetup
     }
 
     // Built here rather than at runtime: the runtime fallback would inherit the crab's scale.
-    private static TMP_Text BuildLabel(Transform crab, float scale)
+    private static TMP_Text BuildLabel(Transform crab)
     {
-        var labelObject = new GameObject("QuestLabel");
-        Undo.RegisterCreatedObjectUndo(labelObject, "Move Crab Quest Npc");
-        labelObject.transform.SetParent(crab, false);
-        float top = crab.position.y + 0.6f;
-        foreach (Renderer renderer in crab.GetComponentsInChildren<Renderer>())
-            top = Mathf.Max(top, renderer.bounds.max.y + 0.6f);
-        labelObject.transform.position = new Vector3(crab.position.x, top, crab.position.z);
-        labelObject.transform.localScale = Vector3.one / scale;
-
-        var text = labelObject.AddComponent<TextMeshPro>();
-        if (_font != null || (_font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath)) != null) text.font = _font;
-        text.alignment = TextAlignmentOptions.Center;
-        text.fontSize = 3f;
-        text.rectTransform.sizeDelta = new Vector2(8f, 3f);
+        if (_font == null) _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+        TMP_Text text = QuestGiverRig.BuildLabel(crab, 0.6f, _font);
+        Undo.RegisterCreatedObjectUndo(text.gameObject, "Move Crab Quest Npc");
         return text;
     }
 

@@ -76,7 +76,10 @@ public static class DialogShotMath
                            + right * (side * config.overShoulderSide * playerSize)
                            + Vector3.up * (config.overShoulderHeight * playerSize);
 
-        return Frame(position, npc.lookTarget, side * config.overShoulderThirds, config.overShoulderFov, aspect);
+        float npcSize = ClampSize(npc.size, config);
+        float fov = FitFov(config.overShoulderFov, npcSize, Vector3.Distance(position, npc.lookTarget),
+                           config.overShoulderMaxFill, config.maxFov);
+        return Frame(position, npc.lookTarget, side * config.overShoulderThirds, fov, aspect);
     }
 
     // Frontal but angled towards the camera side of the line; the distance follows the subject size.
@@ -89,12 +92,36 @@ public static class DialogShotMath
         Vector3 towardsOther = subjectIsNpc ? -axis : axis;
         float angle = config.closeUpAngle * Mathf.Deg2Rad;
         Vector3 direction = (towardsOther * Mathf.Cos(angle) + lineRight * (side * Mathf.Sin(angle))).normalized;
-        float distance = Mathf.Max(config.closeUpMinDistance, config.closeUpDistance * subjectSize);
+        float separation = Vector3.Distance(player.lookTarget, npc.lookTarget);
+        float distance = CloseUpDistance(subjectSize, separation, config, out float fov);
 
         Vector3 position = subject.lookTarget + direction * distance
                            + Vector3.up * (config.closeUpHeight * subjectSize);
 
-        return Frame(position, subject.lookTarget, framing * config.closeUpThirds, config.closeUpFov, aspect);
+        return Frame(position, subject.lookTarget, framing * config.closeUpThirds, fov, aspect);
+    }
+
+    // Size-based distance, capped at closeUpMaxSeparation × the subjects' separation so the camera stays between them;
+    // when capped, the FOV widens by the same factor (tan) so the subject keeps its size on screen, up to maxFov.
+    public static float CloseUpDistance(float subjectSize, float separation, DialogCameraConfig config, out float fov)
+    {
+        float desired = Mathf.Max(config.closeUpMinDistance, config.closeUpDistance * subjectSize);
+        float limit = Mathf.Max(config.closeUpMinDistance, separation * config.closeUpMaxSeparation);
+        fov = config.closeUpFov;
+        if (desired <= limit) return desired;
+
+        float halfTan = Mathf.Tan(config.closeUpFov * 0.5f * Mathf.Deg2Rad) * desired / limit;
+        fov = Mathf.Clamp(2f * Mathf.Atan(halfTan) * Mathf.Rad2Deg, config.closeUpFov, Mathf.Max(config.closeUpFov, config.maxFov));
+        return limit;
+    }
+
+    // Widens fov until a subject of radius size at distance fills at most maxFill × half the frame height.
+    public static float FitFov(float fov, float size, float distance, float maxFill, float maxFov)
+    {
+        if (distance <= 1e-4f || maxFill <= 0f || size <= 0f) return fov;
+        float neededHalfTan = size / (maxFill * distance);
+        if (neededHalfTan <= Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad)) return fov;
+        return Mathf.Clamp(2f * Mathf.Atan(neededHalfTan) * Mathf.Rad2Deg, fov, Mathf.Max(fov, maxFov));
     }
 
     // Side view of both, far enough that the separation and both bodies fit.

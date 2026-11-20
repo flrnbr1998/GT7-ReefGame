@@ -137,8 +137,6 @@ public class QuestLogPanel : MonoBehaviour
         string statusText = item.status switch
         {
             QuestStatus.Active    => "Aktiv",
-            // Until courier animals present the offers, they are accepted with J (ProceduralQuestOfferFallback).
-            QuestStatus.Available when item.isProcedural => "Angebot · [J] annehmen",
             QuestStatus.Available => $"[E] bei {item.giverName} annehmen",
             _                     => "Abgeschlossen",
         };

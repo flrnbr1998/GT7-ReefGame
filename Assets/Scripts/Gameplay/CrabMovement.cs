@@ -74,7 +74,9 @@ public class CrabMovement : AnimalMovementBase
     protected override Quaternion ComposeRotation(Vector3 look, float roll, float time)
     {
         Quaternion heading = Quaternion.LookRotation(look, Vector3.up);
-        if (!_facingPlayer)
+        // While approaching a player with an offer the crab walks sideways too; facing happens on arrival.
+        bool facing = IsAttending || (!IsApproaching && _facingPlayer);
+        if (!facing)
             heading *= Quaternion.Euler(0f, -90f * _sideSign, 0f);
 
         Vector3 normal = GroundTerrain != null ? SampleNormal(transform.position) : Vector3.up;

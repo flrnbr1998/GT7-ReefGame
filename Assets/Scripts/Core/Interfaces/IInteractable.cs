@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Something the player can use with E (quest NPC, reef trade station, later courier animals).
+// Something the player can use with E (story quest NPC, courier animal, reef trade station).
 // Interactables never read the key themselves — IInteractionService picks one, InteractionDirector presses it.
 public interface IInteractable
 {

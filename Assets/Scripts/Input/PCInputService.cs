@@ -34,8 +34,6 @@ public class PCInputService : IInputService
 
     public bool IsMapZoneLayerToggleTriggered() => Input.GetKeyDown(KeyCode.Z);
 
-    public bool IsQuestOfferAcceptTriggered() => IsMovementEnabled && Input.GetKeyDown(KeyCode.J);
-
     // Mouse clicks on options go through uGUI events; here the left click only advances lines without options.
     public bool IsDialogAdvanceTriggered() =>
         Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) ||

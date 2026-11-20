@@ -42,6 +42,13 @@ public abstract class AnimalMovementBase : MonoBehaviour
     private Vector3 _velocity;
     private float _heightVelocity;
     private Vector3 _facing;
+    private Transform _approachTarget;
+    private AnimalApproach _approach;
+    private Transform _attendTarget;
+
+    // Approach / attention are driven from outside (AnimalQuestGiver) and override the species' own hold logic.
+    public bool IsApproaching => _approachTarget != null;
+    public bool HasArrived => _approachTarget != null && _steering != null && _steering.ApproachArrived;
 
     protected float MoveSpeed => _moveSpeed;
     protected float Seed { get; private set; }
@@ -50,6 +57,29 @@ public abstract class AnimalMovementBase : MonoBehaviour
     protected Vector3 Home => _target != null ? _target.position : _spawnPosition;
 
     protected virtual bool IsGrounded => false;
+    // Holding still and facing someone: during a dialog, or arrived after an approach (not while circling).
+    protected bool IsAttending { get; private set; }
+
+    // Swim to target and wait holdDistance (flat metres) away; avoidance and stuck escapes keep working.
+    public void Approach(Transform target, float holdDistance, float speedFactor, bool circle)
+    {
+        if (target == null)
+        {
+            StopApproach();
+            return;
+        }
+        _approachTarget = target;
+        _approach = new AnimalApproach { HoldDistance = holdDistance, SpeedFactor = speedFactor, Circle = circle };
+    }
+
+    public void StopApproach()
+    {
+        _approachTarget = null;
+        _steering?.ClearApproach();
+    }
+
+    // Hold still and face target (null = release), e.g. while talking.
+    public void Attend(Transform target) => _attendTarget = target;
 
     protected virtual void Awake()
     {
@@ -73,9 +103,26 @@ public abstract class AnimalMovementBase : MonoBehaviour
         if (dt <= 0f) return;
 
         Vector3 position = transform.position;
-        bool holding = TryHold(position, out Vector3 holdFacing);
+        bool holding;
+        Vector3 holdFacing = Vector3.zero;
+        if (_attendTarget != null)
+        {
+            holding = true;
+            holdFacing = Flatten(_attendTarget.position - position, _facing);
+        }
+        else if (_approachTarget != null)
+        {
+            holding = false;
+            _approach.Target = _approachTarget.position;
+            _steering.SetApproach(_approach);
+        }
+        else holding = TryHold(position, out holdFacing);
+
         _steering.Settings = SteeringSettings();
         _velocity = _steering.Step(position, Home, _facing, holding, SpeedFactor(Time.time), Time.time, dt);
+        if (_attendTarget == null && HasArrived && !_approach.Circle)
+            holdFacing = Flatten(_approachTarget.position - position, _facing);
+        IsAttending = _attendTarget != null || (HasArrived && !_approach.Circle);
 
         Vector3 next = position + _velocity * dt;
         float targetHeight = TargetHeight(next, position.y);
@@ -83,7 +130,7 @@ public abstract class AnimalMovementBase : MonoBehaviour
         next.y = Mathf.SmoothDamp(position.y, targetHeight, ref _heightVelocity, heightSmooth, Mathf.Infinity, dt);
         transform.position = next;
 
-        UpdateRotation(next - position, holding ? holdFacing : Vector3.zero, dt);
+        UpdateRotation(next - position, holding || IsAttending ? holdFacing : Vector3.zero, dt);
     }
 
     protected virtual bool TryHold(Vector3 position, out Vector3 faceDirection)

@@ -4,10 +4,10 @@ using TMPro;
 using UnityEngine;
 using VContainer;
 
-public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, IInteractable
+// Story quest giver (QuestDialog chain). If the same animal also carries a procedural offer (AnimalQuestGiver on the
+// same object), E opens one dialog with both topics; this handler stays the animal's only interactable.
+public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, IInteractable, IDialogTopicHost
 {
-    private const string LookTargetName = "DialogLookTarget";
-
     [SerializeField] private QuestDialog _dialog;
     [SerializeField] private float _interactRadius = 3f;
     [SerializeField] private TMP_Text _label;
@@ -23,6 +23,8 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
     private static readonly List<QuestNpcHandler> _active = new List<QuestNpcHandler>();
     public static IReadOnlyList<QuestNpcHandler> Active => _active;
 
+    private AnimalQuestGiver _courier;
+    private bool _offerTopic;
     private bool _playerInRange;
     private bool _focused;
     private string _rewardText;
@@ -46,10 +48,19 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
     public void SetTalking(bool talking)
     {
         IsTalking = talking;
+        if (!talking) _offerTopic = false;
         if (_label != null) _label.gameObject.SetActive(_playerInRange && !talking);
     }
 
-    public QuestDefinition CurrentQuest
+    // The story quest, or the courier's offer after DialogAction.FocusOffer.
+    public QuestDefinition CurrentQuest => _offerTopic && _courier != null ? _courier.CurrentQuest : StoryQuest;
+
+    public void FocusOffer()
+    {
+        if (_courier != null && _courier.Offer != null) _offerTopic = true;
+    }
+
+    private QuestDefinition StoryQuest
     {
         get
         {
@@ -87,8 +98,9 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
         SphereCollider trigger = FindOrAddTrigger();
         trigger.radius = _interactRadius;
 
-        if (_lookTarget == null) _lookTarget = BuildLookTarget();
-        if (_label == null) _label = BuildLabel();
+        _courier = GetComponent<AnimalQuestGiver>();
+        if (_lookTarget == null) _lookTarget = QuestGiverRig.FindOrBuildLookTarget(transform);
+        if (_label == null) _label = QuestGiverRig.BuildLabel(transform);
         _label.gameObject.SetActive(false);
     }
 
@@ -122,7 +134,7 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
     {
         if (!_playerInRange || IsTalking) return;
         _label.text = BuildLabelText();
-        FaceCamera();
+        QuestGiverRig.FaceCamera(_label.transform);
     }
 
     // ── IInteractable (E is read by InteractionDirector) ──────────────────────
@@ -140,28 +152,50 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
     public void Interact()
     {
         _rewardShownUntil = 0f;
-        if (HasDialogGraph) StartDialog();
+        if (_courier != null && _courier.Offer != null && DialogController.IsReady) StartDialogWithOffer();
+        else if (HasDialogGraph) StartDialog();
         else StartQuestWithoutDialog();
     }
 
     private void StartDialog()
     {
         DialogGraph graph = _dialog.dialogGraph;
-        DialogEntry entry = DialogGraph.SelectEntry(CurrentQuest, _quests.ActiveStoryQuest);
+        DialogEntry entry = DialogGraph.SelectEntry(StoryQuest, _quests.ActiveStoryQuest);
         _dialogs.StartDialog(graph, graph.EntryNodeId(entry), this);
+    }
+
+    // Story chain still open: chooser between both topics. Chain done (or no story graph): straight to the offer.
+    private void StartDialogWithOffer()
+    {
+        QuestDefinition story = StoryQuest;
+        DialogGraph graph;
+        string entry;
+        if (HasDialogGraph && story != null)
+        {
+            DialogGraph storyGraph = _dialog.dialogGraph;
+            string storyEntry = storyGraph.EntryNodeId(DialogGraph.SelectEntry(story, _quests.ActiveStoryQuest));
+            graph = _courier.BuildDialog(DisplayName, storyGraph, storyEntry, out entry);
+        }
+        else
+        {
+            graph = _courier.BuildDialog(DisplayName, null, null, out entry);
+            _offerTopic = true;
+        }
+
+        if (!_dialogs.StartDialog(graph, entry, this)) _offerTopic = false;
     }
 
     // Fallback for NPCs whose QuestDialog has no graph yet.
     private void StartQuestWithoutDialog()
     {
-        QuestDefinition current = CurrentQuest;
+        QuestDefinition current = StoryQuest;
         if (_quests.CanStart(current)) _quests.StartQuest(current);
     }
 
     private string BuildLabelText()
     {
         if (Time.time < _rewardShownUntil) return _rewardText;
-        QuestDefinition quest = CurrentQuest;
+        QuestDefinition quest = StoryQuest;
 
         if (HasDialogGraph)
         {
@@ -194,7 +228,7 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
     // Only the next quest of the chain is offered, so the log lists one available quest per NPC.
     private void RegisterCurrentQuest()
     {
-        QuestDefinition next = CurrentQuest;
+        QuestDefinition next = StoryQuest;
         if (next != null) _quests.RegisterAvailable(next, GiverName);
     }
 
@@ -226,35 +260,4 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
         return trigger;
     }
 
-    private Transform BuildLookTarget()
-    {
-        Transform existing = transform.Find(LookTargetName);
-        if (existing != null) return existing;
-
-        var target = new GameObject(LookTargetName).transform;
-        target.SetParent(transform, false);
-        if (DialogShotMath.TryGetVisualBounds(transform, out Bounds bounds))
-            target.position = new Vector3(bounds.center.x, Mathf.Lerp(bounds.center.y, bounds.max.y, 0.4f), bounds.center.z);
-        return target;
-    }
-
-    private void FaceCamera()
-    {
-        Camera cam = PS_TiltFive.Core.CameraHelper.Main;
-        if (cam == null) return;
-        _label.transform.rotation =
-            Quaternion.LookRotation(_label.transform.position - cam.transform.position);
-    }
-
-    private TMP_Text BuildLabel()
-    {
-        var labelObject = new GameObject("QuestLabel");
-        labelObject.transform.SetParent(transform, false);
-        labelObject.transform.localPosition = Vector3.up * 2f;
-
-        var text = labelObject.AddComponent<TextMeshPro>();
-        text.alignment = TextAlignmentOptions.Center;
-        text.fontSize = 3f;
-        return text;
-    }
 }

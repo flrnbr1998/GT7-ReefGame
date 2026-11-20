@@ -241,6 +241,34 @@ public class QuestServiceTests
     }
 
     [Test]
+    public void Abandon_EndsAnActiveQuest_WithoutReward_AndFreesItsSlot()
+    {
+        var seedlings = new CoralSeedlingService(new List<SeedlingStock>());
+        var service = new QuestService(new FakeUnlocks(), new FakeWellness(), seedlings);
+        QuestDefinition first = Procedural(QuestType.TrashZoneClear, 3);
+        QuestDefinition second = Procedural(QuestType.TrashZoneClear, 3);
+        QuestDefinition third = Procedural(QuestType.TrashZoneClear, 3);
+        first.rewardSeedlingAmount = 2;
+        service.StartQuest(first);
+        service.StartQuest(second);
+        Assert.IsFalse(service.CanStart(third), "both procedural slots taken");
+        QuestDefinition withdrawn = null;
+        bool completed = false;
+        service.OnQuestWithdrawn += q => withdrawn = q;
+        service.OnQuestCompleted += _ => completed = true;
+
+        Assert.IsTrue(service.Abandon(first));
+
+        Assert.AreSame(first, withdrawn);
+        Assert.IsFalse(completed);
+        Assert.IsFalse(service.IsActive(first));
+        Assert.IsNull(service.GetEntry(first));
+        Assert.AreEqual(0, seedlings.GetCount(CoralType.BubbleCoral));
+        Assert.IsTrue(service.CanStart(third));
+        Assert.IsFalse(service.Abandon(first), "not active any more");
+    }
+
+    [Test]
     public void AssignGiver_ChangesTheLoggedGiver()
     {
         QuestDefinition quest = Procedural(QuestType.TrashZoneClear, 3);

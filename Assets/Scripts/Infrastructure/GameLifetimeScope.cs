@@ -13,6 +13,8 @@ public class GameLifetimeScope : LifetimeScope
     [SerializeField] private CoralSeedlingConfig _seedlingConfig;
     [Tooltip("Rules for quests generated from the reef state (Riff → Setup Procedural Quests). Without it: defaults.")]
     [SerializeField] private ProceduralQuestConfig _proceduralQuestConfig;
+    [Tooltip("How courier animals approach the player with offers (Riff → Setup Animal Quest Givers). Without it: defaults.")]
+    [SerializeField] private QuestCourierConfig _questCourierConfig;
 
     protected override void Configure(IContainerBuilder builder)
     {
@@ -20,6 +22,7 @@ public class GameLifetimeScope : LifetimeScope
         builder.RegisterInstance(wellnessConfig);
         if (_trashCatalog != null) builder.RegisterInstance(_trashCatalog);
         if (_coralCatalog != null) builder.RegisterInstance(_coralCatalog);
+        builder.RegisterInstance(QuestCourierConfig.OrDefault(_questCourierConfig));
 
         // Pure C# services
         builder.Register<WellnessService>(Lifetime.Singleton).AsImplementedInterfaces();
@@ -55,9 +58,9 @@ public class GameLifetimeScope : LifetimeScope
                 resolver.Resolve<IReefConditionSource>());
         }, Lifetime.Singleton).As<IProceduralQuestService>().AsSelf();
         builder.RegisterEntryPoint<QuestEventRelay>();
-        // Until Prompt 4's courier animals present offers: notification + J accepts.
-        builder.RegisterEntryPoint<ProceduralQuestOfferFallback>();
-        // The only reader of E: picks between quest NPCs, reef trade stations (and later courier animals).
+        // Procedural offers are delivered by courier animals (AnimalQuestGiver), who swim to the player and talk.
+        builder.RegisterEntryPoint<QuestCourierDispatcher>();
+        // The only reader of E: picks between quest NPCs, courier animals and reef trade stations.
         builder.RegisterEntryPoint<InteractionDirector>();
 
         // MonoBehaviour services (must exist in scene)
@@ -84,6 +87,9 @@ public class GameLifetimeScope : LifetimeScope
         {
             foreach (QuestNpcHandler npc in FindObjectsOfType<QuestNpcHandler>())
                 resolver.Inject(npc);
+            // Scene animals (the shark, the story crab); spawned ones are injected by AnimalSpawnService.
+            foreach (AnimalQuestGiver courier in FindObjectsOfType<AnimalQuestGiver>())
+                resolver.Inject(courier);
 
             // Optional until Riff → Setup Dialog UI has been run.
             foreach (DialogController controller in FindObjectsOfType<DialogController>())

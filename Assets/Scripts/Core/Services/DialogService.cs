@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class DialogService : IDialogService
 {
     private readonly IQuestService _quests;
+    private readonly IProceduralQuestService _offers;
     private readonly DialogConditionEvaluator _conditions;
     // Returns false when the action ended the dialog. Adding a DialogAction = adding one entry here.
     private readonly Dictionary<DialogAction, Func<bool>> _actions;
@@ -24,15 +25,20 @@ public sealed class DialogService : IDialogService
     public event Action<DialogNode, IReadOnlyList<DialogOption>> OnNodeEntered;
     public event Action OnDialogEnded;
 
-    public DialogService(IQuestService quests, IWellnessService wellness)
+    // offers is optional so dialog tests without procedural quests can leave it out; the offer actions then do nothing.
+    public DialogService(IQuestService quests, IWellnessService wellness, IProceduralQuestService offers = null)
     {
         _quests = quests;
+        _offers = offers;
         _conditions = new DialogConditionEvaluator(quests, wellness);
         _actions = new Dictionary<DialogAction, Func<bool>>
         {
             { DialogAction.None, () => true },
             { DialogAction.StartCurrentQuest, StartCurrentQuest },
             { DialogAction.EndDialog, () => { EndDialog(); return false; } },
+            { DialogAction.AcceptOffer, AcceptOffer },
+            { DialogAction.DeclineOffer, DeclineOffer },
+            { DialogAction.FocusOffer, FocusOffer },
         };
     }
 
@@ -124,6 +130,26 @@ public sealed class DialogService : IDialogService
     {
         QuestDefinition quest = CurrentQuest;
         if (quest != null) _quests.StartQuest(quest);
+        return true;
+    }
+
+    private bool AcceptOffer()
+    {
+        QuestOffer offer = _offers?.FindOffer(CurrentQuest);
+        if (offer != null && offer.State == QuestOfferState.Pending) _offers.Accept(offer);
+        return true;
+    }
+
+    private bool DeclineOffer()
+    {
+        QuestOffer offer = _offers?.FindOffer(CurrentQuest);
+        if (offer != null && offer.State == QuestOfferState.Pending) _offers.Decline(offer);
+        return true;
+    }
+
+    private bool FocusOffer()
+    {
+        (Participant as IDialogTopicHost)?.FocusOffer();
         return true;
     }
 

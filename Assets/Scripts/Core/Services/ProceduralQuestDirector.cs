@@ -101,6 +101,28 @@ public sealed class ProceduralQuestDirector : IProceduralQuestService, IDisposab
         return null;
     }
 
+    // The single place for "the reef was reset": nothing pending or running may complete because the reset emptied
+    // its zone, so accepted quests are abandoned (no reward) and their offers withdrawn like the pending ones.
+    public void WithdrawAll(OfferWithdrawReason reason)
+    {
+        _iteration.Clear();
+        _iteration.AddRange(_pending);
+        foreach (QuestOffer offer in _iteration)
+            Withdraw(offer, reason, _config.sourceCooldown);
+
+        _iteration.Clear();
+        _iteration.AddRange(_active);
+        foreach (QuestOffer offer in _iteration)
+        {
+            _active.Remove(offer);
+            offer.State = QuestOfferState.Withdrawn;
+            offer.WithdrawReason = reason;
+            _cooldownUntil[offer.SourceKey] = _time + _config.sourceCooldown;
+            _quests.Abandon(offer.Quest);
+            OnOfferWithdrawn?.Invoke(offer);
+        }
+    }
+
     public bool IsCoolingDown(string sourceKey) =>
         _cooldownUntil.TryGetValue(sourceKey, out float until) && _time < until;
 

@@ -379,7 +379,12 @@ public class HUDController : MonoBehaviour, IHUDService
         RebuildQuestLog();
     }
 
-    private void HandleQuestWithdrawn(QuestDefinition quest) => RebuildQuestLog();
+    // Withdrawn offers and abandoned active quests (reef reset) both leave the log.
+    private void HandleQuestWithdrawn(QuestDefinition quest)
+    {
+        UpdateActiveQuestStats();
+        RebuildQuestLog();
+    }
 
     private void UpdateActiveQuestStats()
     {

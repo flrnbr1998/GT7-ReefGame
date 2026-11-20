@@ -222,6 +222,38 @@ public class ProceduralQuestDirectorTests
         Assert.IsTrue(_director.IsCoolingDown(offer.SourceKey));
     }
 
+    // The wellness-0 reset destroys all trash, which empties every zone: it must withdraw, never complete.
+    [Test]
+    public void WithdrawAll_ReefReset_WithdrawsAcceptedAndPendingOffers_WithoutReward()
+    {
+        FakeReefZone zone = _reef.AddZone("a", 8, 0.2f);
+        _reef.AddZone("b", 8, 0.2f);
+        Run(10f);
+        QuestOffer accepted = _offered[0];
+        _director.Accept(accepted);
+        Run(30f);
+        Assert.AreEqual(2, _offered.Count);
+        QuestOffer pending = _offered[1];
+
+        _director.WithdrawAll(OfferWithdrawReason.ReefReset);
+        zone.TrashCount = ProceduralQuestRules.CleanZoneTrashCount;
+        Run(2f);
+
+        CollectionAssert.IsEmpty(_completed);
+        CollectionAssert.AreEquivalent(new[] { accepted, pending }, _withdrawn);
+        foreach (QuestOffer offer in new[] { accepted, pending })
+        {
+            Assert.AreEqual(QuestOfferState.Withdrawn, offer.State);
+            Assert.AreEqual(OfferWithdrawReason.ReefReset, offer.WithdrawReason);
+            Assert.IsNull(_quests.GetEntry(offer.Quest), "left the quest log");
+            Assert.IsTrue(_director.IsCoolingDown(offer.SourceKey));
+        }
+        Assert.IsFalse(_quests.IsActive(accepted.Quest));
+        Assert.AreEqual(0, _seedlings.GetCount(accepted.RewardType), "no reward for the reset");
+        Assert.AreEqual(0, _director.PendingOffers.Count);
+        Assert.AreEqual(0, _director.ActiveOffers.Count);
+    }
+
     [Test]
     public void AcceptedZoneQuest_CompletesByProgressInItsZone()
     {

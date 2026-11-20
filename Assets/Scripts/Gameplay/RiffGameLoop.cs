@@ -11,6 +11,7 @@ public class RiffGameLoop : MonoBehaviour
     [Inject] private ITrashSpawnService _trash;
     [Inject] private IAudioService _audio;
     [Inject] private IColorEffectService _colorEffect;
+    [Inject] private IProceduralQuestService _proceduralQuests;
 
     private float _coralTimer;
     private float _trashTimer;
@@ -116,6 +117,8 @@ public class RiffGameLoop : MonoBehaviour
         yield return new WaitForSeconds(delay);
         if (_wellness.Score == 0f)
         {
+            // Destroying all trash empties every zone; without this the director would complete zone quests with reward.
+            _proceduralQuests?.WithdrawAll(OfferWithdrawReason.ReefReset);
             foreach (var obj in FindObjectsOfType<TrashPickupHandler>())
                 Destroy(obj.gameObject);
         }

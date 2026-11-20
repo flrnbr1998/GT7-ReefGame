@@ -216,7 +216,7 @@ public static class AnimalSteeringSimulation
         return trace;
     }
 
-    private static int Inside(List<Box> boxes, Vector3 point, float inflate)
+    public static int Inside(List<Box> boxes, Vector3 point, float inflate)
     {
         for (int b = 0; b < boxes.Count; b++)
         {
@@ -226,7 +226,7 @@ public static class AnimalSteeringSimulation
         return -1;
     }
 
-    private static bool Probe(List<Box> boxes, Vector3 origin, Vector3 direction, float distance, out ObstacleHit hit)
+    public static bool Probe(List<Box> boxes, Vector3 origin, Vector3 direction, float distance, out ObstacleHit hit)
     {
         hit = default;
         int inside = Inside(boxes, origin, ProbeRadius);

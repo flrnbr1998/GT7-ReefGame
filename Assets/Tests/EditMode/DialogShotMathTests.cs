@@ -142,6 +142,47 @@ public class DialogShotMathTests
         Assert.AreEqual(0f, screen.y, 1e-3f);
     }
 
+    // Big swimming animals (manta ray, shark): pure lens maths, no rotation involved.
+    [Test]
+    public void CloseUpDistance_SmallAnimal_IsUnchanged()
+    {
+        float distance = DialogShotMath.CloseUpDistance(0.3f, 3f, _config, out float fov);
+
+        Assert.AreEqual(Mathf.Max(_config.closeUpMinDistance, _config.closeUpDistance * 0.3f), distance, 1e-4f);
+        Assert.AreEqual(_config.closeUpFov, fov, 1e-4f);
+    }
+
+    [Test]
+    public void CloseUpDistance_BigAnimal_StaysBetweenBothSubjects_AndWidensTheLens()
+    {
+        const float sharkSize = 3.5f;
+        const float separation = 9f;
+        float distance = DialogShotMath.CloseUpDistance(sharkSize, separation, _config, out float fov);
+
+        Assert.AreEqual(separation * _config.closeUpMaxSeparation, distance, 1e-4f, "not behind the player");
+        Assert.Greater(fov, _config.closeUpFov);
+        Assert.LessOrEqual(fov, _config.maxFov);
+        // Same apparent size as the uncapped shot would have had (until maxFov clips it).
+        float desired = _config.closeUpDistance * sharkSize;
+        float expected = Mathf.Tan(_config.closeUpFov * 0.5f * Mathf.Deg2Rad) * desired / distance;
+        Assert.AreEqual(Mathf.Min(expected, Mathf.Tan(_config.maxFov * 0.5f * Mathf.Deg2Rad)),
+            Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad), 1e-3f);
+    }
+
+    [Test]
+    public void FitFov_KeepsTheLensForSmallSubjects_AndWidensForBigOnes()
+    {
+        Assert.AreEqual(42f, DialogShotMath.FitFov(42f, 0.3f, 4f, _config.overShoulderMaxFill, _config.maxFov), 1e-4f);
+
+        float fov = DialogShotMath.FitFov(42f, 4f, 6f, _config.overShoulderMaxFill, _config.maxFov);
+        Assert.Greater(fov, 42f);
+        Assert.LessOrEqual(fov, _config.maxFov);
+        float halfHeight = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * 6f;
+        Assert.LessOrEqual(4f / halfHeight, _config.overShoulderMaxFill + 1e-3f);
+
+        Assert.AreEqual(_config.maxFov, DialogShotMath.FitFov(42f, 40f, 1f, 1f, _config.maxFov), 1e-4f, "capped");
+    }
+
     [Test]
     public void Compute_ClampsDegenerateSizes()
     {

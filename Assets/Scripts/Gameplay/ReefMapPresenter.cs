@@ -161,6 +161,11 @@ public sealed class ReefMapPresenter : IDisposable
         foreach (QuestNpcHandler npc in QuestNpcHandler.Active)
             _markers.Add(MapMarker.QuestGiver(_projection.WorldToMap(npc.transform.position), HasAvailableQuest(npc.GiverName)));
 
+        // Courier animals with an offer waiting for the player are highlighted wherever they swim.
+        foreach (AnimalQuestGiver courier in AnimalQuestGiver.Active)
+            if (courier.HasPendingOffer)
+                _markers.Add(MapMarker.QuestGiver(_projection.WorldToMap(courier.Position), true));
+
         foreach (AnimalType animal in AllAnimals)
             if (_animals.TryGetPosition(animal, out Vector3 position))
                 _markers.Add(MapMarker.Animal(animal, _projection.WorldToMap(position)));
