@@ -61,4 +61,18 @@ public class PCInputService : IInputService
     }
 
     public bool IsDialogCancelTriggered() => Input.GetKeyDown(KeyCode.Escape);
+
+    public int GetTradeOfferNavigation()
+    {
+        if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) return -1;
+        if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow)) return 1;
+        return 0;
+    }
+
+    // Not E: the E that opened the menu must not also trade.
+    public bool IsTradeConfirmTriggered() =>
+        Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+
+    public bool IsTradeCloseTriggered() =>
+        Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I);
 }

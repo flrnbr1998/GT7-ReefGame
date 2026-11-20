@@ -29,6 +29,9 @@ public class ReefMapPanel : MonoBehaviour
     [SerializeField] private AnimalIcon[] _animalIcons;
     [SerializeField] private Sprite _coralSprite;
     [SerializeField] private Sprite _trashSiteSprite;
+    [Tooltip("Baked by Riff → Bake Reef Map (ReefMap_Trade.png); drawn under the name of every reef trade station.")]
+    [SerializeField] private Sprite _tradeSprite;
+    [SerializeField] private float _tradeSize = 26f;
     [SerializeField] private float _questGiverSize = 30f;
     [SerializeField] private float _animalSize = 40f;
     [SerializeField] private float _coralSize = 20f;
@@ -45,6 +48,7 @@ public class ReefMapPanel : MonoBehaviour
     [SerializeField] private InventoryTheme _theme;
 
     private static readonly Color AnimalInk = Color.white;
+    private const float TradeGlyphPivotY = 1.75f;
 
     private InventoryTheme Theme => InventoryTheme.OrDefault(_theme);
 
@@ -135,6 +139,9 @@ public class ReefMapPanel : MonoBehaviour
             case MapMarkerKind.TrashCluster:
                 (sprite, color, size) = (_trashSiteSprite, Theme.mapTrashInk, _trashSiteSize * ClusterGrowth(marker.count));
                 break;
+            case MapMarkerKind.TradeStation:
+                (sprite, color, size) = (_tradeSprite, Theme.mapInkDark, _tradeSize);
+                break;
             case MapMarkerKind.Landmark:
             case MapMarkerKind.Zone:
                 (sprite, color, size) = (null, Color.clear, 0f);
@@ -154,6 +161,8 @@ public class ReefMapPanel : MonoBehaviour
         }
 
         slot.root.sizeDelta = new Vector2(size, size);
+        // The pivot puts the trade glyph under the reef name, at the same on-screen gap for every zoom level.
+        slot.root.pivot = marker.kind == MapMarkerKind.TradeStation ? new Vector2(0.5f, TradeGlyphPivotY) : new Vector2(0.5f, 0.5f);
         slot.root.localRotation = marker.kind == MapMarkerKind.Landmark ? Quaternion.Euler(0f, 0f, _landmarkTilt) : Quaternion.identity;
         ApplyLabel(slot, marker);
         Place(slot.root, marker.position);

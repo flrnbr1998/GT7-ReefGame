@@ -131,6 +131,24 @@ public class InventoryTheme : ScriptableObject
     public Color mapZoneInk          = new Color32(0x5A, 0x46, 0x30, 0xB3);
     public float mapZoneFontSize     = 13f;
 
+    [Header("Reef trade")]
+    [Tooltip("Inputs the player does not have enough of, and the reason a trade is off.")]
+    public Color tradeShortageColor  = new Color32(0xE8, 0x80, 0x6A, 0xFF);
+    public Color tradeRowSelected    = new Color32(0xE8, 0xDC, 0xC0, 0x26);
+    public Color tradeButtonColor    = new Color32(0xC9, 0xB4, 0x8A, 0xF2);
+    public Color tradeButtonDisabled = new Color(1f, 1f, 1f, 0.10f);
+    public Color tradeButtonText     = new Color32(0x06, 0x20, 0x2E, 0xFF);
+    [Tooltip("Full-screen shade behind the trade window.")]
+    public Color tradeBackdrop       = new Color(0f, 0.03f, 0.06f, 0.55f);
+    [Tooltip("Canvas units at 1920×1080.")]
+    public float tradeWindowWidth    = 880f;
+    public float tradeRowHeight      = 84f;
+    public float tradeIconSize       = 40f;
+    public float tradeArrowFontSize  = 34f;
+    public float tradeTitleFontSize  = 34f;
+    [Tooltip("Coral ring: seedling count under each preview; slots with 0 seedlings are tinted with this.")]
+    public Color seedlingEmptyTint   = new Color(0.35f, 0.42f, 0.48f, 1f);
+
     [Header("Ambience")]
     public bool causticsEnabled = true;
     [Range(0f, 0.3f)] public float causticsAlpha = 0.07f;

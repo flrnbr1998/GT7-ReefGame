@@ -431,6 +431,13 @@ public static class InventoryPanelSetup
         activeQuest.gameObject.AddComponent<LayoutElement>().minHeight = 28f;
         Image progressFill = CreateBar(activeSection, 8f, _theme.progress);
 
+        // Held stock per coral type; planting spends one, the reef trade stations give more.
+        RectTransform seedlingSection = CreateSection(list, "Setzlinge", _theme.text);
+        var seedlingList = new GameObject("SeedlingList", typeof(RectTransform));
+        seedlingList.transform.SetParent(seedlingSection, false);
+        AddVertical(seedlingList, 2f);
+
+        // Lifetime statistic; the HUD strip shows the held stock the reef trade spends.
         RectTransform trashSection = CreateSection(list, "Müll gesammelt", _theme.text);
         var trashList = new GameObject("TrashList", typeof(RectTransform));
         trashList.transform.SetParent(trashSection, false);
@@ -443,6 +450,7 @@ public static class InventoryPanelSetup
         serialized.FindProperty("_activeQuestLabel").objectReferenceValue = activeQuest;
         serialized.FindProperty("_activeQuestProgressFill").objectReferenceValue = progressFill;
         serialized.FindProperty("_trashListParent").objectReferenceValue = trashList.transform;
+        serialized.FindProperty("_seedlingListParent").objectReferenceValue = seedlingList.transform;
         serialized.FindProperty("_font").objectReferenceValue = _font;
         serialized.FindProperty("_theme").objectReferenceValue = _theme;
         serialized.ApplyModifiedProperties();
@@ -834,10 +842,11 @@ public static class InventoryPanelSetup
         Sprite giverSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.QuestGiverPath);
         Sprite coralSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.CoralMarkerPath);
         Sprite trashSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.TrashMarkerPath);
+        Sprite tradeSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.TradeMarkerPath);
         Sprite animalSprite  = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.AnimalMarkerPath(AnimalType.Turtle));
         Texture2D zoneBorders = AssetDatabase.LoadAssetAtPath<Texture2D>(ReefMapBaker.ZoneBorderPath);
         Sprite zoneSprite    = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.ZoneLegendPath);
-        if (coralSprite == null || trashSprite == null) _report.Add("coral/trash map glyphs missing — re-run Riff → Bake Reef Map");
+        if (coralSprite == null || trashSprite == null || tradeSprite == null) _report.Add("coral/trash/trade map glyphs missing — re-run Riff → Bake Reef Map");
         if (mapTexture == null) _report.Add("no baked map — run Riff → Bake Reef Map, then this setup again");
 
         RectTransform border = CreateRect("MapBorder", area, Vector2.zero, Vector2.one, Vector4.zero);
@@ -898,7 +907,8 @@ public static class InventoryPanelSetup
             animalSprite != null ? animalSprite : _circleSprite,
             coralSprite != null ? coralSprite : _circleSprite,
             trashSprite != null ? trashSprite : _circleSprite,
-            zoneSprite != null ? zoneSprite : _circleSprite);
+            zoneSprite != null ? zoneSprite : _circleSprite,
+            tradeSprite != null ? tradeSprite : _circleSprite);
 
         // Brass frame over the parchment so the sea chart matches the dock.
         RectTransform rim = CreateRect("Rim", border, Vector2.zero, Vector2.one, Vector4.zero);
@@ -921,6 +931,7 @@ public static class InventoryPanelSetup
         serialized.FindProperty("_theme").objectReferenceValue = _theme;
         serialized.FindProperty("_coralSprite").objectReferenceValue = coralSprite != null ? coralSprite : _circleSprite;
         serialized.FindProperty("_trashSiteSprite").objectReferenceValue = trashSprite != null ? trashSprite : _circleSprite;
+        serialized.FindProperty("_tradeSprite").objectReferenceValue = tradeSprite != null ? tradeSprite : _circleSprite;
         serialized.FindProperty("_labelFont").objectReferenceValue = _font;
         serialized.FindProperty("_questGiverSprite").objectReferenceValue = giverSprite != null ? giverSprite : _circleSprite;
         // The dock is narrower than the old centred window — smaller markers and names keep the chart legible.
@@ -997,7 +1008,7 @@ public static class InventoryPanelSetup
     // Bottom-left counterpart to the key bar: symbol + ink caption per row; switchable layers are buttons
     // with a dark state chip in the key bar style.
     private static ReefMapLegend BuildLegend(RectTransform frame, Sprite player, Sprite questGiver, Sprite animal, Sprite coral, Sprite trash,
-        Sprite zone)
+        Sprite zone, Sprite trade)
     {
         var legendObject = new GameObject("Legend", typeof(RectTransform));
         legendObject.transform.SetParent(frame, false);
@@ -1020,6 +1031,7 @@ public static class InventoryPanelSetup
         CreateLegendRow(legendRect, "Spieler", player, Color.white, null, out _);
         CreateLegendRow(legendRect, "Quest-Geber", questGiver, _theme.mapInk, null, out _);
         CreateLegendRow(legendRect, "Tiere", animal, Color.white, null, out _);
+        CreateLegendRow(legendRect, "Tauschstation", trade, _theme.mapInkDark, null, out _);
         ReefMapLegend.LayerEntry coralEntry = CreateLayerRow(legendRect, MapLayer.Corals, "Korallen", coral, _theme.mapCoralInk, null);
         ReefMapLegend.LayerEntry trashEntry = CreateLayerRow(legendRect, MapLayer.Trash, "Müll", trash, _theme.mapTrashInk, "M");
         ReefMapLegend.LayerEntry zoneEntry = CreateLayerRow(legendRect, MapLayer.Zones, "Zonen", zone, _theme.mapZoneInk, "Z");

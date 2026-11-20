@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using VContainer;
 
@@ -12,11 +13,15 @@ public class CoralRingInventory : MonoBehaviour
     // Option A: assign a dedicated preview prefab per coral slot.
     // If a slot is left empty the coral grows in the background (Option B).
     [SerializeField] private GameObject[] coralPreviews;
+    [SerializeField] private float countLabelOffset = 0.55f;
+    [SerializeField] private InventoryTheme _theme;
 
     [Inject] private ICoralSpawnService _corals;
     [Inject] private ICoralUnlockService _unlocks;
     [Inject] private IInputService _input;
     [Inject] private IDialogService _dialogs;
+    [Inject] private ICoralSeedlingService _seedlings;
+    [Inject] private IReefTradeService _trade;
 
     private static readonly Color _lockedColor = new Color(0.15f, 0.15f, 0.15f, 1f);
     private const float LockedScaleFactor = 0.5f;
@@ -25,6 +30,8 @@ public class CoralRingInventory : MonoBehaviour
 
     private readonly List<GameObject> _previews = new List<GameObject>();
     private readonly List<bool> _previewIsGrowing = new List<bool>(); // true = Option B
+    // Seedling count per slot; separate objects so the preview scale and the locked tint do not touch them.
+    private readonly List<TextMeshPro> _countLabels = new List<TextMeshPro>();
     private int _currentSelection;
 
     // Far below terrain — Option B corals grow here invisibly while ring is closed
@@ -45,12 +52,13 @@ public class CoralRingInventory : MonoBehaviour
         // Eager build — gives Option B corals time to grow before the ring is first opened
         BuildPreviews();
         _unlocks.OnCoralUnlocked += HandleCoralUnlocked;
+        _seedlings.OnSeedlingsChanged += HandleSeedlingsChanged;
     }
 
     private void Update()
     {
         if (_input.IsMovementEnabled && Input.GetMouseButtonDown(2)) Toggle();
-        if (IsVisible && _dialogs.IsActive) Hide();
+        if (IsVisible && (_dialogs.IsActive || _trade.IsOpen)) Hide();
         if (IsVisible) PositionRing();
     }
 
@@ -77,6 +85,7 @@ public class CoralRingInventory : MonoBehaviour
 
         PositionRing();
         UpdateHighlight(_currentSelection);
+        SetCountLabelsVisible(true);
         IsVisible = true;
     }
 
@@ -91,6 +100,7 @@ public class CoralRingInventory : MonoBehaviour
             else
                 _previews[i].SetActive(false);
         }
+        SetCountLabelsVisible(false);
         IsVisible = false;
     }
 
@@ -99,6 +109,7 @@ public class CoralRingInventory : MonoBehaviour
     private void RebuildPreviews()
     {
         foreach (var p in _previews) if (p != null) Destroy(p);
+        DestroyCountLabels();
         _previews.Clear();
         _previewIsGrowing.Clear();
         BuildPreviews();
@@ -140,7 +151,22 @@ public class CoralRingInventory : MonoBehaviour
             preview.name = $"CoralPreview_{i}";
             _previews.Add(preview);
             _previewIsGrowing.Add(growing);
+            _countLabels.Add(BuildCountLabel(i));
         }
+        UpdateCountLabels();
+    }
+
+    private static TextMeshPro BuildCountLabel(int index)
+    {
+        var labelObject = new GameObject($"CoralSeedlingCount_{index}");
+        labelObject.layer = 2;
+        var label = labelObject.AddComponent<TextMeshPro>();
+        label.alignment = TextAlignmentOptions.Center;
+        label.fontSize = 2.2f;
+        label.fontStyle = FontStyles.Bold;
+        label.enableWordWrapping = false;
+        labelObject.SetActive(false);
+        return label;
     }
 
     // Option A — static preview prefab assigned in inspector
@@ -230,6 +256,12 @@ public class CoralRingInventory : MonoBehaviour
             // Rotate baseDir by (i - selected) * step so selected = camera-nearest slot
             Vector3 slotDir = Quaternion.Euler(0f, (i - _currentSelection) * stepDeg, 0f) * baseDir;
             _previews[i].transform.position = center + slotDir * ringRadius;
+            if (i < _countLabels.Count && _countLabels[i] != null)
+            {
+                Transform label = _countLabels[i].transform;
+                label.position = _previews[i].transform.position + Vector3.down * countLabelOffset;
+                if (cam != null) label.rotation = Quaternion.LookRotation(label.position - cam.transform.position);
+            }
 
             // Face each preview toward the camera
             if (cam != null)
@@ -244,24 +276,66 @@ public class CoralRingInventory : MonoBehaviour
         }
     }
 
+    // Locked: almost black and shrunk (story gate). No seedlings: a cool grey-blue at normal size, so an empty
+    // slot reads as "trade for more" rather than "not available yet".
     private void UpdateHighlight(int index)
     {
         var mpb = new MaterialPropertyBlock();
+        Color emptyTint = InventoryTheme.OrDefault(_theme).seedlingEmptyTint;
         for (int i = 0; i < _previews.Count; i++)
         {
             if (_previews[i] == null) continue;
             bool selected = i == index;
             bool locked = IsLocked(i);
+            bool empty = !locked && SeedlingCount(i) <= 0;
             float scale = locked ? previewScale * LockedScaleFactor : selected ? selectedScale : previewScale;
             _previews[i].transform.localScale = Vector3.one * scale;
             foreach (var r in _previews[i].GetComponentsInChildren<Renderer>())
             {
-                r.GetPropertyBlock(mpb);
+                // Cleared first: a slot that gets seedlings again must lose the empty tint.
+                mpb.Clear();
                 if (locked) mpb.SetColor("_Color", _lockedColor);
+                else if (empty) mpb.SetColor("_Color", emptyTint);
                 mpb.SetColor("_EmissionColor", selected ? Color.white * 0.6f : Color.black);
                 r.SetPropertyBlock(mpb);
             }
         }
+        UpdateCountLabels();
+    }
+
+    private int SeedlingCount(int index) =>
+        _seedlings.GetCount(CoralTypeResolver.FromPrefabName(_corals.GetCoralName(index)));
+
+    private void UpdateCountLabels()
+    {
+        InventoryTheme theme = InventoryTheme.OrDefault(_theme);
+        for (int i = 0; i < _countLabels.Count; i++)
+        {
+            if (_countLabels[i] == null) continue;
+            int count = SeedlingCount(i);
+            bool locked = IsLocked(i);
+            _countLabels[i].text = locked ? "-" : $"×{count}";
+            _countLabels[i].color = locked ? theme.inactive : count > 0 ? theme.text : theme.tradeShortageColor;
+        }
+    }
+
+    private void SetCountLabelsVisible(bool visible)
+    {
+        foreach (TextMeshPro label in _countLabels)
+            if (label != null) label.gameObject.SetActive(visible);
+    }
+
+    private void DestroyCountLabels()
+    {
+        foreach (TextMeshPro label in _countLabels)
+            if (label != null) Destroy(label.gameObject);
+        _countLabels.Clear();
+    }
+
+    private void HandleSeedlingsChanged(CoralType coralType, int count)
+    {
+        if (IsVisible) UpdateHighlight(_currentSelection);
+        else UpdateCountLabels();
     }
 
     private void HandleSelectionChanged(int index)
@@ -297,8 +371,10 @@ public class CoralRingInventory : MonoBehaviour
     private void OnDestroy()
     {
         if (_unlocks != null) _unlocks.OnCoralUnlocked -= HandleCoralUnlocked;
+        if (_seedlings != null) _seedlings.OnSeedlingsChanged -= HandleSeedlingsChanged;
         foreach (var p in _previews)
             if (p != null) Destroy(p);
+        DestroyCountLabels();
         IsVisible = false;
     }
 }

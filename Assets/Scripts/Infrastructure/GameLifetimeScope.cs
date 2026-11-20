@@ -9,6 +9,8 @@ public class GameLifetimeScope : LifetimeScope
     [SerializeField] private CoralCatalog _coralCatalog;
     [Tooltip("Baked by Riff → Bake Reef Zones, assigned by Riff → Setup Zone UI. Without it the game runs without zones.")]
     [SerializeField] private ReefZoneMap _zoneMap;
+    [Tooltip("Start stock of coral seedlings (Riff → Setup Reef Trade). Without it: 5× BubbleCoral.")]
+    [SerializeField] private CoralSeedlingConfig _seedlingConfig;
 
     protected override void Configure(IContainerBuilder builder)
     {
@@ -26,12 +28,18 @@ public class GameLifetimeScope : LifetimeScope
         builder.Register<TrashCollectionService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<CoralCollectionService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<DialogService>(Lifetime.Singleton).AsImplementedInterfaces();
+        builder.RegisterInstance(new CoralSeedlingService(CoralSeedlingConfig.StartStockOrDefault(_seedlingConfig)))
+            .AsImplementedInterfaces();
+        builder.Register<ReefTradeService>(Lifetime.Singleton).AsImplementedInterfaces();
+        builder.Register<InteractionService>(Lifetime.Singleton).AsImplementedInterfaces();
         // Built by hand so a missing map still gives a (zone-less) service instead of a resolve exception.
         if (_zoneMap == null)
             Debug.LogWarning("[GameLifetimeScope] No ReefZoneMap assigned — running without zones. " +
                              "Run Riff → Bake Reef Zones, then Riff → Setup Zone UI.", this);
         builder.RegisterInstance(new ReefZoneService(_zoneMap)).AsImplementedInterfaces();
         builder.RegisterEntryPoint<QuestEventRelay>();
+        // The only reader of E: picks between quest NPCs, reef trade stations (and later courier animals).
+        builder.RegisterEntryPoint<InteractionDirector>();
 
         // MonoBehaviour services (must exist in scene)
         builder.RegisterComponentInHierarchy<AudioManager>().AsImplementedInterfaces();
@@ -73,6 +81,12 @@ public class GameLifetimeScope : LifetimeScope
                 resolver.Inject(manager);
             foreach (ZoneEntryBannerController banner in FindObjectsOfType<ZoneEntryBannerController>())
                 resolver.Inject(banner);
+
+            // Optional until Riff → Setup Reef Trade has been run.
+            foreach (ReefTradeStation station in FindObjectsOfType<ReefTradeStation>())
+                resolver.Inject(station);
+            foreach (ReefTradeController controller in FindObjectsOfType<ReefTradeController>())
+                resolver.Inject(controller);
 
             // Without a catalog the panel's injection would throw and take the whole scope down.
             if (_trashCatalog == null) return;

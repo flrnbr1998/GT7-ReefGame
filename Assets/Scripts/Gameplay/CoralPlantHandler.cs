@@ -12,6 +12,9 @@ public class CoralPlantHandler : MonoBehaviour
     [Inject] private IFeedbackService _feedback;
     [Inject] private ICoralUnlockService _unlocks;
     [Inject] private IInputService _input;
+    [Inject] private ICoralSeedlingService _seedlings;
+    [Inject] private IHUDService _hud;
+    [Inject] private IObjectResolver _resolver;
 
     public static event System.Action<CoralType> OnCoralPlanted;
 
@@ -21,6 +24,10 @@ public class CoralPlantHandler : MonoBehaviour
     private Material _cursorMat;
     private float _cooldownUntil;
     private int _selectedIndex;
+    private float _hintShownUntil;
+    private CoralCatalog _coralCatalog;
+
+    private const float HintCooldownSeconds = 2.5f;
 
     private static readonly Color _colorValid   = new Color(0f, 1f, 0f, 0.4f);
     private static readonly Color _colorInvalid = new Color(1f, 0f, 0f, 0.4f);
@@ -36,6 +43,7 @@ public class CoralPlantHandler : MonoBehaviour
                 Debug.LogWarning("[CoralPlantHandler] No Terrain found in scene.");
         }
 
+        _resolver?.TryResolve(out _coralCatalog);
         BuildCursor();
         SyncSelection(_corals.CoralCount > 0 && !IsUnlocked(0) ? NextUnlocked(0, 1) : 0);
 
@@ -82,14 +90,19 @@ public class CoralPlantHandler : MonoBehaviour
 
         if (foundTerrain)
         {
+            CoralType coralType = CoralTypeAt(_selectedIndex);
+            bool canPlant = _unlocks.IsUnlocked(coralType) && _seedlings.GetCount(coralType) > 0;
             _cursor.SetActive(true);
             _cursor.transform.position = terrainHit.point + Vector3.up * 0.25f;
-            _cursorMat.color = _colorValid;
+            _cursorMat.color = canPlant ? _colorValid : _colorInvalid;
 
-            if (Input.GetMouseButtonDown(1) && Time.time >= _cooldownUntil)
+            bool clicked = Input.GetMouseButtonDown(1) && Time.time >= _cooldownUntil;
+            if (clicked && !canPlant) ShowNoSeedlingHint(coralType);
+            else if (clicked && _seedlings.TrySpend(coralType))
             {
+                // TerrainSpawner's own spawns go through SpawnCoralAt too, so only this path spends a seedling.
                 _corals.SpawnCoralAt(terrainHit.point);
-                OnCoralPlanted?.Invoke(CoralTypeAt(_selectedIndex));
+                OnCoralPlanted?.Invoke(coralType);
                 _wellness.Recalculate(_corals.GetScore(), _trash.GetScore());
                 _feedback?.PlayPickupFeedback(terrainHit.point);
                 _cooldownUntil = Time.time + 0.3f;
@@ -99,6 +112,20 @@ public class CoralPlantHandler : MonoBehaviour
         {
             _cursor.SetActive(false);
         }
+    }
+
+    private void ShowNoSeedlingHint(CoralType coralType)
+    {
+        if (Time.time < _hintShownUntil) return;
+        _hintShownUntil = Time.time + HintCooldownSeconds;
+        if (!_unlocks.IsUnlocked(coralType)) return;
+        _hud?.ShowNotification($"Keine {CoralName(coralType)}-Setzlinge – tausche Müll an einem Riff");
+    }
+
+    private string CoralName(CoralType coralType)
+    {
+        CoralCatalog.Entry entry = _coralCatalog != null ? _coralCatalog.Find(coralType) : null;
+        return entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : coralType.ToString();
     }
 
     private static bool FindTerrainHit(Ray ray, out RaycastHit terrainHit)

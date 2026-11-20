@@ -9,27 +9,102 @@ public class TrashCollectionService : ITrashCollectionService
     public IReadOnlyDictionary<string, int> Counts => _counts;
     public event Action<string, int> OnTrashCountChanged;
 
-    private readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
+    public int TotalHeld { get; private set; }
+    public IReadOnlyDictionary<string, int> HeldCounts => _held;
+    public event Action<string, int> OnHeldCountChanged;
 
-    public int GetCount(string trashId) =>
-        _counts.TryGetValue(Normalize(trashId), out int count) ? count : 0;
+    private readonly Dictionary<string, int> _counts = new Dictionary<string, int>();
+    private readonly Dictionary<string, int> _held = new Dictionary<string, int>();
+    private readonly List<string> _keyBuffer = new List<string>();
+
+    public int GetCount(string trashId) => Sum(_counts, trashId);
+
+    public int GetHeld(string trashId) => Sum(_held, trashId);
 
     public void NotifyTrashCollected(string trashId)
     {
         string id = Normalize(trashId);
-        int count = GetCount(id) + 1;
+
+        int count = (_counts.TryGetValue(id, out int previous) ? previous : 0) + 1;
         _counts[id] = count;
         TotalCount++;
+
+        int held = (_held.TryGetValue(id, out int previousHeld) ? previousHeld : 0) + 1;
+        _held[id] = held;
+        TotalHeld++;
+
         OnTrashCountChanged?.Invoke(id, count);
+        OnHeldCountChanged?.Invoke(id, held);
+    }
+
+    public bool CanSpend(IReadOnlyList<(string trashId, int amount)> cost)
+    {
+        if (cost == null) return true;
+        for (int i = 0; i < cost.Count; i++)
+        {
+            if (cost[i].amount <= 0) continue;
+            if (GetHeld(cost[i].trashId) < RequiredTotal(cost, cost[i].trashId)) return false;
+        }
+        return true;
+    }
+
+    public bool TrySpend(IReadOnlyList<(string trashId, int amount)> cost)
+    {
+        if (!CanSpend(cost)) return false;
+        if (cost == null) return true;
+
+        foreach ((string trashId, int amount) in cost)
+            if (amount > 0) Deduct(trashId, amount);
+        return true;
     }
 
     public void Reset()
     {
-        var ids = new List<string>(_counts.Keys);
+        var counted = new List<string>(_counts.Keys);
+        var held = new List<string>(_held.Keys);
         _counts.Clear();
+        _held.Clear();
         TotalCount = 0;
-        foreach (string id in ids)
+        TotalHeld = 0;
+        foreach (string id in counted)
             OnTrashCountChanged?.Invoke(id, 0);
+        foreach (string id in held)
+            OnHeldCountChanged?.Invoke(id, 0);
+    }
+
+    // The same kind may sit under several keys ("Becher", "becher"), so the amount is taken key by key.
+    private void Deduct(string trashId, int amount)
+    {
+        _keyBuffer.Clear();
+        foreach (KeyValuePair<string, int> pair in _held)
+            if (pair.Value > 0 && TrashId.Matches(pair.Key, Normalize(trashId))) _keyBuffer.Add(pair.Key);
+
+        foreach (string key in _keyBuffer)
+        {
+            if (amount <= 0) break;
+            int take = Math.Min(amount, _held[key]);
+            _held[key] -= take;
+            TotalHeld -= take;
+            amount -= take;
+            OnHeldCountChanged?.Invoke(key, _held[key]);
+        }
+    }
+
+    private static int RequiredTotal(IReadOnlyList<(string trashId, int amount)> cost, string trashId)
+    {
+        int total = 0;
+        for (int i = 0; i < cost.Count; i++)
+            if (cost[i].amount > 0 && TrashId.Matches(Normalize(cost[i].trashId), Normalize(trashId))) total += cost[i].amount;
+        return total;
+    }
+
+    private static int Sum(Dictionary<string, int> counts, string trashId)
+    {
+        string id = Normalize(trashId);
+        int total = 0;
+        foreach (KeyValuePair<string, int> pair in counts)
+            if (TrashId.Matches(pair.Key, id)) total += pair.Value;
+        return total;
     }
 
     private static string Normalize(string trashId) =>

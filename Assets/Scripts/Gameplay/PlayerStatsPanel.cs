@@ -11,19 +11,21 @@ public class PlayerStatsPanel : MonoBehaviour
     [SerializeField] private TMP_Text _activeQuestLabel;
     [SerializeField] private Image _activeQuestProgressFill;
     [SerializeField] private RectTransform _trashListParent;
+    [SerializeField] private RectTransform _seedlingListParent;
     [SerializeField] private TMP_FontAsset _font;
     [SerializeField] private InventoryTheme _theme;
 
     private InventoryTheme Theme => InventoryTheme.OrDefault(_theme);
 
-    private class TrashRow
+    private class CountRow
     {
         public Image icon;
         public TMP_Text name;
         public TMP_Text value;
     }
 
-    private readonly Dictionary<string, TrashRow> _trashRows = new Dictionary<string, TrashRow>();
+    private readonly Dictionary<string, CountRow> _trashRows = new Dictionary<string, CountRow>();
+    private readonly Dictionary<CoralType, CountRow> _seedlingRows = new Dictionary<CoralType, CountRow>();
 
     public void BuildTrashList(TrashCatalog catalog)
     {
@@ -32,14 +34,36 @@ public class PlayerStatsPanel : MonoBehaviour
         foreach (TrashCatalog.Entry entry in catalog.entries)
         {
             if (string.IsNullOrEmpty(entry.trashId) || _trashRows.ContainsKey(entry.trashId)) continue;
-            _trashRows.Add(entry.trashId, BuildRow(entry));
+            string displayName = string.IsNullOrEmpty(entry.displayName) ? entry.trashId : entry.displayName;
+            _trashRows.Add(entry.trashId, BuildRow(_trashListParent, $"Trash_{entry.trashId}", entry.icon, displayName));
         }
+    }
+
+    // One row per coral type of the catalog, in catalog order.
+    public void BuildSeedlingList(CoralCatalog catalog)
+    {
+        if (_seedlingListParent == null || catalog == null || catalog.entries == null) return;
+
+        foreach (CoralCatalog.Entry entry in catalog.entries)
+        {
+            if (_seedlingRows.ContainsKey(entry.coralType)) continue;
+            string displayName = string.IsNullOrEmpty(entry.displayName) ? entry.coralType.ToString() : entry.displayName;
+            _seedlingRows.Add(entry.coralType, BuildRow(_seedlingListParent, $"Seedling_{entry.coralType}", entry.icon, displayName));
+        }
+    }
+
+    public void SetSeedlingCount(CoralType coralType, int count)
+    {
+        if (_seedlingRows.TryGetValue(coralType, out CountRow row)) ShowCount(row, count);
     }
 
     public void SetTrashCount(string trashId, int count)
     {
-        if (!_trashRows.TryGetValue(trashId, out TrashRow row)) return;
+        if (_trashRows.TryGetValue(trashId, out CountRow row)) ShowCount(row, count);
+    }
 
+    private void ShowCount(CountRow row, int count)
+    {
         bool any = count > 0;
         row.value.text = count.ToString();
         row.value.color = any ? Theme.accent : Theme.inactive;
@@ -83,11 +107,11 @@ public class PlayerStatsPanel : MonoBehaviour
     }
 
     // icon · name · value (right-aligned), the same row shape the setup builds for the fixed stats.
-    private TrashRow BuildRow(TrashCatalog.Entry entry)
+    private CountRow BuildRow(RectTransform parent, string objectName, Sprite iconSprite, string displayName)
     {
         InventoryTheme theme = Theme;
-        var rowObject = new GameObject($"Trash_{entry.trashId}", typeof(RectTransform));
-        rowObject.transform.SetParent(_trashListParent, false);
+        var rowObject = new GameObject(objectName, typeof(RectTransform));
+        rowObject.transform.SetParent(parent, false);
         rowObject.AddComponent<LayoutElement>().minHeight = theme.rowHeight;
         var layout = rowObject.AddComponent<HorizontalLayoutGroup>();
         layout.spacing = 10f;
@@ -100,19 +124,18 @@ public class PlayerStatsPanel : MonoBehaviour
         var iconObject = new GameObject("Icon", typeof(RectTransform));
         iconObject.transform.SetParent(rowObject.transform, false);
         var icon = iconObject.AddComponent<Image>();
-        icon.sprite = entry.icon;
+        icon.sprite = iconSprite;
         icon.preserveAspect = true;
         icon.raycastTarget = false;
         var iconLayout = iconObject.AddComponent<LayoutElement>();
         iconLayout.preferredWidth = iconLayout.minWidth = theme.rowIconSize;
         iconLayout.preferredHeight = iconLayout.minHeight = theme.rowIconSize;
 
-        string displayName = string.IsNullOrEmpty(entry.displayName) ? entry.trashId : entry.displayName;
         TMP_Text name = CreateLabel(rowObject.transform, "Name", displayName, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
         name.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
         TMP_Text value = CreateLabel(rowObject.transform, "Value", "0", FontStyles.Bold, TextAlignmentOptions.MidlineRight);
 
-        return new TrashRow { icon = icon, name = name, value = value };
+        return new CountRow { icon = icon, name = name, value = value };
     }
 
     private TMP_Text CreateLabel(Transform parent, string objectName, string text, FontStyles style, TextAlignmentOptions alignment)

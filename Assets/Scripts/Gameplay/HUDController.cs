@@ -58,6 +58,8 @@ public class HUDController : MonoBehaviour, IHUDService
     [Inject] private IInputService _input;
     [Inject] private IDialogService _dialogs;
     [Inject] private IReefZoneService _zones;
+    [Inject] private ICoralSeedlingService _seedlings;
+    [Inject] private IReefTradeService _trade;
     [Inject] private IObjectResolver _resolver;
 
     public bool IsVisible { get; private set; }
@@ -94,6 +96,7 @@ public class HUDController : MonoBehaviour, IHUDService
         _trashCollection.OnTrashCountChanged += HandleTrashCountChanged;
         _unlocks.OnCoralUnlocked += HandleCoralUnlocked;
         _coralCollection.OnCoralCountChanged += HandleCoralCountChanged;
+        _seedlings.OnSeedlingsChanged += HandleSeedlingsChanged;
         if (tabBar != null) tabBar.OnTabClicked += ShowTab;
         if (footer != null) footer.OnCloseClicked += HandleCloseClicked;
 
@@ -115,6 +118,7 @@ public class HUDController : MonoBehaviour, IHUDService
         _trashCollection.OnTrashCountChanged -= HandleTrashCountChanged;
         _unlocks.OnCoralUnlocked -= HandleCoralUnlocked;
         _coralCollection.OnCoralCountChanged -= HandleCoralCountChanged;
+        _seedlings.OnSeedlingsChanged -= HandleSeedlingsChanged;
         if (tabBar != null) tabBar.OnTabClicked -= ShowTab;
         if (footer != null) footer.OnCloseClicked -= HandleCloseClicked;
 
@@ -125,7 +129,7 @@ public class HUDController : MonoBehaviour, IHUDService
 
     private void Update()
     {
-        if (!_endScreenShown && !_dialogs.IsActive && _input.IsInventoryToggleTriggered()) Toggle();
+        if (CanToggleInventory() && _input.IsInventoryToggleTriggered()) Toggle();
         if (IsVisible && tabBar != null)
         {
             if (_input.IsInventoryTabNextTriggered()) ShowTab(tabBar.Next());
@@ -135,6 +139,11 @@ public class HUDController : MonoBehaviour, IHUDService
         if (IsVisible && footer != null) footer.SetSessionTime(Time.timeSinceLevelLoad);
         _mapPresenter?.Tick();
     }
+
+    // Opening needs free movement: dialogs and the trade menu lock it and release it one frame after closing,
+    // so the Tab that closes the trade menu does not open the inventory in the same frame.
+    private bool CanToggleInventory() =>
+        !_endScreenShown && !_dialogs.IsActive && !_trade.IsOpen && (IsVisible || _input.IsMovementEnabled);
 
     // ── IHUDService ───────────────────────────────────────────────────────────
 
@@ -217,6 +226,8 @@ public class HUDController : MonoBehaviour, IHUDService
 
         if (playerStatsPanel != null && trashCatalog != null)
             playerStatsPanel.BuildTrashList(trashCatalog);
+        if (playerStatsPanel != null && coralCatalog != null)
+            playerStatsPanel.BuildSeedlingList(coralCatalog);
 
         InitializeMap();
         if (collectionPanel != null)
@@ -271,6 +282,15 @@ public class HUDController : MonoBehaviour, IHUDService
         playerStatsPanel.SetCoralsUnlocked(CountUnlockedCorals(), CoralTypeCount);
         playerStatsPanel.SetActiveQuest(_quests.ActiveQuest, _quests.GetProgress());
 
+        RefreshTrashStats();
+        foreach (CoralType type in Enum.GetValues(typeof(CoralType)))
+            playerStatsPanel.SetSeedlingCount(type, _seedlings.GetCount(type));
+    }
+
+    // The overview lists the lifetime statistic ("Müll gesammelt"); the HUD strip shows the held stock.
+    private void RefreshTrashStats()
+    {
+        if (playerStatsPanel == null) return;
         if (_resolver.TryResolve(out TrashCatalog catalog) && catalog.entries != null)
             foreach (TrashCatalog.Entry entry in catalog.entries)
                 playerStatsPanel.SetTrashCount(entry.trashId, _trashCollection.GetCount(entry.trashId));
@@ -371,9 +391,12 @@ public class HUDController : MonoBehaviour, IHUDService
         questLogPanel.SetItems(_questLogItems);
     }
 
-    private void HandleTrashCountChanged(string trashId, int count)
+    // The event carries the id as collected ("Becher"), the rows are keyed by catalog id, so all rows are re-read.
+    private void HandleTrashCountChanged(string trashId, int count) => RefreshTrashStats();
+
+    private void HandleSeedlingsChanged(CoralType type, int count)
     {
-        if (playerStatsPanel != null) playerStatsPanel.SetTrashCount(trashId, count);
+        if (playerStatsPanel != null) playerStatsPanel.SetSeedlingCount(type, count);
     }
 
     private void HandleCoralUnlocked(CoralType type)

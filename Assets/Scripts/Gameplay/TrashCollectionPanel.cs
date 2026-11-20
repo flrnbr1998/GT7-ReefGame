@@ -4,6 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using VContainer;
 
+// HUD strip: icon + held count per trash kind — the stock the reef trade spends, not the lifetime statistic
+// (that one is in the collection tab and the overview).
 public class TrashCollectionPanel : MonoBehaviour
 {
     [SerializeField] private Transform _entryParent;
@@ -23,6 +25,7 @@ public class TrashCollectionPanel : MonoBehaviour
         public Image icon;
         public Text label;
         public Coroutine punch;
+        public int count;
     }
 
     private readonly Dictionary<string, EntryView> _views = new Dictionary<string, EntryView>();
@@ -44,26 +47,35 @@ public class TrashCollectionPanel : MonoBehaviour
             if (string.IsNullOrEmpty(entry.trashId) || _views.ContainsKey(entry.trashId)) continue;
             EntryView view = BuildView(entry);
             _views.Add(entry.trashId, view);
-            Show(view, _collection.GetCount(entry.trashId));
+            view.count = _collection.GetHeld(entry.trashId);
+            Show(view, view.count);
         }
 
-        _collection.OnTrashCountChanged += HandleTrashCountChanged;
+        _collection.OnHeldCountChanged += HandleHeldCountChanged;
     }
 
     private void OnDestroy()
     {
-        if (_collection != null) _collection.OnTrashCountChanged -= HandleTrashCountChanged;
+        if (_collection != null) _collection.OnHeldCountChanged -= HandleHeldCountChanged;
     }
 
-    private void HandleTrashCountChanged(string trashId, int count)
+    // The event's id is the one stored ("Becher"), the views are keyed by catalog id ("becher").
+    private void HandleHeldCountChanged(string trashId, int ignored)
     {
-        if (!_views.TryGetValue(trashId, out EntryView view)) return;
+        foreach (KeyValuePair<string, EntryView> pair in _views)
+        {
+            if (!TrashId.Matches(pair.Key, trashId)) continue;
 
-        Show(view, count);
-        if (count == 0) return;
+            EntryView view = pair.Value;
+            int count = _collection.GetHeld(pair.Key);
+            bool gained = count > view.count;
+            view.count = count;
+            Show(view, count);
+            if (!gained) continue;
 
-        if (view.punch != null) StopCoroutine(view.punch);
-        view.punch = StartCoroutine(Punch(view));
+            if (view.punch != null) StopCoroutine(view.punch);
+            view.punch = StartCoroutine(Punch(view));
+        }
     }
 
     private static void Show(EntryView view, int count)

@@ -26,4 +26,10 @@ public interface IInputService
     // 0-based index for the number keys 1–9, -1 when none was pressed.
     int GetDialogOptionNumber();
     bool IsDialogCancelTriggered();
+
+    // Trade menu input, read only by the trade presenter while movement is disabled.
+    // -1 = up / previous, +1 = down / next, 0 = none.
+    int GetTradeOfferNavigation();
+    bool IsTradeConfirmTriggered();
+    bool IsTradeCloseTriggered();
 }

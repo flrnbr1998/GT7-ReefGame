@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using VContainer;
 
-public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver
+public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, IInteractable
 {
     private const string LookTargetName = "DialogLookTarget";
 
@@ -16,14 +16,15 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver
     [SerializeField] private Transform _lookTarget;
 
     [Inject] private IQuestService _quests;
-    [Inject] private IInputService _input;
     [Inject] private IDialogService _dialogs;
+    [Inject] private IInteractionService _interactions;
 
     // NPCs are scene objects (zero or many), not services — the map reads their positions from here.
     private static readonly List<QuestNpcHandler> _active = new List<QuestNpcHandler>();
     public static IReadOnlyList<QuestNpcHandler> Active => _active;
 
     private bool _playerInRange;
+    private bool _focused;
     private string _rewardText;
     private float _rewardShownUntil;
 
@@ -91,17 +92,24 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver
         _label.gameObject.SetActive(false);
     }
 
-    private void OnEnable() => _active.Add(this);
+    private void OnEnable()
+    {
+        _active.Add(this);
+        _interactions?.Register(this);
+    }
 
     private void OnDisable()
     {
         _active.Remove(this);
+        _interactions?.Unregister(this);
         if (IsTalking && _dialogs != null && _dialogs.Participant == (IDialogParticipant)this) _dialogs.EndDialog();
     }
 
     private void Start()
     {
         _quests.OnQuestCompleted += HandleQuestCompleted;
+        // Injection runs after OnEnable for scene objects, so the first registration happens here.
+        _interactions?.Register(this);
         RegisterCurrentQuest();
     }
 
@@ -113,17 +121,27 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver
     private void Update()
     {
         if (!_playerInRange || IsTalking) return;
-
-        if (_input.IsInteractTriggered() && !_dialogs.IsActive)
-        {
-            _rewardShownUntil = 0f;
-            if (HasDialogGraph) StartDialog();
-            else StartQuestWithoutDialog();
-        }
-
-        if (IsTalking) return;
         _label.text = BuildLabelText();
         FaceCamera();
+    }
+
+    // ── IInteractable (E is read by InteractionDirector) ──────────────────────
+
+    public InteractionKind Kind => InteractionKind.StoryQuestGiver;
+
+    public bool TryGetReach(Vector3 playerPosition, out float distance)
+    {
+        distance = Vector3.Distance(playerPosition, transform.position);
+        return isActiveAndEnabled && _playerInRange && !IsTalking && (_dialogs == null || !_dialogs.IsActive);
+    }
+
+    public void SetFocused(bool focused) => _focused = focused;
+
+    public void Interact()
+    {
+        _rewardShownUntil = 0f;
+        if (HasDialogGraph) StartDialog();
+        else StartQuestWithoutDialog();
     }
 
     private void StartDialog()
@@ -148,8 +166,8 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver
         if (HasDialogGraph)
         {
             if (quest != null && _quests.ActiveQuest == quest)
-                return $"{quest.displayText}\n{_quests.GetProgress()}/{quest.targetAmount}\n[E] Sprechen";
-            return "[E] Sprechen";
+                return $"{quest.displayText}\n{_quests.GetProgress()}/{quest.targetAmount}{Prompt("Sprechen")}";
+            return _focused ? "[E] Sprechen" : GiverName;
         }
 
         if (quest == null) return "Danke!";
@@ -157,8 +175,11 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver
             return $"{quest.displayText}\n{_quests.GetProgress()}/{quest.targetAmount}";
         if (_quests.ActiveQuest != null)
             return Greeting;
-        return $"{Greeting}\n[E] Quest annehmen";
+        return $"{Greeting}{Prompt("Quest annehmen")}";
     }
+
+    // The key hint only shows on the interactable E would actually reach (a reef station may be nearer).
+    private string Prompt(string action) => _focused ? $"\n[E] {action}" : string.Empty;
 
     private void HandleQuestCompleted(QuestDefinition quest)
     {

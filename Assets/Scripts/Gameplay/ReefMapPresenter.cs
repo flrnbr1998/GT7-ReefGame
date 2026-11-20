@@ -138,6 +138,10 @@ public sealed class ReefMapPresenter : IDisposable
         foreach (MapLandmark landmark in MapLandmark.Active)
             _markers.Add(MapMarker.Landmark(_projection.WorldToMap(landmark.LabelPosition), landmark.DisplayName, landmark.MapColor));
 
+        foreach (ReefTradeStation station in ReefTradeStation.Active)
+            if (station.Landmark != null && station.Offers.Count > 0)
+                _markers.Add(MapMarker.TradeStation(_projection.WorldToMap(station.Landmark.LabelPosition)));
+
         if (_layerVisible[(int)MapLayer.Corals])
         {
             if (_coralsDirty) RebuildCoralMarkers();

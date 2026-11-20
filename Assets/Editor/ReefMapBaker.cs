@@ -16,6 +16,7 @@ public static class ReefMapBaker
     public const string QuestGiverPath   = Folder + "/ReefMap_QuestGiver.png";
     public const string CoralMarkerPath  = Folder + "/ReefMap_Coral.png";
     public const string TrashMarkerPath  = Folder + "/ReefMap_TrashSite.png";
+    public const string TradeMarkerPath  = Folder + "/ReefMap_Trade.png";
     public const string ZoneBorderPath   = Folder + "/ReefMap_ZoneBorders.png";
     public const string ZoneLegendPath   = Folder + "/ReefMap_ZoneLegend.png";
     private const string SettingsPath    = "Assets/Settings/ReefMapBakeSettings.asset";
@@ -81,6 +82,7 @@ public static class ReefMapBaker
             SavePng(DrawQuestGiverMarker(MarkerResolution), MarkerResolution, MarkerResolution, QuestGiverPath, asSprite: true);
             SavePng(DrawCoralMarker(MarkerResolution), MarkerResolution, MarkerResolution, CoralMarkerPath, asSprite: true);
             SavePng(DrawTrashSiteMarker(MarkerResolution), MarkerResolution, MarkerResolution, TrashMarkerPath, asSprite: true);
+            SavePng(DrawTradeMarker(MarkerResolution), MarkerResolution, MarkerResolution, TradeMarkerPath, asSprite: true);
             int animalIcons = BakeAnimalMarkers();
             SavePng(DrawZoneLegendGlyph(MarkerResolution), MarkerResolution, MarkerResolution, ZoneLegendPath, asSprite: true);
 
@@ -670,6 +672,44 @@ public static class ReefMapBaker
             float cross = 1f - Smooth(-aa, aa, crossDistance);
 
             pixels[y * resolution + x] = new Color(1f, 1f, 1f, Mathf.Max(ring, Mathf.Max(hatch, cross)));
+        }
+        return pixels;
+    }
+
+    // White glyph tinted by the view: two half-circle arrows chasing each other inside a ring — the reef trade.
+    private static Color[] DrawTradeMarker(int resolution)
+    {
+        var pixels = new Color[resolution * resolution];
+        float aa = 1.5f / resolution;
+        const float ArcRadius = 0.22f;
+        const float ArcWidth = 0.035f;
+        for (int y = 0; y < resolution; y++)
+        for (int x = 0; x < resolution; x++)
+        {
+            Vector2 p = new Vector2((x + 0.5f) / resolution - 0.5f, (y + 0.5f) / resolution - 0.5f);
+            float r = p.magnitude;
+
+            float ring = 1f - Smooth(-aa, aa, Mathf.Abs(r - 0.44f) - 0.03f);
+            float fill = (1f - Smooth(-aa, aa, r - 0.44f)) * 0.2f;
+
+            // Two arcs with a gap left and right; each ends in an arrow head (counter-clockwise).
+            float angle = Mathf.Atan2(p.y, p.x) * Mathf.Rad2Deg;
+            bool inGap = Mathf.Abs(Mathf.DeltaAngle(angle, 0f)) < 28f || Mathf.Abs(Mathf.DeltaAngle(angle, 180f)) < 28f;
+            float arc = inGap ? 0f : 1f - Smooth(-aa, aa, Mathf.Abs(r - ArcRadius) - ArcWidth);
+
+            float heads = 0f;
+            foreach (float tipAngle in new[] { -28f, 152f })
+            {
+                float rad = tipAngle * Mathf.Deg2Rad;
+                Vector2 tip = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * ArcRadius;
+                Vector2 clockwise = new Vector2(Mathf.Sin(rad), -Mathf.Cos(rad));
+                Vector2 normal = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+                Vector2 back = tip + clockwise * 0.11f;
+                float head = Mathf.Min(SegmentDistance(p, tip, back + normal * 0.08f), SegmentDistance(p, tip, back - normal * 0.08f)) - ArcWidth;
+                heads = Mathf.Max(heads, 1f - Smooth(-aa, aa, head));
+            }
+
+            pixels[y * resolution + x] = new Color(1f, 1f, 1f, Mathf.Max(Mathf.Max(ring, fill), Mathf.Max(arc, heads)));
         }
         return pixels;
     }
