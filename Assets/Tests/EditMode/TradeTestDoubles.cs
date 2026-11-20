@@ -26,7 +26,10 @@ internal sealed class TradeFakeUnlocks : ICoralUnlockService
     private readonly HashSet<CoralType> _unlocked = new HashSet<CoralType> { CoralType.BubbleCoral };
 
     public event Action<CoralType> OnCoralUnlocked;
+    public event Action OnUnlocksRestored { add { } remove { } }
+    public IReadOnlyCollection<CoralType> Unlocked => _unlocked;
     public bool IsUnlocked(CoralType coralType) => _unlocked.Contains(coralType);
+    public void Restore(IEnumerable<CoralType> unlocked) { }
 
     public void Unlock(CoralType coralType)
     {

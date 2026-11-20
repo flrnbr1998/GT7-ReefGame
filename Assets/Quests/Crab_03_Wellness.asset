@@ -19,5 +19,7 @@ MonoBehaviour:
   trashTag: 
   zoneId: 
   wellnessThreshold: 1.05
-  rewardUnlock: 2
-  rewardText: TreeCoral freigeschaltet!
+  rewardUnlock: 0
+  rewardSeedlingType: 1
+  rewardSeedlingAmount: 2
+  rewardText: 2 Wildkoralle-Setzlinge

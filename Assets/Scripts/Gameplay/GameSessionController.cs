@@ -49,7 +49,7 @@ public class GameSessionController : MonoBehaviour
         }
     }
 
-    private void OnReefStateChanged(ReefState state)
+    private void OnReefStateChanged(ReefState previous, ReefState state)
     {
         if (_sessionEnded) return;
 

@@ -10,12 +10,23 @@ using UnityEngine;
 //   • every animal prefab in Assets/Art/Animals whose root has an AnimalMovementBase (crab, turtle, manta ray variants)
 //     gets an AnimalQuestGiver: species, personality, DialogLookTarget, CourierLabel and the "!" (map quest giver sprite)
 //   • scene animals that are not instances of those prefabs (the shark) get the same as a scene override
+//   • the turtle and manta ray prefabs also get a QuestNpcHandler with their story chain (Assets/Quests/TurtleDialog,
+//     MantaDialog from Riff → Create Example Dialogs, run that first). The AnimalQuestGiver then stays silent as an
+//     interactable and the handler combines story and courier offer, like on the story crab. Older scene-only
+//     QuestNpcHandler overrides on instances of these prefabs (the test turtle) are removed, so there is one per animal.
 // Re-running replaces label and "!" and keeps an existing look target, so nothing is doubled.
 public static class AnimalQuestGiverSetup
 {
     private const string PrefabFolder = "Assets/Art/Animals";
     private const string ConfigPath = "Assets/Settings/QuestCourierConfig.asset";
     private const string FontPath = "Assets/ThirdParty/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+
+    // World-space talk range of the story givers; the trigger radius is local, so it is divided by the root scale.
+    private static readonly Dictionary<AnimalType, float> StoryTalkRadius = new Dictionary<AnimalType, float>
+    {
+        { AnimalType.Turtle, 4f },
+        { AnimalType.MantaRay, 6f },
+    };
 
     private static TMP_FontAsset _font;
     private static Sprite _alertIcon;
@@ -79,9 +90,11 @@ public static class AnimalQuestGiverSetup
                 report.Add($"{path}: skipped (no AnimalMovementBase on the root)");
                 return;
             }
+            AnimalType species = AnimalQuestGiver.InferType(movement, AnimalType.Crab);
+            string story = EnsureStoryHandler(root, species, undo: false);
             AnimalType animal = Configure(root, movement, undo: false);
             PrefabUtility.SaveAsPrefabAsset(root, path);
-            report.Add($"{path}: AnimalQuestGiver ({animal})");
+            report.Add($"{path}: AnimalQuestGiver ({animal}){story}");
         }
         finally
         {
@@ -93,6 +106,7 @@ public static class AnimalQuestGiverSetup
     {
         foreach (AnimalMovementBase movement in Object.FindObjectsOfType<AnimalMovementBase>(true))
         {
+            RemoveSceneOnlyStoryOverrides(movement.gameObject, report);
             // Instances of the prefabs above already carry the component; only scene-only animals are set up here.
             var existing = movement.GetComponent<AnimalQuestGiver>();
             if (existing != null && PrefabUtility.IsPartOfPrefabInstance(existing) &&
@@ -143,6 +157,40 @@ public static class AnimalQuestGiverSetup
 
         serialized.ApplyModifiedPropertiesWithoutUndo();
         return animal;
+    }
+
+    // Returns a note for the report; empty when the species has no story chain.
+    private static string EnsureStoryHandler(GameObject root, AnimalType species, bool undo)
+    {
+        StoryChainSpec chain = StoryQuestContent.ChainFor(species);
+        if (chain == null || !StoryTalkRadius.TryGetValue(species, out float worldRadius)) return string.Empty;
+
+        var dialog = AssetDatabase.LoadAssetAtPath<QuestDialog>(DialogContentSetup.DialogPath(chain));
+        if (dialog == null) return $" — {DialogContentSetup.DialogPath(chain)} missing, run Riff → Create Example Dialogs first";
+
+        var handler = root.GetComponent<QuestNpcHandler>();
+        if (handler == null) handler = undo ? Undo.AddComponent<QuestNpcHandler>(root) : root.AddComponent<QuestNpcHandler>();
+        var serialized = new SerializedObject(handler);
+        serialized.FindProperty("_dialog").objectReferenceValue = dialog;
+        Vector3 scale = root.transform.localScale;
+        float maxScale = Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z), 1e-4f);
+        serialized.FindProperty("_interactRadius").floatValue = worldRadius / maxScale;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        return $" + story chain {chain.SpeakerName} ({worldRadius:0} m)";
+    }
+
+    private static void RemoveSceneOnlyStoryOverrides(GameObject animal, List<string> report)
+    {
+        if (!PrefabUtility.IsPartOfPrefabInstance(animal)) return;
+        QuestNpcHandler[] handlers = animal.GetComponents<QuestNpcHandler>();
+        if (handlers.Length < 2) return;
+        foreach (QuestNpcHandler handler in handlers)
+        {
+            if (!PrefabUtility.IsAddedComponentOverride(handler)) continue;
+            Undo.DestroyObjectImmediate(handler);
+            EditorSceneManager.MarkSceneDirty(animal.scene);
+            report.Add($"scene '{animal.name}': removed an older scene-only QuestNpcHandler (the prefab carries the story chain now) — save the scene");
+        }
     }
 
     private static void Remove(Transform root, string childName, bool undo)

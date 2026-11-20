@@ -15,8 +15,11 @@ public class QuestServiceTests
     private sealed class FakeUnlocks : ICoralUnlockService
     {
         public event Action<CoralType> OnCoralUnlocked { add { } remove { } }
+        public event Action OnUnlocksRestored { add { } remove { } }
+        public IReadOnlyCollection<CoralType> Unlocked => new[] { CoralType.BubbleCoral };
         public bool IsUnlocked(CoralType coralType) => true;
         public void Unlock(CoralType coralType) { }
+        public void Restore(IEnumerable<CoralType> unlocked) { }
     }
 
     private readonly List<QuestDefinition> _created = new List<QuestDefinition>();

@@ -14,3 +14,23 @@ public static class CoralTypeResolver
         return CoralType.BubbleCoral;
     }
 }
+
+// German names for places without a CoralCatalog (notifications, editor content); the catalog wins where it exists.
+public static class CoralTypeNames
+{
+    public static string DisplayName(CoralType type) => type switch
+    {
+        CoralType.BubbleCoral   => "Blasenkoralle",
+        CoralType.RandomCoral   => "Wildkoralle",
+        CoralType.TreeCoral     => "Baumkoralle",
+        CoralType.StaghornCoral => "Geweihkoralle",
+        CoralType.RedCoral      => "Rote Koralle",
+        _                       => type.ToString(),
+    };
+
+    public static string DisplayName(CoralType type, CoralCatalog catalog)
+    {
+        CoralCatalog.Entry entry = catalog != null ? catalog.Find(type) : null;
+        return entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : DisplayName(type);
+    }
+}

@@ -19,7 +19,7 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
     [SerializeField] private float _spawnBehindHalfAngle = 60f;
     [SerializeField] private float _terrainEdgeMargin = 10f;
 
-    [Inject] private IWellnessService _wellness;
+    [Inject] private IReefStateService _reefState;
     [Inject] private IObjectResolver _container;
 
     public event Action<AnimalType> OnAnimalSpawned;
@@ -35,10 +35,15 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
             GameObject tagged = GameObject.FindWithTag("Player");
             if (tagged != null) _player = tagged.transform;
         }
-        _wellness.OnScoreChanged += OnScoreChanged;
+        _reefState.OnAnimalReturnChanged += OnAnimalReturnChanged;
+        foreach (AnimalType type in new[] { AnimalType.Crab, AnimalType.Turtle, AnimalType.MantaRay })
+            TryManageAnimal(type, _reefState.IsAnimalReturned(type));
     }
 
-    private void OnDestroy() => _wellness.OnScoreChanged -= OnScoreChanged;
+    private void OnDestroy()
+    {
+        if (_reefState != null) _reefState.OnAnimalReturnChanged -= OnAnimalReturnChanged;
+    }
 
     public bool TryGetPosition(AnimalType type, out Vector3 position)
     {
@@ -51,15 +56,19 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
         return false;
     }
 
-    private void OnScoreChanged(float score)
-    {
-        TryManageAnimal(AnimalType.Crab,     score >= ReefStateThresholds.AnimalReturn(AnimalType.Crab),     crabPrefab);
-        TryManageAnimal(AnimalType.Turtle,   score >= ReefStateThresholds.AnimalReturn(AnimalType.Turtle),   turtlePrefab);
-        TryManageAnimal(AnimalType.MantaRay, score >= ReefStateThresholds.AnimalReturn(AnimalType.MantaRay), mantaRayPrefab);
-    }
+    private void OnAnimalReturnChanged(AnimalType type, bool returned) => TryManageAnimal(type, returned);
 
-    private void TryManageAnimal(AnimalType type, bool shouldExist, GameObject prefab)
+    private GameObject PrefabFor(AnimalType type) => type switch
     {
+        AnimalType.Crab     => crabPrefab,
+        AnimalType.Turtle   => turtlePrefab,
+        AnimalType.MantaRay => mantaRayPrefab,
+        _                   => null,
+    };
+
+    private void TryManageAnimal(AnimalType type, bool shouldExist)
+    {
+        GameObject prefab = PrefabFor(type);
         bool exists = _active.TryGetValue(type, out GameObject current) && current != null;
 
         if (shouldExist && !exists)

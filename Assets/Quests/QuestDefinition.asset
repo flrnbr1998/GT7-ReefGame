@@ -19,5 +19,5 @@ MonoBehaviour:
   trashTag: Becher
   zoneId: 
   wellnessThreshold: 1.3
-  rewardUnlock: 4
+  rewardUnlock: 0
   rewardText: Danke dir!

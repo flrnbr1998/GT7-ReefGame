@@ -13,8 +13,11 @@ internal sealed class DialogFakeWellness : IWellnessService
 internal sealed class DialogFakeUnlocks : ICoralUnlockService
 {
     public event Action<CoralType> OnCoralUnlocked { add { } remove { } }
+    public event Action OnUnlocksRestored { add { } remove { } }
+    public IReadOnlyCollection<CoralType> Unlocked => (CoralType[])Enum.GetValues(typeof(CoralType));
     public bool IsUnlocked(CoralType coralType) => true;
     public void Unlock(CoralType coralType) { }
+    public void Restore(IEnumerable<CoralType> unlocked) { }
 }
 
 internal sealed class FakeDialogParticipant : IDialogParticipant, IQuestGiver

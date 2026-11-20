@@ -51,6 +51,7 @@ public class HUDController : MonoBehaviour, IHUDService
     [Inject] private IAnimalSpawnService _animals;
     [Inject] private ICoralRegistry _coralRegistry;
     [Inject] private IReefStateService _reefState;
+    private CoralCatalog _coralCatalog;
     [Inject] private IQuestService _quests;
     [Inject] private ITrashCollectionService _trashCollection;
     [Inject] private ICoralCollectionService _coralCollection;
@@ -224,6 +225,7 @@ public class HUDController : MonoBehaviour, IHUDService
     {
         _resolver.TryResolve(out TrashCatalog trashCatalog);
         _resolver.TryResolve(out CoralCatalog coralCatalog);
+        _coralCatalog = coralCatalog;
         _questFormatter = new QuestObjectiveFormatter(trashCatalog, coralCatalog, wellnessIcon,
             InventoryTheme.OrDefault(theme).progress, _zones);
 
@@ -276,7 +278,7 @@ public class HUDController : MonoBehaviour, IHUDService
     private void RefreshSubPanels()
     {
         HandleScoreChanged(_wellness.Score);
-        HandleReefStateChanged(_reefState.CurrentState);
+        ShowReefState(_reefState.CurrentState);
         RebuildQuestLog();
 
         if (playerStatsPanel == null) return;
@@ -321,7 +323,7 @@ public class HUDController : MonoBehaviour, IHUDService
     // Rank = ReefState; progress is how far the score has come within the current state's range.
     private void UpdateRankProgress(float score)
     {
-        ReefState state = ReefStateThresholds.FromScore(score);
+        ReefState state = _reefState.CurrentState;
         (float from, float to) = ReefStateThresholds.Range(state);
         float withinState = Mathf.InverseLerp(from, to, score);
         bool highest = state == ReefState.Restored;
@@ -337,7 +339,9 @@ public class HUDController : MonoBehaviour, IHUDService
 
     private void HandleCloseClicked() => SetInventoryVisible(false);
 
-    private void HandleReefStateChanged(ReefState state)
+    private void HandleReefStateChanged(ReefState previous, ReefState state) => ShowReefState(state);
+
+    private void ShowReefState(ReefState state)
     {
         if (reefStatusPanel != null) reefStatusPanel.SetReefState(state);
         if (characterPanel != null) characterPanel.SetReefState(state);
@@ -418,6 +422,7 @@ public class HUDController : MonoBehaviour, IHUDService
 
     private void HandleCoralUnlocked(CoralType type)
     {
+        ShowNotification($"Neue Koralle freigeschaltet: {CoralTypeNames.DisplayName(type, _coralCatalog)}");
         if (playerStatsPanel != null) playerStatsPanel.SetCoralsUnlocked(CountUnlockedCorals(), CoralTypeCount);
     }
 
