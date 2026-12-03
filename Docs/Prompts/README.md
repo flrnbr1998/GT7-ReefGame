@@ -6,6 +6,7 @@
 | 02 | `02-korallen-freischaltung-story-quests.md` | — | 01 |
 | 03 | `03-spielstaende-endlosspiel.md` | 02 | — |
 | 04 | `04-hauptmenue-charaktererstellung.md` | 03 (01 empfohlen) | — |
+| 09 | `09-karte-pop-out-fenster.md` | — (nach Commit von 01–08; fasst Karte/HUD/Input/Theme/InventoryPanelSetup an) | — |
 
 Referenzbilder für 04: `references/`.
 

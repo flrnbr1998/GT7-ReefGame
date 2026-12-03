@@ -18,9 +18,12 @@ public class ReefMapPanel : MonoBehaviour
     [SerializeField] private AspectRatioFitter _aspectFitter;
     [SerializeField] private RectTransform _markerContainer;
     [SerializeField] private RectTransform _playerPing;
+    [Tooltip("Only the pop-out window has notes and a legend (side bar); the inventory page leaves both empty.")]
     [SerializeField] private TMP_Text _notesLabel;
     [SerializeField] private ReefMapZoom _zoom;
     [SerializeField] private ReefMapLegend _legend;
+    [Tooltip("\"Karte öffnen\" on the inventory page; empty on the window's own map.")]
+    [SerializeField] private Button _popOutButton;
     [Tooltip("Baked dashed zone borders (Riff → Bake Reef Map with a ReefZoneMap); shown with the Zonen layer.")]
     [SerializeField] private GameObject _zoneOverlay;
 
@@ -63,23 +66,27 @@ public class ReefMapPanel : MonoBehaviour
     private float _zoomScale = 1f;
 
     public bool IsVisible { get; private set; }
+    public bool HasNotes => _notesLabel != null;
 
     // On-screen size of the parchment in canvas units (content size × zoom) — the space clustering works in.
     public Vector2 MapSize => _markerContainer != null ? _markerContainer.rect.size * _zoomScale : Vector2.one;
 
     public event Action OnMapScaleChanged;
     public event Action<MapLayer> OnLayerToggleRequested;
+    public event Action OnPopOutRequested;
 
     private void Awake()
     {
         if (_zoom != null) _zoom.OnZoomChanged += HandleZoomChanged;
         if (_legend != null) _legend.OnLayerClicked += HandleLayerClicked;
+        if (_popOutButton != null) _popOutButton.onClick.AddListener(HandlePopOutClicked);
     }
 
     private void OnDestroy()
     {
         if (_zoom != null) _zoom.OnZoomChanged -= HandleZoomChanged;
         if (_legend != null) _legend.OnLayerClicked -= HandleLayerClicked;
+        if (_popOutButton != null) _popOutButton.onClick.RemoveListener(HandlePopOutClicked);
     }
 
     public void SetVisible(bool visible) => IsVisible = visible;
@@ -261,6 +268,8 @@ public class ReefMapPanel : MonoBehaviour
     }
 
     private void HandleLayerClicked(MapLayer layer) => OnLayerToggleRequested?.Invoke(layer);
+
+    private void HandlePopOutClicked() => OnPopOutRequested?.Invoke();
 
     // Markers keep their on-screen size while the parchment underneath is zoomed.
     private void HandleZoomChanged(float zoom)

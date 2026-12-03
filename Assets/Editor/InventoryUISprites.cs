@@ -49,6 +49,7 @@ public static class InventoryUISprites
         theme.categoryDisc     = Save("CategoryDisc", DrawCategoryDisc(64), 0);
         theme.categoryRing     = Save("CategoryRing", DrawCategoryRing(64), 0);
         theme.diamondOrnament  = Save("DiamondOrnament", DrawDiamond(32), 0);
+        theme.iconExpand       = Save("Icon_Expand", DrawExpand(64), 0);
         theme.iconCoral        = theme.iconReef;
         theme.iconQuest        = theme.iconQuestLog;
         theme.caustics         = SaveTexture("Caustics", DrawCaustics(256));
@@ -360,6 +361,27 @@ public static class InventoryUISprites
         s.Paint(p => Ring(p, body, 39f * k, 4f * k), White);
         s.Paint(p => RoundRect(p, new Vector2(64f * k, 92f * k), new Vector2(18f * k, 5f * k), 4f * k), White);
         s.Paint(p => Mathf.Max(Ring(p, new Vector2(64f * k, 100f * k), 16f * k, 5f * k), 100f * k - p.y), White);
+        return s;
+    }
+
+    // "Enlarge": two arrows from the centre out to opposite corners, each ending in an L-shaped head.
+    private static Surface DrawExpand(int size)
+    {
+        var s = new Surface(size, size);
+        float k = size / 64f;
+        float stroke = 6f * k, head = 16f * k;
+        foreach ((Vector2 from, Vector2 tip) in new[]
+                 {
+                     (new Vector2(37f, 37f), new Vector2(54f, 54f)),
+                     (new Vector2(27f, 27f), new Vector2(10f, 10f)),
+                 })
+        {
+            Vector2 a = from * k, t = tip * k;
+            float sx = Mathf.Sign(t.x - a.x), sy = Mathf.Sign(t.y - a.y);
+            s.Paint(p => Segment(p, a, t, stroke), White);
+            s.Paint(p => Segment(p, t, t - new Vector2(sx * head, 0f), stroke), White);
+            s.Paint(p => Segment(p, t, t - new Vector2(0f, sy * head), stroke), White);
+        }
         return s;
     }
 

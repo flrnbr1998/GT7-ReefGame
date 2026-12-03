@@ -33,7 +33,7 @@ public class PauseMenuController : ITickable, IDisposable
     {
         if (!IsOpen)
         {
-            if (_input.IsPauseTriggered() && !_hud.IsVisible && !_dialogs.IsActive && !_trade.IsOpen) Open();
+            if (_input.IsPauseTriggered() && !_hud.IsVisible && !_hud.HoldsEscape && !_dialogs.IsActive && !_trade.IsOpen) Open();
             return;
         }
         if (Time.frameCount != _openedFrame && _input.IsPauseCloseTriggered()) Resume();

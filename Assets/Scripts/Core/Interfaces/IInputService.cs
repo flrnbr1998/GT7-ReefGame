@@ -17,6 +17,10 @@ public interface IInputService
     bool IsInteractTriggered();
     bool IsMapTrashLayerToggleTriggered();
     bool IsMapZoneLayerToggleTriggered();
+    // V on the map tab of the open inventory: opens / closes the pop-out map window.
+    bool IsMapWindowToggleTriggered();
+    // Escape while the pop-out map window is open.
+    bool IsMapWindowCloseTriggered();
 
     // Dialog input is read only by the dialog presenter, which runs while movement is disabled.
     bool IsDialogAdvanceTriggered();

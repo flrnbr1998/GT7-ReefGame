@@ -4,7 +4,9 @@ using System.Text;
 using UnityEngine;
 
 // Map logic split out of HUDController, which is already the presenter for four overview panels:
-// marker collection runs every frame while the map tab is shown and owns its own quest subscriptions.
+// marker collection runs every frame while a map is shown and owns its own quest subscriptions.
+// Two views exist (the inventory page and the pop-out window); only the active one is drawn, and the layer
+// switches are one state for both.
 public sealed class ReefMapPresenter : IDisposable
 {
     private static readonly AnimalType[] AllAnimals = (AnimalType[])Enum.GetValues(typeof(AnimalType));
@@ -17,7 +19,7 @@ public sealed class ReefMapPresenter : IDisposable
     private static readonly string[] CoralCountLabels = BuildCountLabels("×");
     private static readonly string[] TrashCountLabels = BuildCountLabels(string.Empty);
 
-    private readonly ReefMapPanel _view;
+    private ReefMapPanel _view;
     private readonly IQuestService _quests;
     private readonly IAnimalSpawnService _animals;
     private readonly ICoralRegistry _corals;
@@ -37,12 +39,12 @@ public sealed class ReefMapPresenter : IDisposable
     private bool _visible;
     private bool _notesDirty = true;
     private bool _coralsDirty = true;
+    private Vector2 _clusteredMapSize;
 
     public ReefMapPresenter(ReefMapPanel view, IQuestService quests, IAnimalSpawnService animals, ICoralRegistry corals,
         IReefZoneService zones, IInputService input, QuestObjectiveFormatter formatter, Transform player,
         ReefMapProjection projection)
     {
-        _view = view;
         _quests = quests;
         _animals = animals;
         _corals = corals;
@@ -63,13 +65,7 @@ public sealed class ReefMapPresenter : IDisposable
             _zones.OnPlayerZoneChanged += HandlePlayerZoneChanged;
             _zones.OnZoneCleanlinessChanged += HandleZoneCleanlinessChanged;
         }
-        _view.OnMapScaleChanged += HandleCoralsChanged;
-        _view.OnLayerToggleRequested += ToggleLayer;
-
-        _view.SetAspectRatio(_projection.Aspect);
-        foreach (MapLayer layer in Enum.GetValues(typeof(MapLayer)))
-            _view.SetLayerVisible(layer, _layerVisible[(int)layer]);
-        _view.SetVisible(false);
+        Attach(view);
     }
 
     public void Dispose()
@@ -85,8 +81,39 @@ public sealed class ReefMapPresenter : IDisposable
             _zones.OnPlayerZoneChanged -= HandlePlayerZoneChanged;
             _zones.OnZoneCleanlinessChanged -= HandleZoneCleanlinessChanged;
         }
+        Detach();
+    }
+
+    // Switches drawing to another map view; the one left behind gets nothing more (no double marker work).
+    public void SetActiveView(ReefMapPanel view)
+    {
+        if (view == null || view == _view) return;
+        Detach();
+        Attach(view);
+        if (_visible) Tick();
+    }
+
+    private void Attach(ReefMapPanel view)
+    {
+        _view = view;
+        _view.OnMapScaleChanged += HandleCoralsChanged;
+        _view.OnLayerToggleRequested += ToggleLayer;
+
+        _view.SetAspectRatio(_projection.Aspect);
+        foreach (MapLayer layer in Enum.GetValues(typeof(MapLayer)))
+            _view.SetLayerVisible(layer, _layerVisible[(int)layer]);
+        _view.SetVisible(_visible);
+        _notesDirty = true;
+        _coralsDirty = true;
+    }
+
+    private void Detach()
+    {
+        if (_view == null) return;
         _view.OnMapScaleChanged -= HandleCoralsChanged;
         _view.OnLayerToggleRequested -= ToggleLayer;
+        _view.SetVisible(false);
+        _view = null;
     }
 
     public void SetVisible(bool visible)
@@ -114,10 +141,14 @@ public sealed class ReefMapPresenter : IDisposable
             _view.SetPlayerPosition(_projection.WorldToMap(_player.position),
                 ReefMapProjection.HeadingToMapRotation(_player.eulerAngles.y));
 
+        // Clustering works in on-screen map pixels; a view that was just laid out (window opened) re-clusters.
+        if (_view.MapSize != _clusteredMapSize) _coralsDirty = true;
+
         CollectMarkers();
         _view.SetMarkers(_markers);
 
-        if (!_notesDirty) return;
+        // The inventory page has no notes any more; they stay dirty until a view with a notes field shows.
+        if (!_notesDirty || !_view.HasNotes) return;
         _view.SetNotes(BuildNotes());
         _notesDirty = false;
     }
@@ -177,6 +208,7 @@ public sealed class ReefMapPresenter : IDisposable
         _coralMarkers.Clear();
         if (_corals == null) return;
 
+        _clusteredMapSize = _view.MapSize;
         _points.Clear();
         foreach (CoralSite site in _corals.Corals)
             _points.Add(_projection.WorldToMap(site.Position));

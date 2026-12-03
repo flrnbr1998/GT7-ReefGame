@@ -45,6 +45,8 @@ internal sealed class FakeMenuInput : IInputService
     public bool IsInteractTriggered() => false;
     public bool IsMapTrashLayerToggleTriggered() => false;
     public bool IsMapZoneLayerToggleTriggered() => false;
+    public bool IsMapWindowToggleTriggered() => false;
+    public bool IsMapWindowCloseTriggered() => false;
     public bool IsDialogAdvanceTriggered() => false;
     public int GetDialogOptionNavigation() => 0;
     public bool IsDialogOptionConfirmed() => false;

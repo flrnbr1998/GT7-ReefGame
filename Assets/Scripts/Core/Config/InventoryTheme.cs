@@ -94,6 +94,8 @@ public class InventoryTheme : ScriptableObject
     public Sprite categoryDisc;
     public Sprite categoryRing;
     public Sprite diamondOrnament;
+    [Tooltip("Two arrows pointing outwards: \"Karte öffnen\" on the inventory map.")]
+    public Sprite iconExpand;
 
     [Header("Dialog")]
     public Color dialogSpeakerColor      = new Color32(0xF2, 0xD7, 0x8C, 0xFF);
@@ -128,6 +130,13 @@ public class InventoryTheme : ScriptableObject
     public float zoneBannerSubtitleFontSize = 20f;
     public float zoneBannerLetterSpacing = 10f;
     public float zoneBannerDiamondSize   = 22f;
+
+    [Header("Map window (pop-out sea chart)")]
+    [Tooltip("Width / height of the window as a fraction of the screen.")]
+    public Vector2 mapWindowSize      = new Vector2(0.85f, 0.85f);
+    [Range(0.15f, 0.45f)] public float mapWindowSidebarWidth = 0.26f;
+    public Color mapWindowBackdrop    = new Color32(0x01, 0x0A, 0x10, 0xB8);
+    public float mapWindowTitleFontSize = 30f;
 
     [Header("Parchment map zones")]
     public Color mapZoneInk          = new Color32(0x5A, 0x46, 0x30, 0xB3);

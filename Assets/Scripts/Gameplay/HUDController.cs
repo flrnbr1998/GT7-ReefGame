@@ -29,6 +29,8 @@ public class HUDController : MonoBehaviour, IHUDService
 
     [Header("Reef Map")]
     [SerializeField] private ReefMapPanel reefMapPanel;
+    [Tooltip("Pop-out sea chart with Notizen / Filter side bar (Riff → Setup Inventory Panel).")]
+    [SerializeField] private ReefMapWindow reefMapWindow;
     [SerializeField] private Transform mapPlayer;
     [SerializeField] private Terrain mapTerrain;
 
@@ -64,6 +66,7 @@ public class HUDController : MonoBehaviour, IHUDService
     [Inject] private IPlayTimeService _playTime;
 
     public bool IsVisible { get; private set; }
+    public bool HoldsEscape => _mapWindow != null && _mapWindow.HoldsEscape;
     public event Action<bool> OnVisibilityChanged;
 
     private static readonly int CoralTypeCount = Enum.GetValues(typeof(CoralType)).Length;
@@ -73,6 +76,7 @@ public class HUDController : MonoBehaviour, IHUDService
     private readonly List<QuestLogEntry> _activeQuestEntries = new List<QuestLogEntry>();
     private QuestObjectiveFormatter _questFormatter;
     private ReefMapPresenter _mapPresenter;
+    private ReefMapWindowPresenter _mapWindow;
     private CollectionPresenter _collectionPresenter;
     private Coroutine _fade;
     private Coroutine _notification;
@@ -126,6 +130,8 @@ public class HUDController : MonoBehaviour, IHUDService
         if (tabBar != null) tabBar.OnTabClicked -= ShowTab;
         if (footer != null) footer.OnCloseClicked -= HandleCloseClicked;
 
+        if (_mapWindow != null) _mapWindow.OnOpenChanged -= UpdatePageVisibility;
+        _mapWindow?.Dispose();
         _mapPresenter?.Dispose();
         _collectionPresenter?.Dispose();
         if (IsVisible) _input.SetMovementEnabled(true);
@@ -133,12 +139,15 @@ public class HUDController : MonoBehaviour, IHUDService
 
     private void Update()
     {
-        if (CanToggleInventory() && _input.IsInventoryToggleTriggered()) Toggle();
-        if (IsVisible && tabBar != null)
-        {
-            if (_input.IsInventoryTabNextTriggered()) ShowTab(tabBar.Next());
-            else if (_input.IsInventoryTabPreviousTriggered()) ShowTab(tabBar.Previous());
-        }
+        bool inventoryToggle = CanToggleInventory() && _input.IsInventoryToggleTriggered();
+        // The open map window takes V / Esc / Q / E for itself; the inventory gets what is left.
+        ReefMapWindowStep step = _mapWindow != null
+            ? _mapWindow.Tick(inventoryToggle)
+            : new ReefMapWindowStep(inventoryToggle,
+                _input.IsInventoryTabNextTriggered() ? 1 : _input.IsInventoryTabPreviousTriggered() ? -1 : 0);
+        if (step.toggleInventory) Toggle();
+        if (IsVisible && tabBar != null && step.inventoryTabStep != 0)
+            ShowTab(step.inventoryTabStep > 0 ? tabBar.Next() : tabBar.Previous());
         if (IsVisible && footer != null) footer.SetSessionTime((float)_playTime.PlayTimeSeconds);
         _mapPresenter?.Tick();
     }
@@ -201,6 +210,7 @@ public class HUDController : MonoBehaviour, IHUDService
 
         IsVisible = visible;
         _input.SetMovementEnabled(!visible);
+        if (!visible) _mapWindow?.Close();
         UpdatePageVisibility();
         if (visible) RefreshSubPanels();
         if (ambience != null) ambience.SetPlaying(visible);
@@ -281,12 +291,18 @@ public class HUDController : MonoBehaviour, IHUDService
 
         _mapPresenter = new ReefMapPresenter(reefMapPanel, _quests, _animals, _coralRegistry, _zones, _input,
             _questFormatter, mapPlayer, ReefMapProjection.FromTerrain(mapTerrain));
+
+        if (reefMapWindow == null) return;
+        _mapWindow = new ReefMapWindowPresenter(reefMapWindow, reefMapPanel, _mapPresenter, _input,
+            () => IsVisible, () => IsPageShown(InventoryTab.Map));
+        _mapWindow.OnOpenChanged += UpdatePageVisibility;
     }
 
-    // Map markers and collection slots only update while their page is actually on screen.
+    // Map markers and collection slots only update while their page is actually on screen; the map also
+    // counts as shown while its pop-out window is open.
     private void UpdatePageVisibility()
     {
-        _mapPresenter?.SetVisible(IsPageShown(InventoryTab.Map));
+        _mapPresenter?.SetVisible(IsPageShown(InventoryTab.Map) || (_mapWindow != null && _mapWindow.IsOpen));
         _collectionPresenter?.SetVisible(IsPageShown(InventoryTab.Collection));
     }
 
