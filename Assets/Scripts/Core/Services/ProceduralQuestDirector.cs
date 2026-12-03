@@ -101,8 +101,8 @@ public sealed class ProceduralQuestDirector : IProceduralQuestService, IDisposab
         return null;
     }
 
-    // The single place for "the reef was reset": nothing pending or running may complete because the reset emptied
-    // its zone, so accepted quests are abandoned (no reward) and their offers withdrawn like the pending ones.
+    // The single place for "drop every offer": nothing pending or running may complete because trash vanished
+    // without being collected, so accepted quests are abandoned (no reward) and withdrawn like the pending ones.
     public void WithdrawAll(OfferWithdrawReason reason)
     {
         _iteration.Clear();

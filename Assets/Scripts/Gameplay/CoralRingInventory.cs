@@ -156,14 +156,13 @@ public class CoralRingInventory : MonoBehaviour
         UpdateCountLabels();
     }
 
-    private static TextMeshPro BuildCountLabel(int index)
+    private TextMeshPro BuildCountLabel(int index)
     {
         var labelObject = new GameObject($"CoralSeedlingCount_{index}");
         labelObject.layer = 2;
         var label = labelObject.AddComponent<TextMeshPro>();
         label.alignment = TextAlignmentOptions.Center;
-        label.fontSize = 2.2f;
-        label.fontStyle = FontStyles.Bold;
+        ThemeText.Apply(label, TextTier.Body, 2.2f, label.color, FontStyles.Bold, 0f, _theme);
         label.enableWordWrapping = false;
         labelObject.SetActive(false);
         return label;

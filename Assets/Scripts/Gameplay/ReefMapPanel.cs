@@ -194,27 +194,24 @@ public class ReefMapPanel : MonoBehaviour
         {
             // Smaller and lighter than the reef names; the player's zone is inked a little darker,
             // the target zone of an active quest larger and in the quest ink.
-            slot.label.fontSize = marker.questTarget ? Theme.mapZoneFontSize * Theme.mapQuestZoneScale : Theme.mapZoneFontSize;
-            slot.label.fontStyle = marker.highlighted || marker.questTarget ? FontStyles.Italic | FontStyles.Bold : FontStyles.Italic;
+            ThemeText.Apply(slot.label, TextTier.Caption,
+                marker.questTarget ? Theme.mapZoneFontSize * Theme.mapQuestZoneScale : Theme.mapZoneFontSize,
+                marker.questTarget ? Theme.mapQuestZoneInk : marker.highlighted ? Theme.mapInkDark : Theme.mapZoneInk,
+                marker.highlighted || marker.questTarget ? FontStyles.Italic | FontStyles.Bold : FontStyles.Italic, 0f, Theme);
             slot.label.alignment = TextAlignmentOptions.Center;
-            slot.label.color = marker.questTarget ? Theme.mapQuestZoneInk
-                : marker.highlighted ? Theme.mapInkDark : Theme.mapZoneInk;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
         }
         else if (marker.kind == MapMarkerKind.Landmark)
         {
-            slot.label.fontSize = _landmarkFontSize;
-            slot.label.fontStyle = FontStyles.Italic | FontStyles.Bold;
+            ThemeText.Apply(slot.label, TextTier.Caption, _landmarkFontSize, Color.Lerp(marker.tint, Theme.mapInkDark, 0.6f),
+                            FontStyles.Italic | FontStyles.Bold, 0f, Theme);
             slot.label.alignment = TextAlignmentOptions.Center;
-            slot.label.color = Color.Lerp(marker.tint, Theme.mapInkDark, 0.6f);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
         }
         else
         {
-            slot.label.fontSize = _countFontSize;
-            slot.label.fontStyle = FontStyles.Bold;
+            ThemeText.Apply(slot.label, TextTier.Body, _countFontSize, Theme.mapInkDark, FontStyles.Bold, 0f, Theme);
             slot.label.alignment = TextAlignmentOptions.BottomLeft;
-            slot.label.color = Theme.mapInkDark;
             rect.anchorMin = rect.anchorMax = new Vector2(0.85f, 0.85f);
             rect.pivot = new Vector2(0f, 0f);
         }

@@ -13,8 +13,8 @@ public static class InventoryPanelSetup
 {
     private const string PanelName = "InventoryPanel";
     private const string MapCameraName = "ReefMapCamera";
+    private const string MapWindowName = "ReefMapWindow";
     private const string IconFolder = "Assets/Sprites/InventoryIcons";
-    private const string FontPath = "Assets/ThirdParty/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
     private const int IconResolution = 256;
 
     // Vertical zones inside the dock content, measured from the top / bottom edge (canvas units at 1920×1080).
@@ -25,6 +25,8 @@ public static class InventoryPanelSetup
     private const float KelpGutter   = 64f;
     private const float CollectionHeadHeight   = 92f;
     private const float CollectionFooterHeight = 30f;
+    private const float MapWindowTitleHeight   = 52f;
+    private const float MapWindowTabHeight     = 50f;
 
     private static readonly (AnimalType animal, string label, string prefabField)[] _animals =
     {
@@ -42,14 +44,12 @@ public static class InventoryPanelSetup
     public static void Setup()
     {
         _report.Clear();
-        _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-        if (_font == null) _font = TMP_Settings.defaultFontAsset;
         _circleSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
 
         HUDController hud = Object.FindObjectOfType<HUDController>(true);
         if (hud == null)
         {
-            Debug.LogError("[InventoryPanelSetup] No HUDController in the open scene — run Riff → Setup Reef Scene first or open Riff.unity.");
+            Debug.LogError("[InventoryPanelSetup] No HUDController in the open scene — open Assets/Scenes/Riff.unity and run this menu again.");
             return;
         }
 
@@ -62,6 +62,7 @@ public static class InventoryPanelSetup
         }
 
         _theme = InventoryUISprites.Generate();
+        _font = ThemeText.FontOf(TextTier.Body, _theme);
         _report.Add("UI sprites generated");
 
         RemoveExisting(canvas.rootCanvas.transform);
@@ -93,19 +94,22 @@ public static class InventoryPanelSetup
         CollectionPanel collection = BuildCollectionPage(collectionPage);
         ReefStatusPanel status = BuildReefPage(reefPage);
         Terrain terrain        = Object.FindObjectOfType<Terrain>();
-        ReefMapPanel map       = BuildReefMapPage(mapPage, terrain);
+        MapGlyphs mapGlyphs    = LoadMapGlyphs();
+        ReefMapPanel map       = BuildReefMapPage(mapPage, terrain, mapGlyphs);
         QuestLogPanel questLog = BuildQuestLogPage(questLogPage);
         InventoryFooter footer = BuildFooter(content);
         collectionPage.gameObject.SetActive(false);
         reefPage.gameObject.SetActive(false);
         mapPage.gameObject.SetActive(false);
         questLogPage.gameObject.SetActive(false);
+        ReefMapWindow mapWindow = BuildReefMapWindow(canvas.rootCanvas.transform, root, terrain, mapGlyphs);
 
         var serializedHud = new SerializedObject(hud);
         serializedHud.FindProperty("inventoryGroup").objectReferenceValue = root.GetComponent<CanvasGroup>();
         serializedHud.FindProperty("characterPanel").objectReferenceValue = character;
         serializedHud.FindProperty("playerStatsPanel").objectReferenceValue = stats;
         serializedHud.FindProperty("reefMapPanel").objectReferenceValue = map;
+        serializedHud.FindProperty("reefMapWindow").objectReferenceValue = mapWindow;
         GameObject player = GameObject.FindWithTag("Player");
         if (player != null) serializedHud.FindProperty("mapPlayer").objectReferenceValue = player.transform;
         if (terrain != null) serializedHud.FindProperty("mapTerrain").objectReferenceValue = terrain;
@@ -134,6 +138,13 @@ public static class InventoryPanelSetup
         {
             Undo.DestroyObjectImmediate(existingPanel.gameObject);
             _report.Add("old panel replaced");
+        }
+
+        Transform existingWindow = canvas.Find(MapWindowName);
+        if (existingWindow != null)
+        {
+            Undo.DestroyObjectImmediate(existingWindow.gameObject);
+            _report.Add("old map window replaced");
         }
 
         // The baked parchment map replaced the top-down camera; older setups still have one in the scene.
@@ -327,7 +338,7 @@ public static class InventoryPanelSetup
         icon.preserveAspect = true;
         SetSize(iconObject, 40f, 40f);
 
-        TMP_Text label = CreateText("Label", (RectTransform)tabObject.transform, caption, 16, FontStyles.Bold, TextAlignmentOptions.Center);
+        TMP_Text label = CreateText("Label", (RectTransform)tabObject.transform, caption, TextTier.Heading, 16, FontStyles.Bold, TextAlignmentOptions.Center);
         label.color = selected ? _theme.text : _theme.inactive;
 
         return new InventoryTabBar.Tab
@@ -370,11 +381,11 @@ public static class InventoryPanelSetup
         nameRow.transform.SetParent(info, false);
         HorizontalLayoutGroup nameLayout = AddHorizontal(nameRow, 14f);
         nameLayout.childAlignment = TextAnchor.LowerLeft;
-        TMP_Text nameLabel = CreateText("Name", (RectTransform)nameRow.transform, "Riff-Taucher:in", 28, FontStyles.Bold, TextAlignmentOptions.BottomLeft);
-        TMP_Text titleLabel = CreateText("Title", (RectTransform)nameRow.transform, "Neuling", 20, FontStyles.Italic, TextAlignmentOptions.BottomLeft);
+        TMP_Text nameLabel = CreateText("Name", (RectTransform)nameRow.transform, "Riff-Taucher:in", TextTier.Heading, 28, FontStyles.Bold, TextAlignmentOptions.BottomLeft);
+        TMP_Text titleLabel = CreateText("Title", (RectTransform)nameRow.transform, "Neuling", TextTier.Caption, 20, FontStyles.Italic, TextAlignmentOptions.BottomLeft);
         titleLabel.color = _theme.accent;
 
-        TMP_Text caption = CreateText("RankCaption", info, "Riff-Rang: Neuling", 15, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
+        TMP_Text caption = CreateText("RankCaption", info, "Riff-Rang: Neuling", TextTier.Caption, 15, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
         caption.color = _theme.textMuted;
 
         var barRow = new GameObject("RankBar", typeof(RectTransform));
@@ -383,7 +394,7 @@ public static class InventoryPanelSetup
         barLayout.childAlignment = TextAnchor.MiddleLeft;
         Image fill = CreateBar((RectTransform)barRow.transform, 8f, _theme.progress);
         fill.transform.parent.GetComponent<LayoutElement>().flexibleWidth = 1f;
-        TMP_Text value = CreateText("Value", (RectTransform)barRow.transform, "1.00 / 1.20", 15, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
+        TMP_Text value = CreateText("Value", (RectTransform)barRow.transform, "1.00 / 1.20", TextTier.Body, 15, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
         value.color = _theme.progress;
 
         var serialized = new SerializedObject(panel);
@@ -426,7 +437,7 @@ public static class InventoryPanelSetup
         TMP_Text quests   = CreateValueRow(statistics, _theme.iconQuest, "Quests abgeschlossen");
 
         RectTransform activeSection = CreateSection(list, "Aktive Quest", _theme.text);
-        TMP_Text activeQuest = CreateText("ActiveQuest", activeSection, "Keine aktive Quest", _theme.bodyFontSize, FontStyles.Normal, TextAlignmentOptions.TopLeft);
+        TMP_Text activeQuest = CreateText("ActiveQuest", activeSection, "Keine aktive Quest", TextTier.Body, _theme.bodyFontSize, FontStyles.Normal, TextAlignmentOptions.TopLeft);
         activeQuest.enableWordWrapping = true;
         activeQuest.gameObject.AddComponent<LayoutElement>().minHeight = 28f;
         Image progressFill = CreateBar(activeSection, 8f, _theme.progress);
@@ -504,7 +515,7 @@ public static class InventoryPanelSetup
 
         RectTransform footer = CreateRect("SlotCount", main, Vector2.zero, new Vector2(1f, 0f), Vector4.zero);
         footer.offsetMax = new Vector2(-14f, CollectionFooterHeight);
-        TMP_Text slotCount = CreateText("Value", footer, "0", 18, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
+        TMP_Text slotCount = CreateText("Value", footer, "0", TextTier.Body, 18, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
         Stretch((RectTransform)slotCount.transform);
         slotCount.color = _theme.textMuted;
 
@@ -591,8 +602,7 @@ public static class InventoryPanelSetup
         HorizontalLayoutGroup titleLayout = AddHorizontal(titleRow, 12f);
         titleLayout.childAlignment = TextAnchor.MiddleCenter;
         CreateDiamond((RectTransform)titleRow.transform);
-        TMP_Text title = CreateText("Title", (RectTransform)titleRow.transform, "ALLE", 24, FontStyles.Bold, TextAlignmentOptions.Center);
-        title.characterSpacing = 8f;
+        TMP_Text title = CreateText("Title", (RectTransform)titleRow.transform, "ALLE", TextTier.Heading, 24, FontStyles.Bold, TextAlignmentOptions.Center, 8f);
         title.color = _theme.text;
         CreateDiamond((RectTransform)titleRow.transform);
 
@@ -629,10 +639,10 @@ public static class InventoryPanelSetup
         icon.preserveAspect = true;
         SetSize(iconObject, 20f, 20f);
 
-        TMP_Text label = CreateText($"Caption_{caption}", row, caption, 16, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
+        TMP_Text label = CreateText($"Caption_{caption}", row, caption, TextTier.Body, 16, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
         label.color = _theme.textMuted;
 
-        TMP_Text value = CreateText($"Value_{caption}", row, initialValue, 17, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
+        TMP_Text value = CreateText($"Value_{caption}", row, initialValue, TextTier.Body, 17, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
         value.color = _theme.accent;
         return value;
     }
@@ -651,9 +661,9 @@ public static class InventoryPanelSetup
         frame.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
         AddImage(frame.gameObject, _theme.slotFrame, _theme.brass, Image.Type.Sliced);
 
-        TMP_Text title = CreateText("Title", tooltip, "???", 18, FontStyles.Bold, TextAlignmentOptions.Center);
+        TMP_Text title = CreateText("Title", tooltip, "???", TextTier.Heading, 18, FontStyles.Bold, TextAlignmentOptions.Center);
         title.color = _theme.text;
-        TMP_Text detail = CreateText("Detail", tooltip, string.Empty, 15, FontStyles.Normal, TextAlignmentOptions.Center);
+        TMP_Text detail = CreateText("Detail", tooltip, string.Empty, TextTier.Body, 15, FontStyles.Normal, TextAlignmentOptions.Center);
         detail.color = _theme.textMuted;
 
         tooltip.gameObject.SetActive(false);
@@ -684,10 +694,10 @@ public static class InventoryPanelSetup
         var captionRow = new GameObject("WellnessCaption", typeof(RectTransform));
         captionRow.transform.SetParent(wellness, false);
         AddHorizontal(captionRow, 8f);
-        TMP_Text caption = CreateText("Caption", (RectTransform)captionRow.transform, "Mitte = neutral", 16, FontStyles.Italic, TextAlignmentOptions.MidlineLeft);
+        TMP_Text caption = CreateText("Caption", (RectTransform)captionRow.transform, "Mitte = neutral", TextTier.Caption, 16, FontStyles.Italic, TextAlignmentOptions.MidlineLeft);
         caption.color = _theme.textMuted;
         caption.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-        TMP_Text valueLabel = CreateText("Value", (RectTransform)captionRow.transform, "1.00", 18, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
+        TMP_Text valueLabel = CreateText("Value", (RectTransform)captionRow.transform, "1.00", TextTier.Body, 18, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
 
         RectTransform animals = CreateSection(list, "Rückkehr der Tiere", _theme.text);
         var slots = new List<ReefStatusPanel.AnimalSlot>();
@@ -769,10 +779,10 @@ public static class InventoryPanelSetup
         }
         icon.sprite = sprite != null ? sprite : _circleSprite;
 
-        TMP_Text label = CreateText("Label", (RectTransform)slotObject.transform, caption, 22, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
+        TMP_Text label = CreateText("Label", (RectTransform)slotObject.transform, caption, TextTier.Heading, 22, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
         label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-        TMP_Text status = CreateText("Status", (RectTransform)slotObject.transform, "Noch nicht zurück", 16, FontStyles.Italic, TextAlignmentOptions.MidlineRight);
+        TMP_Text status = CreateText("Status", (RectTransform)slotObject.transform, "Noch nicht zurück", TextTier.Caption, 16, FontStyles.Italic, TextAlignmentOptions.MidlineRight);
         status.color = _theme.inactive;
 
         return new ReefStatusPanel.AnimalSlot { animal = animal, icon = icon, label = label, status = status };
@@ -791,7 +801,7 @@ public static class InventoryPanelSetup
         RectTransform list = CreateScrollPage(page);
         var panel = page.gameObject.AddComponent<QuestLogPanel>();
 
-        TMP_Text empty = CreateText("Empty", list, "Noch keine Quests – sprich mit den Tieren im Riff (E).", _theme.bodyFontSize, FontStyles.Italic, TextAlignmentOptions.Center);
+        TMP_Text empty = CreateText("Empty", list, "Noch keine Quests – sprich mit den Tieren im Riff (E).", TextTier.Body, _theme.bodyFontSize, FontStyles.Italic, TextAlignmentOptions.Center);
         empty.color = _theme.inactive;
         empty.enableWordWrapping = true;
         empty.gameObject.AddComponent<LayoutElement>().minHeight = 60f;
@@ -828,26 +838,63 @@ public static class InventoryPanelSetup
 
     // ── Map page ──────────────────────────────────────────────────────────────
 
-    // Border (brass frame, aspect fitter) → Frame (torn-edge Mask + zoom input) → Content (baked parchment, zoomed)
-    // → Markers / PlayerPing; burn, notes, key bar and legend sit above the content so they stay fixed while zooming.
-    private static ReefMapPanel BuildReefMapPage(RectTransform page, Terrain terrain)
+    // Baked map glyphs, loaded once and shared by the inventory map, the window map and the window legend.
+    private sealed class MapGlyphs
     {
-        RectTransform area = CreateRect("ReefMap", page, Vector2.zero, Vector2.one, Vector4.zero);
-        var panel = area.gameObject.AddComponent<ReefMapPanel>();
+        public Texture2D map, zoneBorders;
+        public Sprite edgeMask, burn, player, giver, coral, trash, trade, animal, zone;
 
-        Texture2D mapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(ReefMapBaker.MapPath);
-        Sprite edgeMask      = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.EdgeMaskPath);
-        Sprite burn          = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.BurnPath);
-        Sprite playerSprite  = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.PlayerMarkerPath);
-        Sprite giverSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.QuestGiverPath);
-        Sprite coralSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.CoralMarkerPath);
-        Sprite trashSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.TrashMarkerPath);
-        Sprite tradeSprite   = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.TradeMarkerPath);
-        Sprite animalSprite  = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.AnimalMarkerPath(AnimalType.Turtle));
-        Texture2D zoneBorders = AssetDatabase.LoadAssetAtPath<Texture2D>(ReefMapBaker.ZoneBorderPath);
-        Sprite zoneSprite    = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.ZoneLegendPath);
-        if (coralSprite == null || trashSprite == null || tradeSprite == null) _report.Add("coral/trash/trade map glyphs missing — re-run Riff → Bake Reef Map");
-        if (mapTexture == null) _report.Add("no baked map — run Riff → Bake Reef Map, then this setup again");
+        public Sprite Or(Sprite sprite) => sprite != null ? sprite : _circleSprite;
+    }
+
+    private static MapGlyphs LoadMapGlyphs()
+    {
+        var glyphs = new MapGlyphs
+        {
+            map         = AssetDatabase.LoadAssetAtPath<Texture2D>(ReefMapBaker.MapPath),
+            zoneBorders = AssetDatabase.LoadAssetAtPath<Texture2D>(ReefMapBaker.ZoneBorderPath),
+            edgeMask    = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.EdgeMaskPath),
+            burn        = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.BurnPath),
+            player      = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.PlayerMarkerPath),
+            giver       = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.QuestGiverPath),
+            coral       = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.CoralMarkerPath),
+            trash       = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.TrashMarkerPath),
+            trade       = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.TradeMarkerPath),
+            animal      = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.AnimalMarkerPath(AnimalType.Turtle)),
+            zone        = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.ZoneLegendPath),
+        };
+        if (glyphs.coral == null || glyphs.trash == null || glyphs.trade == null) _report.Add("coral/trash/trade map glyphs missing — re-run Riff → Bake Reef Map");
+        if (glyphs.map == null) _report.Add("no baked map — run Riff → Bake Reef Map, then this setup again");
+        if (glyphs.zoneBorders != null) _report.Add("zone borders on the map");
+        else _report.Add("no zone borders — run Riff → Bake Reef Zones, Riff → Bake Reef Map, then this setup again");
+        return glyphs;
+    }
+
+    // Inventory page: the chart, its key bar and "Karte öffnen" — notes and legend live in the pop-out window,
+    // so nothing covers the parchment here.
+    private static ReefMapPanel BuildReefMapPage(RectTransform page, Terrain terrain, MapGlyphs glyphs)
+    {
+        (ReefMapPanel panel, RectTransform frame) = BuildMapFrame(page, terrain, glyphs, compact: true);
+        BuildKeyBar(frame, new[] { ("Mausrad", "Zoom"), ("Ziehen", "Verschieben") });
+        Button popOut = BuildPopOutButton(frame);
+
+        var serialized = new SerializedObject(panel);
+        serialized.FindProperty("_popOutButton").objectReferenceValue = popOut;
+        serialized.ApplyModifiedProperties();
+
+        _report.Add(glyphs.map != null ? "map page created with baked parchment" : "map page created (plain paper)");
+        return panel;
+    }
+
+    // Shared by the inventory page and the window:
+    // Border (brass frame, aspect fitter) → Frame (torn-edge Mask + zoom input) → Content (baked parchment, zoomed)
+    // → zone borders / Markers / PlayerPing; the burn sits above the content so it stays fixed while zooming.
+    // Returns the frame so callers can add fixed overlays (key bar, buttons) inside the torn edge.
+    private static (ReefMapPanel panel, RectTransform frame) BuildMapFrame(RectTransform parent, Terrain terrain,
+        MapGlyphs glyphs, bool compact)
+    {
+        RectTransform area = CreateRect("ReefMap", parent, Vector2.zero, Vector2.one, Vector4.zero);
+        var panel = area.gameObject.AddComponent<ReefMapPanel>();
 
         RectTransform border = CreateRect("MapBorder", area, Vector2.zero, Vector2.one, Vector4.zero);
         var fitter = border.gameObject.AddComponent<AspectRatioFitter>();
@@ -856,59 +903,46 @@ public static class InventoryPanelSetup
         AddImage(border.gameObject, _theme.card9, _theme.deepBottom, Image.Type.Sliced);
 
         RectTransform frame = CreateRect("MapFrame", border, Vector2.zero, Vector2.one, new Vector4(8f, 8f, 8f, 8f));
-        Image frameImage = AddImage(frame.gameObject, edgeMask != null ? edgeMask : _theme.card9, Color.white,
-            edgeMask != null ? Image.Type.Simple : Image.Type.Sliced);
+        Image frameImage = AddImage(frame.gameObject, glyphs.edgeMask != null ? glyphs.edgeMask : _theme.card9, Color.white,
+            glyphs.edgeMask != null ? Image.Type.Simple : Image.Type.Sliced);
         frameImage.raycastTarget = true;
         frame.gameObject.AddComponent<Mask>().showMaskGraphic = false;
 
         var contentObject = new GameObject("MapContent", typeof(RectTransform));
         contentObject.transform.SetParent(frame, false);
         var mapImage = contentObject.AddComponent<RawImage>();
-        mapImage.texture = mapTexture;
-        mapImage.color = mapTexture != null ? Color.white : _theme.text;
+        mapImage.texture = glyphs.map;
+        mapImage.color = glyphs.map != null ? Color.white : _theme.text;
         mapImage.raycastTarget = false;
         RectTransform content = mapImage.rectTransform;
         Stretch(content);
 
-        // Zone borders zoom with the parchment and sit under every marker; the Zonen legend entry hides them.
+        // Zone borders zoom with the parchment and sit under every marker; the Zonen filter hides them.
         GameObject zoneOverlay = null;
-        if (zoneBorders != null)
+        if (glyphs.zoneBorders != null)
         {
             zoneOverlay = new GameObject("ZoneBorders", typeof(RectTransform));
             zoneOverlay.transform.SetParent(content, false);
             var zoneImage = zoneOverlay.AddComponent<RawImage>();
-            zoneImage.texture = zoneBorders;
+            zoneImage.texture = glyphs.zoneBorders;
             zoneImage.raycastTarget = false;
             Stretch(zoneImage.rectTransform);
-            _report.Add("zone borders on the map");
         }
-        else _report.Add("no zone borders — run Riff → Bake Reef Zones, Riff → Bake Reef Map, then this setup again");
 
         RectTransform markers = CreateRect("Markers", content, Vector2.zero, Vector2.one, Vector4.zero);
 
         RectTransform pingRect = CreateRect("PlayerPing", content, Vector2.zero, Vector2.zero, Vector4.zero);
-        Image ping = AddImage(pingRect.gameObject, playerSprite != null ? playerSprite : _circleSprite,
-            playerSprite != null ? Color.white : _theme.accent, Image.Type.Simple);
+        Image ping = AddImage(pingRect.gameObject, glyphs.Or(glyphs.player),
+            glyphs.player != null ? Color.white : _theme.accent, Image.Type.Simple);
         ping.preserveAspect = true;
         pingRect.anchorMin = pingRect.anchorMax = pingRect.pivot = new Vector2(0.5f, 0.5f);
-        pingRect.sizeDelta = new Vector2(26f, 26f);
+        pingRect.sizeDelta = compact ? new Vector2(26f, 26f) : new Vector2(32f, 32f);
 
-        if (burn != null)
+        if (glyphs.burn != null)
         {
             RectTransform burnRect = CreateRect("BurnOverlay", frame, Vector2.zero, Vector2.one, Vector4.zero);
-            AddImage(burnRect.gameObject, burn, Color.white, Image.Type.Simple);
+            AddImage(burnRect.gameObject, glyphs.burn, Color.white, Image.Type.Simple);
         }
-
-        TMP_Text notes = BuildNotesBox(frame);
-        BuildKeyBar(frame, new[] { ("Mausrad", "Zoom"), ("Ziehen", "Verschieben") });
-        ReefMapLegend legend = BuildLegend(frame,
-            playerSprite != null ? playerSprite : _circleSprite,
-            giverSprite != null ? giverSprite : _circleSprite,
-            animalSprite != null ? animalSprite : _circleSprite,
-            coralSprite != null ? coralSprite : _circleSprite,
-            trashSprite != null ? trashSprite : _circleSprite,
-            zoneSprite != null ? zoneSprite : _circleSprite,
-            tradeSprite != null ? tradeSprite : _circleSprite);
 
         // Brass frame over the parchment so the sea chart matches the dock.
         RectTransform rim = CreateRect("Rim", border, Vector2.zero, Vector2.one, Vector4.zero);
@@ -924,20 +958,21 @@ public static class InventoryPanelSetup
         serialized.FindProperty("_aspectFitter").objectReferenceValue = fitter;
         serialized.FindProperty("_markerContainer").objectReferenceValue = markers;
         serialized.FindProperty("_playerPing").objectReferenceValue = pingRect;
-        serialized.FindProperty("_notesLabel").objectReferenceValue = notes;
         serialized.FindProperty("_zoom").objectReferenceValue = zoom;
-        serialized.FindProperty("_legend").objectReferenceValue = legend;
         serialized.FindProperty("_zoneOverlay").objectReferenceValue = zoneOverlay;
         serialized.FindProperty("_theme").objectReferenceValue = _theme;
-        serialized.FindProperty("_coralSprite").objectReferenceValue = coralSprite != null ? coralSprite : _circleSprite;
-        serialized.FindProperty("_trashSiteSprite").objectReferenceValue = trashSprite != null ? trashSprite : _circleSprite;
-        serialized.FindProperty("_tradeSprite").objectReferenceValue = tradeSprite != null ? tradeSprite : _circleSprite;
+        serialized.FindProperty("_coralSprite").objectReferenceValue = glyphs.Or(glyphs.coral);
+        serialized.FindProperty("_trashSiteSprite").objectReferenceValue = glyphs.Or(glyphs.trash);
+        serialized.FindProperty("_tradeSprite").objectReferenceValue = glyphs.Or(glyphs.trade);
         serialized.FindProperty("_labelFont").objectReferenceValue = _font;
-        serialized.FindProperty("_questGiverSprite").objectReferenceValue = giverSprite != null ? giverSprite : _circleSprite;
-        // The dock is narrower than the old centred window — smaller markers and names keep the chart legible.
-        serialized.FindProperty("_landmarkFontSize").floatValue = 17f;
-        serialized.FindProperty("_animalSize").floatValue = 32f;
-        serialized.FindProperty("_questGiverSize").floatValue = 24f;
+        serialized.FindProperty("_questGiverSprite").objectReferenceValue = glyphs.Or(glyphs.giver);
+        if (compact)
+        {
+            // The dock is narrower than the window — smaller markers and names keep the chart legible.
+            serialized.FindProperty("_landmarkFontSize").floatValue = 17f;
+            serialized.FindProperty("_animalSize").floatValue = 32f;
+            serialized.FindProperty("_questGiverSize").floatValue = 24f;
+        }
         SerializedProperty icons = serialized.FindProperty("_animalIcons");
         icons.arraySize = _animals.Length;
         for (int i = 0; i < _animals.Length; i++)
@@ -950,9 +985,7 @@ public static class InventoryPanelSetup
             element.FindPropertyRelative("sprite").objectReferenceValue = sprite;
         }
         serialized.ApplyModifiedProperties();
-
-        _report.Add(mapTexture != null ? "map page created with baked parchment" : "map page created (plain paper)");
-        return panel;
+        return (panel, frame);
     }
 
     private static float TerrainAspect(Terrain terrain)
@@ -962,24 +995,43 @@ public static class InventoryPanelSetup
         return size.z > 0f ? size.x / size.z : 1f;
     }
 
-    // Inset from the frame so the torn edge does not cut into the note.
-    private static TMP_Text BuildNotesBox(RectTransform frame)
+    // Top-right counterpart to the key bar: [⇱ icon] KARTE ÖFFNEN [V], dark ink chip on the parchment.
+    private static Button BuildPopOutButton(RectTransform frame)
     {
-        RectTransform box = CreateRect("NotesBox", frame, new Vector2(0.07f, 0.68f), new Vector2(0.5f, 0.93f), Vector4.zero);
-        AddParchmentCard(box.gameObject);
+        var buttonObject = new GameObject("PopOutButton", typeof(RectTransform));
+        buttonObject.transform.SetParent(frame, false);
+        var rect = (RectTransform)buttonObject.transform;
+        // Same 7 % inset as the key bar so it stays inside the torn edge.
+        rect.anchorMin = rect.anchorMax = new Vector2(0.93f, 0.93f);
+        rect.pivot = new Vector2(1f, 1f);
+        rect.anchoredPosition = Vector2.zero;
 
-        TMP_Text header = CreateText("Header", box, "Notizen", 18, FontStyles.Bold, TextAlignmentOptions.TopLeft);
-        header.color = _theme.mapInk;
-        Anchor(header.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(10f, -32f), new Vector2(-10f, -6f));
+        Image background = AddImage(buttonObject, _theme.card9, _theme.mapKeyCap, Image.Type.Sliced);
+        background.raycastTarget = true;
+        var button = buttonObject.AddComponent<Button>();
+        button.targetGraphic = background;
+        ColorBlock colors = button.colors;
+        colors.highlightedColor = new Color(1.25f, 1.2f, 1.1f, 1f);
+        colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+        colors.colorMultiplier = 1.2f;
+        button.colors = colors;
 
-        TMP_Text body = CreateText("Body", box, "Keine offenen Aufgaben.", 15, FontStyles.Italic, TextAlignmentOptions.TopLeft);
-        body.color = _theme.mapInk;
-        body.enableWordWrapping = true;
-        body.enableAutoSizing = true;
-        body.fontSizeMin = 11f;
-        body.fontSizeMax = 15f;
-        Anchor(body.rectTransform, Vector2.zero, Vector2.one, new Vector2(10f, 6f), new Vector2(-10f, -32f));
-        return body;
+        HorizontalLayoutGroup layout = AddHorizontal(buttonObject, 8f);
+        layout.padding = new RectOffset(10, 8, 6, 6);
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        FitToContent(buttonObject);
+
+        var iconObject = new GameObject("Icon", typeof(RectTransform));
+        iconObject.transform.SetParent(rect, false);
+        Image icon = AddImage(iconObject, _theme.iconExpand != null ? _theme.iconExpand : _theme.iconMap, _theme.mapKeyText, Image.Type.Simple);
+        icon.preserveAspect = true;
+        SetSize(iconObject, 18f, 18f);
+
+        TMP_Text label = CreateText("Label", rect, "Karte öffnen", TextTier.Heading, 14, FontStyles.Bold, TextAlignmentOptions.MidlineLeft, 2f);
+        label.color = _theme.mapKeyText;
+
+        CreateKeyChip(rect, "V", _theme.card9, _theme.mapKeyText, _theme.mapKeyCap, 12f);
+        return button;
     }
 
     private static void BuildKeyBar(RectTransform frame, (string key, string action)[] entries)
@@ -999,44 +1051,234 @@ public static class InventoryPanelSetup
         for (int i = 0; i < entries.Length; i++)
         {
             CreateKeyChip(bar, entries[i].key, _theme.card9, _theme.mapKeyCap, _theme.mapKeyText, 13f);
-            TMP_Text action = CreateText("Action", bar, entries[i].action, 13, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
+            TMP_Text action = CreateText("Action", bar, entries[i].action, TextTier.Caption, 13, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
             action.color = _theme.mapInk;
             if (i < entries.Length - 1) action.margin = new Vector4(0f, 0f, 8f, 0f);
         }
     }
 
-    // Bottom-left counterpart to the key bar: symbol + ink caption per row; switchable layers are buttons
-    // with a dark state chip in the key bar style.
-    private static ReefMapLegend BuildLegend(RectTransform frame, Sprite player, Sprite questGiver, Sprite animal, Sprite coral, Sprite trash,
-        Sprite zone, Sprite trade)
+    // ── Map window (pop-out) ──────────────────────────────────────────────────
+
+    // Full-screen root over the inventory (CanvasGroup fade + dark backdrop that swallows clicks) → centred window
+    // (InventoryTheme.mapWindowSize) with title bar (SEEKARTE + ×), the map on the left and a side bar with the
+    // Notizen / Filter tabs on a parchment sheet on the right. Starts closed.
+    private static ReefMapWindow BuildReefMapWindow(Transform canvas, RectTransform inventoryRoot, Terrain terrain, MapGlyphs glyphs)
     {
-        var legendObject = new GameObject("Legend", typeof(RectTransform));
-        legendObject.transform.SetParent(frame, false);
-        var legendRect = (RectTransform)legendObject.transform;
-        // Same 7 % inset as the key bar so it stays inside the torn edge.
-        legendRect.anchorMin = legendRect.anchorMax = new Vector2(0.07f, 0.07f);
-        legendRect.pivot = new Vector2(0f, 0f);
-        legendRect.anchoredPosition = Vector2.zero;
-        AddParchmentCard(legendObject);
+        var rootObject = new GameObject(MapWindowName, typeof(RectTransform));
+        Undo.RegisterCreatedObjectUndo(rootObject, "Create Reef Map Window");
+        rootObject.transform.SetParent(canvas, false);
+        // Directly above the inventory: everything built later on this canvas (dialog, banners) stays on top.
+        rootObject.transform.SetSiblingIndex(inventoryRoot.GetSiblingIndex() + 1);
+        var root = (RectTransform)rootObject.transform;
+        Stretch(root);
 
-        VerticalLayoutGroup layout = AddVertical(legendObject, 2f);
-        layout.padding = new RectOffset(10, 10, 6, 8);
-        layout.childAlignment = TextAnchor.UpperLeft;
-        layout.childForceExpandWidth = false;
-        FitToContent(legendObject);
+        var group = rootObject.AddComponent<CanvasGroup>();
+        group.alpha = 0f;
+        group.interactable = false;
+        group.blocksRaycasts = false;
 
-        TMP_Text header = CreateText("Header", legendRect, "Legende", 15, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
-        header.color = _theme.mapInk;
+        RectTransform backdrop = CreateRect("Backdrop", root, Vector2.zero, Vector2.one, Vector4.zero);
+        AddImage(backdrop.gameObject, null, _theme.mapWindowBackdrop, Image.Type.Simple).raycastTarget = true;
 
-        CreateLegendRow(legendRect, "Spieler", player, Color.white, null, out _);
-        CreateLegendRow(legendRect, "Quest-Geber", questGiver, _theme.mapInk, null, out _);
-        CreateLegendRow(legendRect, "Tiere", animal, Color.white, null, out _);
-        CreateLegendRow(legendRect, "Tauschstation", trade, _theme.mapInkDark, null, out _);
-        ReefMapLegend.LayerEntry coralEntry = CreateLayerRow(legendRect, MapLayer.Corals, "Korallen", coral, _theme.mapCoralInk, null);
-        ReefMapLegend.LayerEntry trashEntry = CreateLayerRow(legendRect, MapLayer.Trash, "Müll", trash, _theme.mapTrashInk, "M");
-        ReefMapLegend.LayerEntry zoneEntry = CreateLayerRow(legendRect, MapLayer.Zones, "Zonen", zone, _theme.mapZoneInk, "Z");
+        Vector2 size = new Vector2(Mathf.Clamp01(_theme.mapWindowSize.x), Mathf.Clamp01(_theme.mapWindowSize.y));
+        RectTransform window = CreateRect("Window", root, new Vector2(0.5f - size.x * 0.5f, 0.5f - size.y * 0.5f),
+            new Vector2(0.5f + size.x * 0.5f, 0.5f + size.y * 0.5f), Vector4.zero);
+        AddImage(window.gameObject, _theme.panelGradient, Color.white, Image.Type.Simple).raycastTarget = true;
 
-        var legend = legendObject.AddComponent<ReefMapLegend>();
+        float p = _theme.contentPadding;
+        RectTransform content = CreateRect("Content", window, Vector2.zero, Vector2.one, new Vector4(p, p * 0.6f, p, p));
+
+        Button closeButton = BuildMapWindowTitle(content);
+
+        RectTransform body = CreateRect("Body", content, Vector2.zero, Vector2.one, new Vector4(0f, MapWindowTitleHeight + 10f, 0f, 0f));
+        float sidebar = Mathf.Clamp(_theme.mapWindowSidebarWidth, 0.1f, 0.6f);
+        RectTransform mapArea = CreateRect("MapArea", body, Vector2.zero, new Vector2(1f - sidebar, 1f), new Vector4(0f, 0f, 18f, 0f));
+        RectTransform side = CreateRect("Sidebar", body, new Vector2(1f - sidebar, 0f), Vector2.one, Vector4.zero);
+
+        (ReefMapPanel map, RectTransform frame) = BuildMapFrame(mapArea, terrain, glyphs, compact: false);
+        BuildKeyBar(frame, new[] { ("Mausrad", "Zoom"), ("Ziehen", "Verschieben"), ("V", "Schließen") });
+
+        (ReefMapWindow.SidebarTab notesTab, ReefMapWindow.SidebarTab filterTab, TMP_Text notes, ReefMapLegend legend) =
+            BuildMapWindowSidebar(side, glyphs);
+
+        RectTransform rimRect = CreateRect("Frame", window, Vector2.zero, Vector2.one, Vector4.zero);
+        AddImage(rimRect.gameObject, _theme.frame, _theme.brass, Image.Type.Sliced);
+
+        var serializedMap = new SerializedObject(map);
+        serializedMap.FindProperty("_notesLabel").objectReferenceValue = notes;
+        serializedMap.FindProperty("_legend").objectReferenceValue = legend;
+        serializedMap.ApplyModifiedProperties();
+
+        var view = rootObject.AddComponent<ReefMapWindow>();
+        var serialized = new SerializedObject(view);
+        serialized.FindProperty("_theme").objectReferenceValue = _theme;
+        serialized.FindProperty("_group").objectReferenceValue = group;
+        serialized.FindProperty("_map").objectReferenceValue = map;
+        serialized.FindProperty("_closeButton").objectReferenceValue = closeButton;
+        SerializedProperty tabs = serialized.FindProperty("_tabs");
+        ReefMapWindow.SidebarTab[] entries = { notesTab, filterTab };
+        tabs.arraySize = entries.Length;
+        for (int i = 0; i < entries.Length; i++)
+        {
+            SerializedProperty element = tabs.GetArrayElementAtIndex(i);
+            element.FindPropertyRelative("tab").enumValueIndex = (int)entries[i].tab;
+            element.FindPropertyRelative("button").objectReferenceValue = entries[i].button;
+            element.FindPropertyRelative("background").objectReferenceValue = entries[i].background;
+            element.FindPropertyRelative("label").objectReferenceValue = entries[i].label;
+            element.FindPropertyRelative("page").objectReferenceValue = entries[i].page;
+        }
+        serialized.ApplyModifiedProperties();
+
+        _report.Add("map window created");
+        return view;
+    }
+
+    // ◇ SEEKARTE on the left, [Esc] × on the right, a pearl string underneath.
+    private static Button BuildMapWindowTitle(RectTransform content)
+    {
+        RectTransform bar = CreateRect("TitleBar", content, new Vector2(0f, 1f), Vector2.one, Vector4.zero);
+        bar.offsetMin = new Vector2(0f, -MapWindowTitleHeight);
+        bar.offsetMax = Vector2.zero;
+
+        var titleRow = new GameObject("Title", typeof(RectTransform));
+        titleRow.transform.SetParent(bar, false);
+        var titleRect = (RectTransform)titleRow.transform;
+        Anchor(titleRect, Vector2.zero, new Vector2(0.7f, 1f), Vector2.zero, new Vector2(0f, -4f));
+        HorizontalLayoutGroup titleLayout = AddHorizontal(titleRow, 12f);
+        titleLayout.childAlignment = TextAnchor.MiddleLeft;
+        var diamond = new GameObject("Diamond", typeof(RectTransform));
+        diamond.transform.SetParent(titleRect, false);
+        AddImage(diamond, _theme.diamondOrnament, _theme.accent, Image.Type.Simple).preserveAspect = true;
+        SetSize(diamond, 18f, 18f);
+        CreateText("Label", titleRect, "SEEKARTE", TextTier.Title, _theme.mapWindowTitleFontSize, FontStyles.Bold,
+            TextAlignmentOptions.MidlineLeft, 6f);
+
+        var closeObject = new GameObject("CloseButton", typeof(RectTransform));
+        closeObject.transform.SetParent(bar, false);
+        var closeRect = (RectTransform)closeObject.transform;
+        closeRect.anchorMin = closeRect.anchorMax = closeRect.pivot = new Vector2(1f, 0.5f);
+        closeRect.anchoredPosition = new Vector2(0f, -2f);
+        Image closeBackground = AddImage(closeObject, _theme.card9, _theme.tabActive, Image.Type.Sliced);
+        closeBackground.raycastTarget = true;
+        var closeButton = closeObject.AddComponent<Button>();
+        closeButton.targetGraphic = closeBackground;
+        HorizontalLayoutGroup closeLayout = AddHorizontal(closeObject, 8f);
+        closeLayout.padding = new RectOffset(10, 12, 4, 4);
+        closeLayout.childAlignment = TextAnchor.MiddleCenter;
+        FitToContent(closeObject);
+        CreateKeyChip(closeRect, "Esc", _theme.keyCapSprite, Color.white, _theme.text, 15f);
+        CreateText("Label", closeRect, "×", TextTier.Heading, 28, FontStyles.Bold, TextAlignmentOptions.Center);
+
+        RectTransform rule = CreateRect("Rule", bar, Vector2.zero, new Vector2(1f, 0f), Vector4.zero);
+        rule.offsetMin = new Vector2(0f, -16f);
+        rule.offsetMax = Vector2.zero;
+        Color tint = _theme.brass;
+        tint.a = 0.7f;
+        AddImage(rule.gameObject, _theme.dividerLine, tint, Image.Type.Tiled);
+        return closeButton;
+    }
+
+    // Tab bar in the dock style ([Q] NOTIZEN | FILTER [E]) above a parchment sheet that holds the two pages.
+    private static (ReefMapWindow.SidebarTab notes, ReefMapWindow.SidebarTab filter, TMP_Text notesLabel, ReefMapLegend legend)
+        BuildMapWindowSidebar(RectTransform side, MapGlyphs glyphs)
+    {
+        RectTransform bar = CreateRect("TabBar", side, new Vector2(0f, 1f), Vector2.one, Vector4.zero);
+        bar.offsetMin = new Vector2(0f, -MapWindowTabHeight);
+        bar.offsetMax = Vector2.zero;
+        HorizontalLayoutGroup layout = AddHorizontal(bar.gameObject, 6f);
+        layout.childAlignment = TextAnchor.MiddleCenter;
+
+        CreateKeyChip(bar, "Q", _theme.keyCapSprite, Color.white, _theme.text, 16f).transform.parent.gameObject
+            .AddComponent<LayoutElement>().minWidth = 30f;
+
+        RectTransform sheet = CreateRect("Sheet", side, Vector2.zero, Vector2.one, new Vector4(0f, MapWindowTabHeight + 8f, 0f, 0f));
+        Color parchment = _theme.mapNote;
+        parchment.a = 1f;
+        Image sheetImage = AddImage(sheet.gameObject, _theme.card9, parchment, Image.Type.Sliced);
+        sheetImage.raycastTarget = true;
+        var outline = sheet.gameObject.AddComponent<Outline>();
+        outline.effectColor = _theme.brass;
+        outline.effectDistance = new Vector2(2f, -2f);
+
+        RectTransform notesPage = CreateRect("NotesPage", sheet, Vector2.zero, Vector2.one, new Vector4(14f, 12f, 8f, 12f));
+        RectTransform filterPage = CreateRect("FilterPage", sheet, Vector2.zero, Vector2.one, new Vector4(14f, 12f, 8f, 12f));
+
+        ReefMapWindow.SidebarTab notesTab = CreateSidebarTab(bar, MapSidebarTab.Notes, "Notizen", notesPage, true);
+        ReefMapWindow.SidebarTab filterTab = CreateSidebarTab(bar, MapSidebarTab.Filter, "Filter", filterPage, false);
+
+        CreateKeyChip(bar, "E", _theme.keyCapSprite, Color.white, _theme.text, 16f).transform.parent.gameObject
+            .AddComponent<LayoutElement>().minWidth = 30f;
+
+        TMP_Text notes = BuildNotesPage(notesPage);
+        ReefMapLegend legend = BuildFilterPage(filterPage, glyphs);
+        filterPage.gameObject.SetActive(false);
+        return (notesTab, filterTab, notes, legend);
+    }
+
+    private static ReefMapWindow.SidebarTab CreateSidebarTab(RectTransform bar, MapSidebarTab tab, string caption,
+        RectTransform page, bool selected)
+    {
+        var tabObject = new GameObject($"Tab_{tab}", typeof(RectTransform));
+        tabObject.transform.SetParent(bar, false);
+        var tabSize = tabObject.AddComponent<LayoutElement>();
+        tabSize.flexibleWidth = 1f;
+        tabSize.minHeight = MapWindowTabHeight - 6f;
+        Image background = AddImage(tabObject, _theme.card9, selected ? _theme.tabActive : _theme.tabIdle, Image.Type.Sliced);
+        background.raycastTarget = true;
+
+        var button = tabObject.AddComponent<Button>();
+        button.targetGraphic = background;
+        ColorBlock colors = button.colors;
+        colors.highlightedColor = new Color(1f, 1f, 1f, 0.85f);
+        colors.pressedColor = new Color(1f, 1f, 1f, 0.7f);
+        button.colors = colors;
+
+        HorizontalLayoutGroup layout = AddHorizontal(tabObject, 0f);
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        TMP_Text label = CreateText("Label", (RectTransform)tabObject.transform, caption, TextTier.Heading, 17, FontStyles.Bold, TextAlignmentOptions.Center);
+        label.color = selected ? _theme.text : _theme.inactive;
+
+        return new ReefMapWindow.SidebarTab
+        {
+            tab = tab, button = button, background = background, label = label, page = page.gameObject,
+        };
+    }
+
+    // Scrollable note in ink on the parchment; no auto-size, long quest lists scroll instead of shrinking.
+    private static TMP_Text BuildNotesPage(RectTransform page)
+    {
+        (ScrollRect _, RectTransform content) = CreateScrollView(page, Vector2.zero, Vector2.one, Vector4.zero);
+        VerticalLayoutGroup layout = AddVertical(content.gameObject, 0f);
+        layout.padding = new RectOffset(2, 6, 2, 8);
+        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        TMP_Text body = CreateText("Notes", content, "Keine offenen Aufgaben.", TextTier.Body, 17, FontStyles.Normal, TextAlignmentOptions.TopLeft);
+        body.color = _theme.mapInkDark;
+        body.enableWordWrapping = true;
+        body.lineSpacing = 6f;
+        return body;
+    }
+
+    // Layer switches on top (click or M / Z), the fixed symbols underneath — a list, not an overlay on the chart.
+    private static ReefMapLegend BuildFilterPage(RectTransform page, MapGlyphs glyphs)
+    {
+        (ScrollRect _, RectTransform list) = CreateScrollView(page, Vector2.zero, Vector2.one, Vector4.zero);
+        VerticalLayoutGroup layout = AddVertical(list.gameObject, 6f);
+        layout.padding = new RectOffset(2, 6, 2, 8);
+        list.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        CreateFilterHeader(list, "Ebenen");
+        ReefMapLegend.LayerEntry coralEntry = CreateLayerRow(list, MapLayer.Corals, "Korallen", glyphs.Or(glyphs.coral), _theme.mapCoralInk, null);
+        ReefMapLegend.LayerEntry trashEntry = CreateLayerRow(list, MapLayer.Trash, "Müll", glyphs.Or(glyphs.trash), _theme.mapTrashInk, "M");
+        ReefMapLegend.LayerEntry zoneEntry = CreateLayerRow(list, MapLayer.Zones, "Zonen", glyphs.Or(glyphs.zone), _theme.mapZoneInk, "Z");
+
+        CreateFilterHeader(list, "Symbole");
+        CreateLegendRow(list, "Spieler", glyphs.Or(glyphs.player), Color.white, null, out _);
+        CreateLegendRow(list, "Quest-Geber", glyphs.Or(glyphs.giver), _theme.mapInk, null, out _);
+        CreateLegendRow(list, "Tiere", glyphs.Or(glyphs.animal), Color.white, null, out _);
+        CreateLegendRow(list, "Tauschstation", glyphs.Or(glyphs.trade), _theme.mapInkDark, null, out _);
+
+        var legend = page.gameObject.AddComponent<ReefMapLegend>();
         var serialized = new SerializedObject(legend);
         SerializedProperty layers = serialized.FindProperty("_layers");
         ReefMapLegend.LayerEntry[] entries = { coralEntry, trashEntry, zoneEntry };
@@ -1053,6 +1295,13 @@ public static class InventoryPanelSetup
         return legend;
     }
 
+    private static void CreateFilterHeader(RectTransform list, string title)
+    {
+        TMP_Text header = CreateText($"Header_{title}", list, title.ToUpperInvariant(), TextTier.Heading, 16, FontStyles.Bold, TextAlignmentOptions.BottomLeft, 4f);
+        header.color = _theme.mapInkDark;
+        header.gameObject.AddComponent<LayoutElement>().minHeight = 30f;
+    }
+
     private static ReefMapLegend.LayerEntry CreateLayerRow(RectTransform legend, MapLayer layer, string caption, Sprite sprite, Color tint, string key)
     {
         RectTransform row = CreateLegendRow(legend, caption, sprite, tint, key, out CanvasGroup symbolGroup);
@@ -1065,7 +1314,8 @@ public static class InventoryPanelSetup
         button.transition = Selectable.Transition.None;
         button.targetGraphic = hit;
 
-        TMP_Text state = CreateKeyChip(row, layer == MapLayer.Trash ? "Aus" : "Ein", _theme.card9, _theme.mapKeyCap, _theme.mapKeyText, 12f);
+        TMP_Text state = CreateKeyChip(row, layer == MapLayer.Trash ? "Aus" : "Ein", _theme.card9, _theme.mapKeyCap, _theme.mapKeyText, 14f);
+        state.transform.parent.gameObject.AddComponent<LayoutElement>().minWidth = 46f;
 
         return new ReefMapLegend.LayerEntry { layer = layer, button = button, stateLabel = state, symbolGroup = symbolGroup };
     }
@@ -1076,32 +1326,24 @@ public static class InventoryPanelSetup
         var rowObject = new GameObject($"Row_{caption}", typeof(RectTransform));
         rowObject.transform.SetParent(legend, false);
         var row = (RectTransform)rowObject.transform;
-        HorizontalLayoutGroup rowLayout = AddHorizontal(rowObject, 6f);
+        rowObject.AddComponent<LayoutElement>().minHeight = 34f;
+        HorizontalLayoutGroup rowLayout = AddHorizontal(rowObject, 10f);
         rowLayout.childAlignment = TextAnchor.MiddleLeft;
 
         var symbolObject = new GameObject("Symbol", typeof(RectTransform));
         symbolObject.transform.SetParent(row, false);
         Image symbol = AddImage(symbolObject, sprite, tint, Image.Type.Simple);
         symbol.preserveAspect = true;
-        SetSize(symbolObject, 18f, 18f);
+        SetSize(symbolObject, 26f, 26f);
         symbolGroup = symbolObject.AddComponent<CanvasGroup>();
         symbolGroup.blocksRaycasts = false;
 
-        TMP_Text label = CreateText("Caption", row, caption, 13, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
-        label.color = _theme.mapInk;
-        label.gameObject.AddComponent<LayoutElement>().minWidth = 80f;
+        TMP_Text label = CreateText("Caption", row, caption, TextTier.Body, 17, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
+        label.color = _theme.mapInkDark;
+        label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-        if (!string.IsNullOrEmpty(key)) CreateKeyChip(row, key, _theme.card9, _theme.mapKeyCap, _theme.mapKeyText, 12f);
+        if (!string.IsNullOrEmpty(key)) CreateKeyChip(row, key, _theme.card9, _theme.mapKeyCap, _theme.mapKeyText, 14f);
         return row;
-    }
-
-    private static void AddParchmentCard(GameObject target)
-    {
-        Image background = AddImage(target, _theme.card9, _theme.mapNote, Image.Type.Sliced);
-        var outline = background.gameObject.AddComponent<Outline>();
-        Color ink = _theme.mapInk;
-        outline.effectColor = new Color(ink.r, ink.g, ink.b, 0.6f);
-        outline.effectDistance = new Vector2(1.5f, -1.5f);
     }
 
     // ── Footer ────────────────────────────────────────────────────────────────
@@ -1129,7 +1371,7 @@ public static class InventoryPanelSetup
         closeLayout.childAlignment = TextAnchor.MiddleCenter;
         closeLayout.padding = new RectOffset(10, 10, 4, 4);
         CreateKeyChip((RectTransform)closeObject.transform, "Tab", _theme.keyCapSprite, Color.white, _theme.text, 15f);
-        CreateText("Label", (RectTransform)closeObject.transform, "Schließen", 18, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
+        CreateText("Label", (RectTransform)closeObject.transform, "Schließen", TextTier.Heading, 18, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
 
         var bars = new GameObject("StatusBars", typeof(RectTransform));
         bars.transform.SetParent(footerRect, false);
@@ -1138,7 +1380,7 @@ public static class InventoryPanelSetup
         (Image wellnessFill, TMP_Text wellnessValue) = CreateStatusBar((RectTransform)bars.transform, "Wellness", _theme.progress, "1.00");
         (Image reefFill, TMP_Text reefValue)         = CreateStatusBar((RectTransform)bars.transform, "Riff-Zustand", _theme.accent, "Geschädigt");
 
-        TMP_Text sessionTime = CreateText("SessionTime", footerRect, "Sitzung 00:00", 14, FontStyles.Normal, TextAlignmentOptions.MidlineRight);
+        TMP_Text sessionTime = CreateText("SessionTime", footerRect, "Sitzung 00:00", TextTier.Caption, 14, FontStyles.Normal, TextAlignmentOptions.MidlineRight);
         sessionTime.color = _theme.textMuted;
 
         var serialized = new SerializedObject(footer);
@@ -1165,11 +1407,10 @@ public static class InventoryPanelSetup
         var labels = new GameObject("Labels", typeof(RectTransform));
         labels.transform.SetParent(column.transform, false);
         AddHorizontal(labels, 6f);
-        TMP_Text name = CreateText("Caption", (RectTransform)labels.transform, caption.ToUpperInvariant(), 13, FontStyles.Bold, TextAlignmentOptions.MidlineLeft);
+        TMP_Text name = CreateText("Caption", (RectTransform)labels.transform, caption.ToUpperInvariant(), TextTier.Heading, 13, FontStyles.Bold, TextAlignmentOptions.MidlineLeft, 4f);
         name.color = _theme.textMuted;
-        name.characterSpacing = 4f;
         name.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-        TMP_Text value = CreateText("Value", (RectTransform)labels.transform, initialValue, 13, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
+        TMP_Text value = CreateText("Value", (RectTransform)labels.transform, initialValue, TextTier.Body, 13, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
         value.color = color;
 
         Image fill = CreateBar((RectTransform)column.transform, 5f, color);
@@ -1244,9 +1485,8 @@ public static class InventoryPanelSetup
         section.transform.SetParent(parent, false);
         AddVertical(section, 6f);
 
-        TMP_Text header = CreateText("Header", (RectTransform)section.transform, title.ToUpperInvariant(), _theme.headerFontSize, FontStyles.Bold, TextAlignmentOptions.BottomLeft);
+        TMP_Text header = CreateText("Header", (RectTransform)section.transform, title.ToUpperInvariant(), TextTier.Heading, _theme.headerFontSize, FontStyles.Bold, TextAlignmentOptions.BottomLeft, 6f);
         header.color = titleColor;
-        header.characterSpacing = 6f;
         header.gameObject.AddComponent<LayoutElement>().minHeight = 24f;
         CreatePearlLine((RectTransform)section.transform);
         return (RectTransform)section.transform;
@@ -1311,11 +1551,11 @@ public static class InventoryPanelSetup
         icon.preserveAspect = true;
         SetSize(iconObject, _theme.rowIconSize, _theme.rowIconSize);
 
-        TMP_Text label = CreateText("Caption", (RectTransform)row.transform, caption, _theme.bodyFontSize, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
+        TMP_Text label = CreateText("Caption", (RectTransform)row.transform, caption, TextTier.Body, _theme.bodyFontSize, FontStyles.Normal, TextAlignmentOptions.MidlineLeft);
         label.color = _theme.textMuted;
         label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-        TMP_Text value = CreateText("Value", (RectTransform)row.transform, "0", _theme.bodyFontSize + 2f, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
+        TMP_Text value = CreateText("Value", (RectTransform)row.transform, "0", TextTier.Body, _theme.bodyFontSize + 2f, FontStyles.Bold, TextAlignmentOptions.MidlineRight);
         value.color = _theme.accent;
         return value;
     }
@@ -1346,7 +1586,7 @@ public static class InventoryPanelSetup
         chipLayout.padding = new RectOffset(8, 8, 3, 3);
         chipLayout.childAlignment = TextAnchor.MiddleCenter;
 
-        TMP_Text label = CreateText("Label", (RectTransform)chipObject.transform, text, fontSize, FontStyles.Bold, TextAlignmentOptions.Center);
+        TMP_Text label = CreateText("Label", (RectTransform)chipObject.transform, text, TextTier.Caption, fontSize, FontStyles.Bold, TextAlignmentOptions.Center);
         label.color = textColor;
         return label;
     }
@@ -1366,17 +1606,16 @@ public static class InventoryPanelSetup
         return rect;
     }
 
-    private static TMP_Text CreateText(string name, RectTransform parent, string text, float size, FontStyles style, TextAlignmentOptions alignment)
+    private static TMP_Text CreateText(string name, RectTransform parent, string text, TextTier tier, float size, FontStyles style,
+                                       TextAlignmentOptions alignment, float spacing = 0f)
     {
         var textObject = new GameObject(name, typeof(RectTransform));
         textObject.transform.SetParent(parent, false);
         var label = textObject.AddComponent<TextMeshProUGUI>();
         if (_font != null) label.font = _font;
         label.text = text;
-        label.fontSize = size;
-        label.fontStyle = style;
+        ThemeText.Apply(label, tier, size, _theme.text, style, spacing, _theme);
         label.alignment = alignment;
-        label.color = _theme.text;
         label.raycastTarget = false;
         label.enableWordWrapping = false;
         return label;

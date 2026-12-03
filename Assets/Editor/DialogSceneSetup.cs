@@ -15,7 +15,6 @@ public static class DialogSceneSetup
     private const string SystemName = "DialogSystem";
     private const string ConfigPath = "Assets/Settings/DialogCameraConfig.asset";
     private const string ThemePath = "Assets/Settings/InventoryTheme.asset";
-    private const string FontPath = "Assets/ThirdParty/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
     private const string TestNpcName = "QuestNpc_Test";
     private const string CrabName = "crab";
     private const float StackWidth = 900f;
@@ -39,9 +38,8 @@ public static class DialogSceneSetup
             return;
         }
 
-        _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-        if (_font == null) _font = TMP_Settings.defaultFontAsset;
         _theme = AssetDatabase.LoadAssetAtPath<InventoryTheme>(ThemePath);
+        _font = ThemeText.FontOf(TextTier.Body, _theme);
         if (_theme == null) Debug.LogWarning($"[DialogSceneSetup] {ThemePath} missing — run Riff → Setup Inventory Panel; defaults are used.");
         InventoryTheme theme = InventoryTheme.OrDefault(_theme);
 
@@ -93,8 +91,8 @@ public static class DialogSceneSetup
         stackLayout.childForceExpandHeight = false;
         stack.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        TMP_Text speaker = Text("Speaker", stack, "Krabbe Kalle:", theme.dialogSpeakerFontSize, FontStyles.Bold, theme.dialogSpeakerColor);
-        TMP_Text line = Text("Line", stack, "He, du da! Pass auf, wo du hinschwimmst.", theme.dialogLineFontSize, FontStyles.Normal, theme.dialogTextColor);
+        TMP_Text speaker = Text("Speaker", stack, "Krabbe Kalle:", TextTier.Heading, theme.dialogSpeakerFontSize, FontStyles.Bold, theme.dialogSpeakerColor);
+        TMP_Text line = Text("Line", stack, "He, du da! Pass auf, wo du hinschwimmst.", TextTier.Body, theme.dialogLineFontSize, FontStyles.Normal, theme.dialogTextColor);
         line.enableWordWrapping = true;
 
         RectTransform options = Rect("Options", stack, Vector2.zero, Vector2.zero, new Vector2(0f, 0f));
@@ -109,7 +107,7 @@ public static class DialogSceneSetup
 
         DialogOptionView template = BuildOptionTemplate(options, theme);
 
-        TMP_Text hint = Text("ContinueHint", stack, "Weiter  [E]", theme.dialogOptionFontSize * 0.75f, FontStyles.Normal, theme.dialogOptionColor);
+        TMP_Text hint = Text("ContinueHint", stack, "Weiter  [E]", TextTier.Caption, theme.dialogOptionFontSize * 0.75f, FontStyles.Normal, theme.dialogOptionColor);
         hint.alignment = TextAlignmentOptions.Right;
 
         var panel = panelRect.gameObject.AddComponent<DialogPanel>();
@@ -154,7 +152,7 @@ public static class DialogSceneSetup
         diamondLayout.preferredWidth = theme.dialogDiamondSize;
         diamondLayout.preferredHeight = theme.dialogDiamondSize;
 
-        TMP_Text label = Text("Label", row, "Antwort", theme.dialogOptionFontSize, FontStyles.Normal, theme.dialogOptionColor);
+        TMP_Text label = Text("Label", row, "Antwort", TextTier.Body, theme.dialogOptionFontSize, FontStyles.Normal, theme.dialogOptionColor);
         label.enableWordWrapping = true;
         label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
@@ -298,7 +296,7 @@ public static class DialogSceneSetup
     // Built here rather than at runtime: the runtime fallback would inherit the crab's scale.
     private static TMP_Text BuildLabel(Transform crab)
     {
-        if (_font == null) _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+        if (_font == null) _font = ThemeText.FontOf(TextTier.Body, _theme);
         TMP_Text text = QuestGiverRig.BuildLabel(crab, 0.6f, _font);
         Undo.RegisterCreatedObjectUndo(text.gameObject, "Move Crab Quest Npc");
         return text;
@@ -352,16 +350,15 @@ public static class DialogSceneSetup
         return bar;
     }
 
-    private static TMP_Text Text(string name, RectTransform parent, string value, float size, FontStyles style, Color color)
+    private static TMP_Text Text(string name, RectTransform parent, string value, TextTier tier, float size, FontStyles style,
+                                 Color color)
     {
         var textObject = new GameObject(name, typeof(RectTransform));
         textObject.transform.SetParent(parent, false);
         var label = textObject.AddComponent<TextMeshProUGUI>();
         if (_font != null) label.font = _font;
         label.text = value;
-        label.fontSize = size;
-        label.fontStyle = style;
-        label.color = color;
+        ThemeText.Apply(label, tier, size, color, style, 0f, _theme);
         label.alignment = TextAlignmentOptions.BottomLeft;
         label.raycastTarget = false;
         label.enableWordWrapping = false;

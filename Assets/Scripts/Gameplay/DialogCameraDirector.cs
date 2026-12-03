@@ -1,9 +1,10 @@
 using UnityEngine;
 using VContainer;
 
-// Drives the main camera during dialogs. The camera stays a child of the player: its world pose is overridden
-// in LateUpdate and handed back with a blend to its original local pose. Shots are computed every frame from
-// the player and the NPC (DialogShotMath); changing shots between nodes are hard cuts.
+// Drives the main camera during dialogs. Its world pose is overridden in LateUpdate and handed back with a blend:
+// to the follow camera's current pose (PlayerCameraRig, which keeps computing it while overridden), or — without
+// a rig — to the camera's original local pose under the player. Shots are computed every frame from the player
+// and the NPC (DialogShotMath); changing shots between nodes are hard cuts.
 [DefaultExecutionOrder(1000)]
 public class DialogCameraDirector : MonoBehaviour
 {
@@ -21,6 +22,7 @@ public class DialogCameraDirector : MonoBehaviour
     private readonly RaycastHit[] _hits = new RaycastHit[MaxHits];
     private IDialogService _dialogs;
     private UnderwaterCameraEffect _underwater;
+    private PlayerCameraRig _rig;
     private Terrain _terrain;
 
     private Mode _mode;
@@ -67,7 +69,11 @@ public class DialogCameraDirector : MonoBehaviour
             GameObject tagged = GameObject.FindWithTag("Player");
             if (tagged != null) _player = tagged.transform;
         }
-        if (_camera != null) _underwater = _camera.GetComponent<UnderwaterCameraEffect>();
+        if (_camera != null)
+        {
+            _underwater = _camera.GetComponent<UnderwaterCameraEffect>();
+            _rig = _camera.GetComponent<PlayerCameraRig>();
+        }
         _terrain = Terrain.activeTerrain;
     }
 
@@ -86,6 +92,7 @@ public class DialogCameraDirector : MonoBehaviour
             _restFov = _camera.fieldOfView;
         }
 
+        if (_rig != null) _rig.SetOverridden(true);
         _npc = npc;
         _hasShot = false;
         _side = PreferredSide;
@@ -169,9 +176,13 @@ public class DialogCameraDirector : MonoBehaviour
     private void Restore()
     {
         Transform cam = _camera.transform;
-        cam.localPosition = _restLocalPosition;
-        cam.localRotation = _restLocalRotation;
+        if (_rig == null)
+        {
+            cam.localPosition = _restLocalPosition;
+            cam.localRotation = _restLocalRotation;
+        }
         _camera.fieldOfView = _restFov;
+        if (_rig != null) _rig.SetOverridden(false);
         if (_underwater != null) _underwater.SetVignetteOverride(0f, 0f);
         _mode = Mode.Idle;
         _npc = null;
@@ -193,6 +204,7 @@ public class DialogCameraDirector : MonoBehaviour
     // The rest pose is re-evaluated every frame because the player keeps turning towards the NPC.
     private CameraPose RestPose()
     {
+        if (_rig != null && _rig.HasPose) return new CameraPose(_rig.Pose.position, _rig.Pose.rotation, _restFov);
         Transform parent = _camera.transform.parent;
         if (parent == null) return new CameraPose(_restLocalPosition, _restLocalRotation, _restFov);
         return new CameraPose(parent.TransformPoint(_restLocalPosition), parent.rotation * _restLocalRotation, _restFov);
@@ -283,7 +295,7 @@ public class DialogCameraDirector : MonoBehaviour
         {
             RaycastHit hit = _hits[i];
             // distance 0 = the focus already sits inside the collider, which says nothing about the view.
-            if (hit.distance <= 0f || IsIgnored(hit.collider) || !BlocksView(hit.collider)) continue;
+            if (hit.distance <= 0f || IsIgnored(hit.collider) || !CameraObstacles.BlocksView(hit.collider)) continue;
             if (hit.distance < clearDistance)
             {
                 clearDistance = hit.distance;
@@ -291,14 +303,6 @@ public class DialogCameraDirector : MonoBehaviour
             }
         }
         return blocked;
-    }
-
-    // The reef's invisible blocker cubes steer animals but hide nothing, so only visible geometry blocks the view.
-    private static bool BlocksView(Collider hitCollider)
-    {
-        if (hitCollider is TerrainCollider) return true;
-        Renderer renderer = hitCollider.GetComponent<Renderer>();
-        return renderer != null && renderer.enabled;
     }
 
     private bool IsIgnored(Collider hitCollider)

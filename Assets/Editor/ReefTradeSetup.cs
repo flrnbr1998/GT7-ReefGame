@@ -18,7 +18,6 @@ public static class ReefTradeSetup
     private const string OffersFolder = "Assets/Settings/ReefTrade";
     private const string SeedlingConfigPath = "Assets/Settings/CoralSeedlingConfig.asset";
     private const string ThemePath = "Assets/Settings/InventoryTheme.asset";
-    private const string FontPath = "Assets/ThirdParty/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
     private const string PanelName = "ReefTradePanel";
     private const string SystemName = "ReefTradeSystem";
 
@@ -86,6 +85,7 @@ public static class ReefTradeSetup
     };
 
     private static TMP_FontAsset _font;
+    private static InventoryTheme _theme;
 
     [MenuItem("Riff/Setup Reef Trade")]
     public static void Setup()
@@ -191,9 +191,9 @@ public static class ReefTradeSetup
 
     private static ReefTradePanel BuildPanel(RectTransform canvas, HUDController hud, List<string> report)
     {
-        _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-        if (_font == null) _font = TMP_Settings.defaultFontAsset;
         var themeAsset = AssetDatabase.LoadAssetAtPath<InventoryTheme>(ThemePath);
+        _theme = themeAsset;
+        _font = ThemeText.FontOf(TextTier.Body, themeAsset);
         if (themeAsset == null) report.Add($"{ThemePath} missing — run Riff → Setup Inventory Panel first for the brass look");
         InventoryTheme theme = InventoryTheme.OrDefault(themeAsset);
 
@@ -237,12 +237,11 @@ public static class ReefTradeSetup
 
         RectTransform titleRow = Row("TitleRow", window, 18f, TextAnchor.MiddleCenter);
         Diamond(titleRow, theme);
-        TMP_Text title = Text("Title", titleRow, "Gelbes Riff", theme.tradeTitleFontSize, FontStyles.Bold | FontStyles.UpperCase,
-            theme.text, TextAlignmentOptions.Center);
-        title.characterSpacing = 8f;
+        TMP_Text title = Text("Title", titleRow, "Gelbes Riff", TextTier.Heading, theme.tradeTitleFontSize, FontStyles.Bold | FontStyles.UpperCase,
+            theme.text, TextAlignmentOptions.Center, 8f);
         Diamond(titleRow, theme);
 
-        TMP_Text tagline = Text("Tagline", window, "Tausche gesammelten Müll gegen Korallen-Setzlinge", theme.bodyFontSize * 0.9f,
+        TMP_Text tagline = Text("Tagline", window, "Tausche gesammelten Müll gegen Korallen-Setzlinge", TextTier.Caption, theme.bodyFontSize * 0.9f,
             FontStyles.Italic, theme.textMuted, TextAlignmentOptions.Center);
 
         PearlLine(window, theme);
@@ -261,7 +260,7 @@ public static class ReefTradeSetup
         foreach ((string key, string action) in new[] { ("W/S", "Wählen"), ("Leertaste", "Tauschen"), ("Esc", "Schließen") })
         {
             KeyChip(hints, key, theme);
-            Text("Action", hints, action, theme.bodyFontSize * 0.8f, FontStyles.Normal, theme.textMuted, TextAlignmentOptions.MidlineLeft)
+            Text("Action", hints, action, TextTier.Caption, theme.bodyFontSize * 0.8f, FontStyles.Normal, theme.textMuted, TextAlignmentOptions.MidlineLeft)
                 .margin = new Vector4(0f, 0f, 14f, 0f);
         }
 
@@ -377,7 +376,7 @@ public static class ReefTradeSetup
         image.raycastTarget = true;
         var button = buttonObject.AddComponent<Button>();
         button.targetGraphic = image;
-        TMP_Text label = Text("X", rect, "×", 30f, FontStyles.Bold, theme.text, TextAlignmentOptions.Center);
+        TMP_Text label = Text("X", rect, "×", TextTier.Body, 30f, FontStyles.Bold, theme.text, TextAlignmentOptions.Center);
         Stretch(label.rectTransform);
         return button;
     }
@@ -392,7 +391,7 @@ public static class ReefTradeSetup
         layout.padding = new RectOffset(10, 10, 3, 4);
         layout.childControlWidth = true;
         layout.childControlHeight = true;
-        Text("Key", (RectTransform)chipObject.transform, key, theme.bodyFontSize * 0.75f, FontStyles.Bold, theme.text, TextAlignmentOptions.Center);
+        Text("Key", (RectTransform)chipObject.transform, key, TextTier.Caption, theme.bodyFontSize * 0.75f, FontStyles.Bold, theme.text, TextAlignmentOptions.Center);
     }
 
     private static void PearlLine(RectTransform parent, InventoryTheme theme)
@@ -431,17 +430,15 @@ public static class ReefTradeSetup
         return (RectTransform)rowObject.transform;
     }
 
-    private static TMP_Text Text(string name, RectTransform parent, string value, float size, FontStyles style, Color color,
-                                 TextAlignmentOptions alignment)
+    private static TMP_Text Text(string name, RectTransform parent, string value, TextTier tier, float size, FontStyles style,
+                                 Color color, TextAlignmentOptions alignment, float spacing = 0f)
     {
         var textObject = new GameObject(name, typeof(RectTransform));
         textObject.transform.SetParent(parent, false);
         var label = textObject.AddComponent<TextMeshProUGUI>();
         if (_font != null) label.font = _font;
         label.text = value;
-        label.fontSize = size;
-        label.fontStyle = style;
-        label.color = color;
+        ThemeText.Apply(label, tier, size, color, style, spacing, _theme);
         label.alignment = alignment;
         label.raycastTarget = false;
         label.enableWordWrapping = false;

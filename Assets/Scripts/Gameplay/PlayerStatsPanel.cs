@@ -154,8 +154,7 @@ public class PlayerStatsPanel : MonoBehaviour
         var label = labelObject.AddComponent<TextMeshProUGUI>();
         if (_font != null) label.font = _font;
         label.text = text;
-        label.fontSize = Theme.bodyFontSize;
-        label.fontStyle = style;
+        ThemeText.Apply(label, TextTier.Body, Theme.bodyFontSize, label.color, style, 0f, Theme);
         label.alignment = alignment;
         label.enableWordWrapping = false;
         label.raycastTarget = false;

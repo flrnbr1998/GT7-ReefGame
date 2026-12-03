@@ -131,13 +131,13 @@ public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
         layout.childForceExpandHeight = false;
 
         _inputParent = Horizontal("Inputs", rect, 12f);
-        Label("Arrow", rect, "»", theme.tradeArrowFontSize, FontStyles.Bold, theme.brass, TextAlignmentOptions.Center);
+        Label("Arrow", rect, "»", TextTier.Body, theme.tradeArrowFontSize, FontStyles.Bold, theme.brass, TextAlignmentOptions.Center);
 
         RectTransform reward = Vertical("Reward", rect, 0f, TextAnchor.MiddleLeft);
         RectTransform rewardRow = Horizontal("RewardRow", reward, 6f);
         _rewardIcon = Icon(rewardRow, theme.tradeIconSize);
-        _rewardAmount = Label("Amount", rewardRow, "×1", theme.bodyFontSize, FontStyles.Bold, theme.accent, TextAlignmentOptions.MidlineLeft);
-        _rewardOwned = Label("Owned", reward, "", theme.headerFontSize * 0.85f, FontStyles.Italic, theme.textMuted, TextAlignmentOptions.MidlineLeft);
+        _rewardAmount = Label("Amount", rewardRow, "×1", TextTier.Body, theme.bodyFontSize, FontStyles.Bold, theme.accent, TextAlignmentOptions.MidlineLeft);
+        _rewardOwned = Label("Owned", reward, "", TextTier.Caption, theme.headerFontSize * 0.85f, FontStyles.Italic, theme.textMuted, TextAlignmentOptions.MidlineLeft);
 
         var spacer = new GameObject("Spacer", typeof(RectTransform));
         spacer.transform.SetParent(rect, false);
@@ -156,14 +156,14 @@ public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
         var buttonLayout = buttonObject.AddComponent<LayoutElement>();
         buttonLayout.preferredWidth = buttonLayout.minWidth = 150f;
         buttonLayout.preferredHeight = buttonLayout.minHeight = 38f;
-        _buttonLabel = Label("Caption", (RectTransform)buttonObject.transform, "Tauschen", theme.bodyFontSize * 0.9f,
+        _buttonLabel = Label("Caption", (RectTransform)buttonObject.transform, "Tauschen", TextTier.Heading, theme.bodyFontSize * 0.9f,
             FontStyles.Bold, theme.tradeButtonText, TextAlignmentOptions.Center);
         var captionRect = _buttonLabel.rectTransform;
         captionRect.anchorMin = Vector2.zero;
         captionRect.anchorMax = Vector2.one;
         captionRect.offsetMin = captionRect.offsetMax = Vector2.zero;
 
-        _reason = Label("Reason", action, "", theme.headerFontSize * 0.85f, FontStyles.Italic, theme.tradeShortageColor, TextAlignmentOptions.MidlineRight);
+        _reason = Label("Reason", action, "", TextTier.Caption, theme.headerFontSize * 0.85f, FontStyles.Italic, theme.tradeShortageColor, TextAlignmentOptions.MidlineRight);
     }
 
     private InputSlot CreateInputSlot()
@@ -173,7 +173,7 @@ public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
         {
             root = root.gameObject,
             icon = Icon(root, _theme.tradeIconSize),
-            amount = Label("Amount", root, "0/0", _theme.bodyFontSize, FontStyles.Bold, _theme.text, TextAlignmentOptions.MidlineLeft),
+            amount = Label("Amount", root, "0/0", TextTier.Body, _theme.bodyFontSize, FontStyles.Bold, _theme.text, TextAlignmentOptions.MidlineLeft),
         };
         _inputs.Add(slot);
         return slot;
@@ -192,17 +192,15 @@ public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
         return icon;
     }
 
-    private TMP_Text Label(string objectName, RectTransform parent, string text, float size, FontStyles style, Color color,
-                           TextAlignmentOptions alignment)
+    private TMP_Text Label(string objectName, RectTransform parent, string text, TextTier tier, float size, FontStyles style,
+                           Color color, TextAlignmentOptions alignment)
     {
         var labelObject = new GameObject(objectName, typeof(RectTransform));
         labelObject.transform.SetParent(parent, false);
         var label = labelObject.AddComponent<TextMeshProUGUI>();
         if (_font != null) label.font = _font;
         label.text = text;
-        label.fontSize = size;
-        label.fontStyle = style;
-        label.color = color;
+        ThemeText.Apply(label, tier, size, color, style, 0f, _theme);
         label.alignment = alignment;
         label.enableWordWrapping = false;
         label.raycastTarget = false;

@@ -57,6 +57,9 @@ internal sealed class FakeTradeInput : IInputService
     public bool IsMovementEnabled { get; private set; } = true;
     public void SetMovementEnabled(bool enabled) => IsMovementEnabled = enabled;
     public Vector2 GetMovementAxis() => Vector2.zero;
+    public Vector2 GetLookDelta() => Vector2.zero;
+    public float GetVerticalSwimAxis() => 0f;
+    public float GetCameraZoom() => 0f;
     public bool IsInventoryToggleTriggered() => false;
     public bool IsInventoryTabNextTriggered() => false;
     public bool IsInventoryTabPreviousTriggered() => false;

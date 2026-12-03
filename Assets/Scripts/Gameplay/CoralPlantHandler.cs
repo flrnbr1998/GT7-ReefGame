@@ -18,7 +18,6 @@ public class CoralPlantHandler : MonoBehaviour
 
     public static event System.Action<CoralType> OnCoralPlanted;
 
-    private Camera _cam;
     private GameObject _cursor;
     private Renderer _cursorRenderer;
     private Material _cursorMat;
@@ -34,8 +33,6 @@ public class CoralPlantHandler : MonoBehaviour
 
     private void Start()
     {
-        _cam = PS_TiltFive.Core.CameraHelper.Main;
-
         if (terrain == null)
         {
             terrain = Object.FindObjectOfType<Terrain>();
@@ -74,9 +71,6 @@ public class CoralPlantHandler : MonoBehaviour
 
     private void Update()
     {
-        if (_cam == null) _cam = PS_TiltFive.Core.CameraHelper.Main;
-        if (_cam == null) return;
-
         if (!_input.IsMovementEnabled)
         {
             _cursor.SetActive(false);
@@ -85,7 +79,13 @@ public class CoralPlantHandler : MonoBehaviour
 
         HandleInventoryInput();
 
-        Ray ray = _cam.ScreenPointToRay(Input.mousePosition);
+        // Through the crosshair while mouse look holds the cursor (PCInputService decides).
+        Ray ray = _input.GetPointerRay();
+        if (ray.direction == Vector3.zero)
+        {
+            _cursor.SetActive(false);
+            return;
+        }
         bool foundTerrain = FindTerrainHit(ray, out RaycastHit terrainHit);
 
         if (foundTerrain)

@@ -210,9 +210,7 @@ public class CollectionPanel : MonoBehaviour, ICollectionView
 
         var badgeLabel = CreateRect("Count", badge).gameObject.AddComponent<TextMeshProUGUI>();
         if (_font != null) badgeLabel.font = _font;
-        badgeLabel.fontSize = theme.badgeFontSize;
-        badgeLabel.fontStyle = FontStyles.Bold;
-        badgeLabel.color = theme.badgeTextColor;
+        ThemeText.Apply(badgeLabel, TextTier.Body, theme.badgeFontSize, theme.badgeTextColor, FontStyles.Bold, 0f, theme);
         badgeLabel.alignment = TextAlignmentOptions.Center;
         badgeLabel.enableWordWrapping = false;
         badgeLabel.raycastTarget = false;

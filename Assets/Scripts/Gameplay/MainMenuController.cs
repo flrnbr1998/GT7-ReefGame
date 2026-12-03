@@ -24,6 +24,8 @@ public class MainMenuController : IStartable, ITickable, IDisposable
 
     public void Start()
     {
+        // The game locks the cursor for mouse look; the menu always needs it.
+        CursorLockDirector.Release();
         // Coming back from the game: the pause menu left the game paused only until the scene switch.
         Time.timeScale = 1f;
         _input.SetMovementEnabled(false);

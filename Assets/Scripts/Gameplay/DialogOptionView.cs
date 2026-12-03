@@ -27,11 +27,12 @@ public class DialogOptionView : MonoBehaviour, IPointerEnterHandler, IPointerCli
         _diamond.rectTransform.localScale = Vector3.one * (selected ? 1.15f : 0.75f);
     }
 
-    public void SetFont(TMP_FontAsset font, Material material, float size)
+    public void Style(InventoryTheme theme)
     {
-        if (font != null) _label.font = font;
-        if (material != null) _label.fontSharedMaterial = material;
-        _label.fontSize = size;
+        if (_label == null) return;
+        theme = InventoryTheme.OrDefault(theme);
+        ThemeText.Apply(_label, TextTier.Body, theme.dialogOptionFontSize, _label.color, FontStyles.Normal, 0f, theme);
+        ThemeText.Shadow(_label, theme.dialogShadowColor);
     }
 
     public void OnPointerEnter(PointerEventData eventData) => Hovered?.Invoke(Index);

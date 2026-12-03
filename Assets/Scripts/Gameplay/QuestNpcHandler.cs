@@ -197,11 +197,12 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
         if (Time.time < _rewardShownUntil) return _rewardText;
         QuestDefinition quest = StoryQuest;
 
+        // With a dialog the quest text belongs to the conversation; the label only names the animal, shows the
+        // running quest's progress and the key hint.
         if (HasDialogGraph)
         {
-            if (_quests.IsActive(quest))
-                return $"{quest.displayText}\n{_quests.GetProgress(quest)}/{quest.targetAmount}{Prompt("Sprechen")}";
-            return _focused ? "[E] Sprechen" : GiverName;
+            string head = _quests.IsActive(quest) ? $"{DisplayName}\n{ProgressText(quest)}" : DisplayName;
+            return _focused ? $"{head}\n[E] Sprechen" : head;
         }
 
         if (quest == null) return "Danke!";
@@ -211,6 +212,14 @@ public class QuestNpcHandler : MonoBehaviour, IDialogParticipant, IQuestGiver, I
         if (!_quests.CanStart(quest))
             return Greeting;
         return $"{Greeting}{Prompt("Quest annehmen")}";
+    }
+
+    private string ProgressText(QuestDefinition quest)
+    {
+        int progress = _quests.GetProgress(quest);
+        if (quest.questType == QuestType.WellnessHold)
+            return $"noch {Mathf.Max(0, quest.targetAmount - progress)} s";
+        return $"{progress}/{quest.targetAmount}";
     }
 
     // The key hint only shows on the interactable E would actually reach (a reef station may be nearer).

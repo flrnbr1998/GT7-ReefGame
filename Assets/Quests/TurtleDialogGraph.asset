@@ -1,0 +1,182 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba823a72a6813634486b8e5dcfd26711, type: 3}
+  m_Name: TurtleDialogGraph
+  m_EditorClassIdentifier: 
+  entryAvailable: entry_available
+  entryActive: entry_active
+  entryDone: entry_done
+  nodes:
+  - id: entry_available
+    speaker: 0
+    text: "Ah \u2026 {player}, ein junger Schwimmer. Bleib einen Moment bei mir."
+    cameraShot: 0
+    options: []
+    next: hub
+    allowCancel: 1
+  - id: hub
+    speaker: 0
+    text: "Ich habe viele Gezeiten kommen und gehen sehen. Was f\xFChrt dich her?"
+    cameraShot: 1
+    options:
+    - text: "Wie war das Riff fr\xFCher?"
+      targetNodeId: info_past
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Kann ich dir helfen?
+      targetNodeId: offer
+      condition:
+        type: 1
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Ich schwimme weiter.
+      targetNodeId: 
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 2
+    next: 
+    allowCancel: 1
+  - id: info_past
+    speaker: 0
+    text: "Bunt war es. Die Korallen standen wie W\xE4lder, und in jedem Ast wohnte
+      jemand."
+    cameraShot: 3
+    options: []
+    next: info_past_2
+    allowCancel: 1
+  - id: info_past_2
+    speaker: 0
+    text: "W\xE4lder wachsen langsam nach. Aber sie wachsen, wenn man sie l\xE4sst."
+    cameraShot: 1
+    options: []
+    next: hub
+    allowCancel: 1
+  - id: offer
+    speaker: 0
+    text: "Geduld ist meine St\xE4rke, doch das Riff hat keine mehr. {quest}\nZiel:
+      {objective}"
+    cameraShot: 1
+    options:
+    - text: "Ich k\xFCmmere mich darum."
+      targetNodeId: accepted
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 1
+    - text: "Was bekomme ich daf\xFCr?"
+      targetNodeId: reward
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Ein andermal.
+      targetNodeId: later
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    next: 
+    allowCancel: 1
+  - id: reward
+    speaker: 0
+    text: Das Meer vergisst keine Hilfe. {reward}
+    cameraShot: 1
+    options:
+    - text: "Ich k\xFCmmere mich darum."
+      targetNodeId: accepted
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 1
+    - text: Ein andermal.
+      targetNodeId: later
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    next: 
+    allowCancel: 1
+  - id: accepted
+    speaker: 0
+    text: "Gut. Lass dir Zeit \u2013 nur nicht zu viel."
+    cameraShot: 0
+    options: []
+    next: 
+    allowCancel: 1
+  - id: later
+    speaker: 0
+    text: "Die Str\xF6mung bringt dich schon zur\xFCck zu mir."
+    cameraShot: 1
+    options: []
+    next: 
+    allowCancel: 1
+  - id: entry_active
+    speaker: 0
+    text: "Du bist zur\xFCck. Wie weit bist du? {objective}"
+    cameraShot: 0
+    options:
+    - text: Erinnere mich, worum es ging.
+      targetNodeId: recap
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Ich mache weiter.
+      targetNodeId: 
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 2
+    next: 
+    allowCancel: 1
+  - id: recap
+    speaker: 0
+    text: '{quest} Ein Schritt nach dem anderen.'
+    cameraShot: 1
+    options: []
+    next: 
+    allowCancel: 1
+  - id: entry_done
+    speaker: 0
+    text: "Sieh nur, wie das Licht wieder durch die \xC4ste f\xE4llt."
+    cameraShot: 3
+    options: []
+    next: done_player
+    allowCancel: 1
+  - id: done_player
+    speaker: 1
+    text: "Es ist sch\xF6ner geworden."
+    cameraShot: 2
+    options: []
+    next: done_end
+    allowCancel: 1
+  - id: done_end
+    speaker: 0
+    text: "Weiter drau\xDFen zieht ein Mantarochen seine Kreise. Wenn das Riff aufbl\xFCht,
+      wird sie dich finden."
+    cameraShot: 1
+    options: []
+    next: 
+    allowCancel: 1

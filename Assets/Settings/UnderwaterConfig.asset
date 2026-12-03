@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6853adad4e88cba4784a0153facf097d, type: 3}
   m_Name: UnderwaterConfig
   m_EditorClassIdentifier: 
-  lookRevision: 0
+  lookRevision: 2
   absorptionEnabled: 1
   murky:
-    extinction: {x: 0.02, y: 0.01, z: 0.05}
-    scatterColor: {r: 0.1, g: 0.22, b: 0.2, a: 1}
-    causticsIntensity: 0.25
+    extinction: {x: 0.06, y: 0.01, z: 0.02}
+    scatterColor: {r: 0.12, g: 0.17, b: 0.1, a: 1}
+    causticsIntensity: 0.35
     causticsColor: {r: 0.6, g: 0.85, b: 0.65, a: 1}
     causticsScale: 1.1
     causticsLineWidth: 0.3
-    causticsSharpness: 4.66
+    causticsSharpness: 2
     causticsDistortion: 0.35
     causticsSpeed: 0.1
     gradingGain: {x: 0.9, y: 1, z: 0.82}
@@ -33,10 +33,20 @@ MonoBehaviour:
     vignetteRadius: 0.5
     vignetteSoftness: 0.8
     vignetteColor: {r: 0.004, g: 0.008, b: 0.004, a: 1}
+    snowDensity: 1
+    snowSize: 0.035
+    flakeDensity: 1
+    flakeSize: 0.16
+    particleColor: {r: 0.42, g: 0.4, b: 0.24, a: 1}
+    particleBrightness: 0.55
+    particleSparkle: 0
+    godRayIntensity: 0.35
+    godRayLength: 10
+    godRaySharpness: 1.2
   clear:
-    extinction: {x: 0.12, y: 0.05, z: 0.042}
-    scatterColor: {r: 0.05, g: 0.3, b: 0.42, a: 1}
-    causticsIntensity: 1.1
+    extinction: {x: 0.02, y: 0.01, z: 0.085}
+    scatterColor: {r: 0.12, g: 0.17, b: 0.19, a: 1}
+    causticsIntensity: 2.2
     causticsColor: {r: 0.75, g: 1, b: 1, a: 1}
     causticsScale: 0.9
     causticsLineWidth: 0.22
@@ -52,6 +62,16 @@ MonoBehaviour:
     vignetteRadius: 0.55
     vignetteSoftness: 0.75
     vignetteColor: {r: 0.002, g: 0.008, b: 0.012, a: 1}
+    snowDensity: 0.35
+    snowSize: 0.018
+    flakeDensity: 0.2
+    flakeSize: 0.08
+    particleColor: {r: 0.8, g: 0.92, b: 1, a: 1}
+    particleBrightness: 1.1
+    particleSparkle: 0.8
+    godRayIntensity: 0.6
+    godRayLength: 35
+    godRaySharpness: 4
   farFadeStart: 0.764
   surfaceHeight: 54.698772
   depthAttenuation: {x: 0.035, y: 0.014, z: 0.008}
@@ -73,10 +93,10 @@ MonoBehaviour:
   causticsCellsPerTile: 8
   causticsLayerScale: 0.93
   causticsDistortionFrequency: 0.6
-  causticsChromaticSplit: 0.004
+  causticsChromaticSplit: 0.003
   causticsNormalBias: 0.45
   causticsAdditive: 0.4
-  causticsDepthFade: 0.03
+  causticsDepthFade: 0.015
   causticsFadeStart: 15
   causticsFadeEnd: 25
   gradingContrastPivot: 0.06
@@ -85,6 +105,22 @@ MonoBehaviour:
   distanceBlurEnd: 35
   distanceBlurStrength: 0.251
   distanceBlurRadius: 0.87
+  particlesEnabled: 1
+  snowMaxParticles: 2500
+  flakeMaxParticles: 160
+  particleVolume: {x: 30, y: 20, z: 30}
+  particleNearFadeStart: 0.4
+  particleNearFadeEnd: 2
+  particleSinkSpeed: 0.03
+  particleCurrent: {x: 0.05, y: 0, z: 0.02}
+  particleWander: 0.35
+  particleSunGlow: 1.5
+  particleSunGlowSharpness: 6
+  godRaysEnabled: 1
+  godRayIntensity: 1
+  godRaySteps: 12
+  godRayMaxDistance: 40
+  godRayScale: 0.35
   murkyAtScore: 0.6
   clearAtScore: 1.6
   clarityBlendTime: 3

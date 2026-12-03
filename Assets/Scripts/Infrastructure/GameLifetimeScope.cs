@@ -18,6 +18,10 @@ public class GameLifetimeScope : LifetimeScope
     [Tooltip("All story quests by id, so a save restores them before their giver spawns (Riff → Setup Save System). " +
              "Without it, saved quests come back once their giver registers them.")]
     [SerializeField] private QuestCatalog _questCatalog;
+    [Tooltip("Particle effect on lying trash so it is found in grass (Riff → Setup Trash Locator). Without it: built in code.")]
+    [SerializeField] private TrashLocatorConfig _trashLocatorConfig;
+    [Tooltip("Swimming, ground rule and follow camera of the player (Riff → Setup Player Controls). Without it: defaults.")]
+    [SerializeField] private PlayerControlConfig _playerControlConfig;
 
     // Child of the project-wide scope (save slots, player profile, scene flow); created on demand when the game
     // scene is started directly.
@@ -34,6 +38,11 @@ public class GameLifetimeScope : LifetimeScope
         if (_trashCatalog != null) builder.RegisterInstance(_trashCatalog);
         if (_coralCatalog != null) builder.RegisterInstance(_coralCatalog);
         builder.RegisterInstance(QuestCourierConfig.OrDefault(_questCourierConfig));
+        builder.RegisterInstance(TrashLocatorConfig.OrDefault(_trashLocatorConfig));
+        if (_playerControlConfig == null)
+            Debug.LogWarning("[GameLifetimeScope] No PlayerControlConfig assigned — player movement and camera use the " +
+                             "defaults. Run Riff → Setup Player Controls.", this);
+        builder.RegisterInstance(PlayerControlConfig.OrDefault(_playerControlConfig));
 
         // Pure C# services
         builder.Register<WellnessService>(Lifetime.Singleton).AsImplementedInterfaces();
@@ -77,6 +86,8 @@ public class GameLifetimeScope : LifetimeScope
         // Saves: restores the active slot (or the dev slot) in the build callback below, autosaves, pause menu.
         builder.RegisterEntryPoint<SaveGameDirector>().AsSelf();
         builder.RegisterEntryPoint<PauseMenuController>();
+        // Locks the cursor for mouse look while the player can move, frees it for every menu.
+        builder.RegisterEntryPoint<CursorLockDirector>();
 
         // MonoBehaviour services (must exist in scene)
         builder.RegisterComponentInHierarchy<AudioManager>().AsImplementedInterfaces();
@@ -99,6 +110,10 @@ public class GameLifetimeScope : LifetimeScope
         // Zero or many quest NPCs may be in the scene — RegisterComponentInHierarchy would require exactly one.
         builder.RegisterBuildCallback(resolver =>
         {
+            // The player's own model can be a quest animal's prefab instance; strip it before animals are injected.
+            PlayerController player = FindObjectOfType<PlayerController>();
+            if (player != null) PlayerAvatar.StripGameplayFromOwnModel(player.transform);
+
             foreach (QuestNpcHandler npc in FindObjectsOfType<QuestNpcHandler>())
                 resolver.Inject(npc);
             // Scene animals (the shark, the story crab); spawned ones are injected by AnimalSpawnService.
@@ -128,12 +143,20 @@ public class GameLifetimeScope : LifetimeScope
                 resolver.Inject(controller);
 
             // The player's animal is pure look on top of the player (no scene setup step needed).
-            PlayerController player = FindObjectOfType<PlayerController>();
             if (player != null)
             {
                 PlayerAvatar avatar = player.GetComponent<PlayerAvatar>();
                 if (avatar == null) avatar = player.gameObject.AddComponent<PlayerAvatar>();
                 resolver.Inject(avatar);
+            }
+
+            // Follow camera on the main camera; added here when Riff → Setup Player Controls has not been run yet.
+            Camera mainCamera = PS_TiltFive.Core.CameraHelper.Main;
+            if (mainCamera != null && player != null)
+            {
+                PlayerCameraRig rig = mainCamera.GetComponent<PlayerCameraRig>();
+                if (rig == null) rig = mainCamera.gameObject.AddComponent<PlayerCameraRig>();
+                resolver.Inject(rig);
             }
 
             // Without a catalog the panel's injection would throw and take the whole scope down.

@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e21648fc7c85ff047bd8de97b8997f6e, type: 3}
+  m_Name: PlayerAnimalCatalog
+  m_EditorClassIdentifier: 
+  entries:
+  - animal: 0
+    model: {fileID: 4743052802435059046, guid: 4e8015e8978ebc443af8baa2b5890dec, type: 3}
+    replacePlayerModel: 0
+    portrait: {fileID: 21300000, guid: 24e1c60a82afb1b449dd3e62a386113a, type: 3}
+    size: 0.8
+    rotationOffset: {x: 0, y: 0, z: 0}
+    cameraDistanceScale: 1
+    grounded: 0
+  - animal: 1
+    model: {fileID: 6821922341524113219, guid: 14e52c38ec57d4342a2d24a936996f4a, type: 3}
+    replacePlayerModel: 1
+    portrait: {fileID: 21300000, guid: 19def7149d9347147a93e80354c9fcf4, type: 3}
+    size: 0.8
+    rotationOffset: {x: 0, y: 0, z: 0}
+    cameraDistanceScale: 1
+    grounded: 1
+  - animal: 2
+    model: {fileID: 2421879637814732966, guid: bda52353efd0c66459fc2b85bb515c4f, type: 3}
+    replacePlayerModel: 1
+    portrait: {fileID: 21300000, guid: b21acc94b46e6ab419b58403fd786e7f, type: 3}
+    size: 1.4
+    rotationOffset: {x: 0, y: 0, z: 0}
+    cameraDistanceScale: 1.2
+    grounded: 0
+  - animal: 3
+    model: {fileID: 5162606944300219375, guid: 91b507db6cc45c549a6607a4fd6f70eb, type: 3}
+    replacePlayerModel: 1
+    portrait: {fileID: 21300000, guid: 9e9359eaa0a44924caae6986a179e2d8, type: 3}
+    size: 2
+    rotationOffset: {x: 0, y: 0, z: 0}
+    cameraDistanceScale: 1.5
+    grounded: 0
+  - animal: 4
+    model: {fileID: -9202605092671148497, guid: 4938b02412904c1d9b1565920621185d, type: 3}
+    replacePlayerModel: 1
+    portrait: {fileID: 21300000, guid: b54bdefdac91796488c447c6b7603b85, type: 3}
+    size: 2
+    rotationOffset: {x: 0, y: 0, z: 0}
+    cameraDistanceScale: 1.5
+    grounded: 0

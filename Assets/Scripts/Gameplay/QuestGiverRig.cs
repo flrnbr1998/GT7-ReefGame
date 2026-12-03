@@ -35,7 +35,7 @@ public static class QuestGiverRig
         var text = labelObject.AddComponent<TextMeshPro>();
         if (font != null) text.font = font;
         text.alignment = TextAlignmentOptions.Center;
-        text.fontSize = 3f;
+        ThemeText.Apply(text, TextTier.Body, 3f, text.color);
         text.rectTransform.sizeDelta = new Vector2(8f, 3f);
         return text;
     }
@@ -60,10 +60,8 @@ public static class QuestGiverRig
             var text = alertObject.AddComponent<TextMeshPro>();
             if (font != null) text.font = font;
             text.text = "!";
-            text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Center;
-            text.fontSize = 8f * size;
-            text.color = fallbackColor;
+            ThemeText.Apply(text, TextTier.Heading, 8f * size, fallbackColor, FontStyles.Bold);
             text.rectTransform.sizeDelta = new Vector2(2f, 2f);
         }
         return alertObject.transform;

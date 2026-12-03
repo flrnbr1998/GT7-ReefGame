@@ -74,7 +74,10 @@ public static class SaveSystemSetup
         Debug.Log($"[SaveSystemSetup] Dev save deleted ({path}). The next Play of Riff.unity starts fresh.");
     }
 
-    private static QuestCatalog BuildQuestCatalog(List<string> report)
+    // Rebuilt from scratch on every run: exactly the story quests some QuestDialog chain hands out, so quests nobody
+    // gives (old test assets) drop out and a save holding their id is discarded on load. Also run by
+    // Riff → Create Example Dialogs after it creates the turtle and manta ray chains.
+    internal static QuestCatalog BuildQuestCatalog(List<string> report)
     {
         var catalog = AssetDatabase.LoadAssetAtPath<QuestCatalog>(QuestCatalogPath);
         if (catalog == null)
@@ -82,12 +85,27 @@ public static class SaveSystemSetup
             catalog = ScriptableObject.CreateInstance<QuestCatalog>();
             AssetDatabase.CreateAsset(catalog, QuestCatalogPath);
         }
+        var given = new HashSet<QuestDefinition>();
+        foreach (string guid in AssetDatabase.FindAssets("t:QuestDialog"))
+        {
+            var dialog = AssetDatabase.LoadAssetAtPath<QuestDialog>(AssetDatabase.GUIDToAssetPath(guid));
+            if (dialog == null || dialog.quests == null) continue;
+            foreach (QuestDefinition quest in dialog.quests)
+                if (quest != null) given.Add(quest);
+        }
+
         catalog.quests = new List<QuestDefinition>();
         var ids = new HashSet<string>();
         foreach (string guid in AssetDatabase.FindAssets("t:QuestDefinition"))
         {
-            var quest = AssetDatabase.LoadAssetAtPath<QuestDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var quest = AssetDatabase.LoadAssetAtPath<QuestDefinition>(path);
             if (quest == null || quest.origin != QuestOrigin.Story || string.IsNullOrEmpty(quest.questId)) continue;
+            if (!given.Contains(quest))
+            {
+                report.Add($"  ! {path} (questId '{quest.questId}') is in no QuestDialog — left out of the catalog");
+                continue;
+            }
             if (!ids.Add(quest.questId))
             {
                 report.Add($"  ! questId '{quest.questId}' used twice ({quest.name}) — only the first is restorable");
@@ -95,8 +113,9 @@ public static class SaveSystemSetup
             }
             catalog.quests.Add(quest);
         }
+        catalog.quests.Sort((a, b) => string.CompareOrdinal(a.questId, b.questId));
         EditorUtility.SetDirty(catalog);
-        report.Add($"{QuestCatalogPath}: {catalog.quests.Count} story quests");
+        report.Add($"{QuestCatalogPath}: {catalog.quests.Count} story quests ({string.Join(", ", ids)})");
         return catalog;
     }
 

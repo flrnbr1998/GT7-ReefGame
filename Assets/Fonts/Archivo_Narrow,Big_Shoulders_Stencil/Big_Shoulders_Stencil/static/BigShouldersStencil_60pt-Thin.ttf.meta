@@ -1,0 +1,24 @@
+fileFormatVersion: 2
+guid: 2a3894b1a728785408cf6fde02a40bbd
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Big Shoulders Stencil 60pt
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: c0353ce0086d32c48adbbde12fa8f21e, type: 3}
+  - {fileID: 12800000, guid: 56ba79a67e8040544a97ff4079c64314, type: 3}
+  - {fileID: 12800000, guid: 52744c2d5307f09468d9d1df76b86824, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

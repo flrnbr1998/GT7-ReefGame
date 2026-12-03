@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b48cc95445244866b4f26570ebbcf0a8, type: 3}
+  m_Name: Manta_01_Hold
+  m_EditorClassIdentifier: 
+  questId: manta_01
+  displayText: Halte das Riff 60 Sekunden lang bei Wellness 1,65.
+  questType: 3
+  origin: 0
+  targetAmount: 60
+  trashTag: 
+  anyCoralType: 1
+  coralType: 0
+  zoneId: 
+  wellnessThreshold: 1.65
+  rewardUnlock: 0
+  rewardSeedlingType: 3
+  rewardSeedlingAmount: 3
+  rewardText: 3 Geweihkoralle-Setzlinge

@@ -13,7 +13,7 @@ public class MainMenuPresenter : IDisposable
     private static readonly MainMenuItem[] Items =
         { MainMenuItem.Continue, MainMenuItem.NewGame, MainMenuItem.Load, MainMenuItem.Settings, MainMenuItem.Quit };
     private static readonly SettingsRow[] SettingsRows =
-        { SettingsRow.MasterVolume, SettingsRow.MusicVolume, SettingsRow.Fullscreen };
+        { SettingsRow.MasterVolume, SettingsRow.MusicVolume, SettingsRow.Fullscreen, SettingsRow.MouseSensitivity, SettingsRow.InvertY };
 
     private readonly IMainMenuView _view;
     private readonly IInputService _input;
@@ -320,6 +320,9 @@ public class MainMenuPresenter : IDisposable
             new MenuRowLine("GESAMTLAUTSTÄRKE", Percent(_settings.MasterVolume), _settings.MasterVolume),
             new MenuRowLine("MUSIK", Percent(_settings.MusicVolume), _settings.MusicVolume),
             new MenuRowLine("VOLLBILD", _settings.Fullscreen ? "An" : "Aus", -1f),
+            new MenuRowLine("MAUS-EMPFINDLICHKEIT", MouseSensitivity.Format(_settings.MouseSensitivity),
+                MouseSensitivity.Normalized(_settings.MouseSensitivity)),
+            new MenuRowLine("MAUS Y INVERTIEREN", _settings.InvertY ? "An" : "Aus", -1f),
         });
     }
 
@@ -337,6 +340,12 @@ public class MainMenuPresenter : IDisposable
                 break;
             case SettingsRow.Fullscreen:
                 _settings.Fullscreen = !_settings.Fullscreen;
+                break;
+            case SettingsRow.MouseSensitivity:
+                _settings.MouseSensitivity = MouseSensitivity.Step(_settings.MouseSensitivity, direction);
+                break;
+            case SettingsRow.InvertY:
+                _settings.InvertY = !_settings.InvertY;
                 break;
         }
         _settings.Save();
@@ -420,8 +429,10 @@ public class MainMenuPresenter : IDisposable
     {
         if (index < 0 || index >= RowCount || IsConfirmOpen) return;
         SelectRow(index);
-        if (Screen == MenuScreen.Settings && SettingsRows[index] == SettingsRow.Fullscreen) StepSetting(SettingsRow.Fullscreen, 1);
+        if (Screen == MenuScreen.Settings && IsToggle(SettingsRows[index])) StepSetting(SettingsRows[index], 1);
     }
+
+    private static bool IsToggle(SettingsRow row) => row == SettingsRow.Fullscreen || row == SettingsRow.InvertY;
 
     private void StepRow(int index, int direction)
     {

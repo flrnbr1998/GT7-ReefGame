@@ -14,10 +14,10 @@ public static class ZoneSceneSetup
     private const string BannerName = "ZoneEntryBanner";
     private const string SystemName = "ReefZoneSystem";
     private const string ThemePath = "Assets/Settings/InventoryTheme.asset";
-    private const string FontPath = "Assets/ThirdParty/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
     private const float BannerWidth = 1200f;
 
     private static TMP_FontAsset _font;
+    private static InventoryTheme _theme;
 
     [MenuItem("Riff/Setup Zone UI")]
     public static void Setup()
@@ -31,9 +31,9 @@ public static class ZoneSceneSetup
             return;
         }
 
-        _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-        if (_font == null) _font = TMP_Settings.defaultFontAsset;
         var themeAsset = AssetDatabase.LoadAssetAtPath<InventoryTheme>(ThemePath);
+        _theme = themeAsset;
+        _font = ThemeText.FontOf(TextTier.Body, themeAsset);
         if (themeAsset == null) Debug.LogWarning($"[ZoneSceneSetup] {ThemePath} missing — run Riff → Setup Inventory Panel; defaults are used.");
         InventoryTheme theme = InventoryTheme.OrDefault(themeAsset);
 
@@ -85,12 +85,11 @@ public static class ZoneSceneSetup
         row.childForceExpandHeight = false;
 
         Image left = Diamond((RectTransform)titleRow.transform, theme);
-        TMP_Text title = Text("Title", (RectTransform)titleRow.transform, "Nördliche Abbruchkante", theme.zoneBannerTitleFontSize,
-            FontStyles.Bold | FontStyles.UpperCase, theme.zoneBannerTitleColor);
-        title.characterSpacing = theme.zoneBannerLetterSpacing;
+        TMP_Text title = Text("Title", (RectTransform)titleRow.transform, "Nördliche Abbruchkante", TextTier.Title, theme.zoneBannerTitleFontSize,
+            FontStyles.Bold | FontStyles.UpperCase, theme.zoneBannerTitleColor, theme.zoneBannerLetterSpacing);
         Image right = Diamond((RectTransform)titleRow.transform, theme);
 
-        TMP_Text subtitle = Text("Subtitle", banner, "Abbruchkante · 12 m Tiefe", theme.zoneBannerSubtitleFontSize,
+        TMP_Text subtitle = Text("Subtitle", banner, "Abbruchkante · 12 m Tiefe", TextTier.Caption, theme.zoneBannerSubtitleFontSize,
             FontStyles.Italic, theme.zoneBannerSubtitleColor);
 
         var view = bannerObject.AddComponent<ZoneEntryBanner>();
@@ -158,16 +157,15 @@ public static class ZoneSceneSetup
         return image;
     }
 
-    private static TMP_Text Text(string name, RectTransform parent, string value, float size, FontStyles style, Color color)
+    private static TMP_Text Text(string name, RectTransform parent, string value, TextTier tier, float size, FontStyles style,
+                                 Color color, float spacing = 0f)
     {
         var textObject = new GameObject(name, typeof(RectTransform));
         textObject.transform.SetParent(parent, false);
         var label = textObject.AddComponent<TextMeshProUGUI>();
         if (_font != null) label.font = _font;
         label.text = value;
-        label.fontSize = size;
-        label.fontStyle = style;
-        label.color = color;
+        ThemeText.Apply(label, tier, size, color, style, spacing, _theme);
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
         label.enableWordWrapping = false;

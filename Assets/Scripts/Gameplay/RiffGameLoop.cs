@@ -11,7 +11,6 @@ public class RiffGameLoop : MonoBehaviour
     [Inject] private ITrashSpawnService _trash;
     [Inject] private IAudioService _audio;
     [Inject] private IColorEffectService _colorEffect;
-    [Inject] private IProceduralQuestService _proceduralQuests;
 
     private float _coralTimer;
     private float _trashTimer;
@@ -87,9 +86,6 @@ public class RiffGameLoop : MonoBehaviour
             _recoloring = false;
             _colorEffect.StopEffect();
         }
-
-        if (score == 0f)
-            StartCoroutine(ResetAfterDelay(60f));
     }
 
     private void UpdateMusic(float score)
@@ -110,18 +106,6 @@ public class RiffGameLoop : MonoBehaviour
             _                   => "Value J",
         };
         _audio.SetMusicParameter("MusicToxic", label);
-    }
-
-    private IEnumerator ResetAfterDelay(float delay)
-    {
-        yield return new WaitForSeconds(delay);
-        if (_wellness.Score == 0f)
-        {
-            // Destroying all trash empties every zone; without this the director would complete zone quests with reward.
-            _proceduralQuests?.WithdrawAll(OfferWithdrawReason.ReefReset);
-            foreach (var obj in FindObjectsOfType<TrashPickupHandler>())
-                Destroy(obj.gameObject);
-        }
     }
 
     private IEnumerator FactLoop()

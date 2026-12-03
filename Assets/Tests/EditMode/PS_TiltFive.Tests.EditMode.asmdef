@@ -4,6 +4,7 @@
     "references": [
         "PS_TiltFive.Core",
         "PS_TiltFive.Gameplay",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

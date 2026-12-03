@@ -102,10 +102,10 @@ public class QuestLogPanel : MonoBehaviour
 
         BuildHeader(body, item, accentColor);
 
-        TMP_Text description = CreateText("Description", body, item.description, theme.bodyFontSize, FontStyles.Normal, textColor);
+        TMP_Text description = CreateText("Description", body, item.description, TextTier.Body, theme.bodyFontSize, FontStyles.Normal, textColor);
         description.enableWordWrapping = true;
         if (!string.IsNullOrEmpty(item.zoneName))
-            CreateText("Zone", body, $"Zone: {item.zoneName}", 16f, FontStyles.Italic, accentColor);
+            CreateText("Zone", body, $"Zone: {item.zoneName}", TextTier.Caption, 16f, FontStyles.Italic, accentColor);
 
         var row = new Row { root = root.gameObject, status = item.status };
         BuildObjective(body, item, textColor, row);
@@ -131,7 +131,7 @@ public class QuestLogPanel : MonoBehaviour
             SetSize(compass.gameObject, 20f, 20f);
         }
 
-        TMP_Text giver = CreateText("Giver", header, item.giverName, 18f, FontStyles.Bold, accentColor);
+        TMP_Text giver = CreateText("Giver", header, item.giverName, TextTier.Heading, 18f, FontStyles.Bold, accentColor);
         giver.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
         string statusText = item.status switch
@@ -140,7 +140,7 @@ public class QuestLogPanel : MonoBehaviour
             QuestStatus.Available => $"[E] bei {item.giverName} annehmen",
             _                     => "Abgeschlossen",
         };
-        TMP_Text status = CreateText("Status", header, statusText, 16f, FontStyles.Italic, Theme.inactive);
+        TMP_Text status = CreateText("Status", header, statusText, TextTier.Caption, 16f, FontStyles.Italic, Theme.inactive);
         status.alignment = TextAlignmentOptions.MidlineRight;
     }
 
@@ -161,7 +161,7 @@ public class QuestLogPanel : MonoBehaviour
         AddVertical(column.gameObject, 4f);
         column.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-        row.objectiveLabel = CreateText("Label", column, item.objectiveLabel, 18f, FontStyles.Normal, textColor);
+        row.objectiveLabel = CreateText("Label", column, item.objectiveLabel, TextTier.Body, 18f, FontStyles.Normal, textColor);
 
         if (item.status == QuestStatus.Available) return;
 
@@ -189,7 +189,7 @@ public class QuestLogPanel : MonoBehaviour
         HorizontalLayoutGroup layout = AddHorizontal(reward.gameObject, 8f);
         layout.childAlignment = TextAnchor.MiddleLeft;
 
-        CreateText("Caption", reward, "Belohnung:", 16f, FontStyles.Normal, Theme.inactive);
+        CreateText("Caption", reward, "Belohnung:", TextTier.Caption, 16f, FontStyles.Normal, Theme.inactive);
 
         if (item.rewardIcon != null)
         {
@@ -198,7 +198,7 @@ public class QuestLogPanel : MonoBehaviour
             SetSize(icon.gameObject, _rewardIconSize, _rewardIconSize);
         }
 
-        TMP_Text text = CreateText("Text", reward, item.rewardText, 16f, FontStyles.Normal,
+        TMP_Text text = CreateText("Text", reward, item.rewardText, TextTier.Body, 16f, FontStyles.Normal,
             item.status == QuestStatus.Completed ? textColor : Theme.accent);
         text.enableWordWrapping = true;
         text.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -254,15 +254,14 @@ public class QuestLogPanel : MonoBehaviour
         element.preferredHeight = element.minHeight = height;
     }
 
-    private TMP_Text CreateText(string name, Transform parent, string text, float size, FontStyles style, Color color)
+    private TMP_Text CreateText(string name, Transform parent, string text, TextTier tier, float size, FontStyles style,
+                                Color color)
     {
         RectTransform rect = CreateRect(name, parent);
         var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
         if (_font != null) label.font = _font;
         label.text = text ?? string.Empty;
-        label.fontSize = size;
-        label.fontStyle = style;
-        label.color = color;
+        ThemeText.Apply(label, tier, size, color, style, 0f, Theme);
         label.alignment = TextAlignmentOptions.MidlineLeft;
         label.enableWordWrapping = false;
         label.raycastTarget = false;

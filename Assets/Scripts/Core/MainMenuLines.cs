@@ -2,7 +2,7 @@ public enum MenuScreen { Main, CharacterCreation, Load, Settings }
 
 public enum MainMenuItem { Continue, NewGame, Load, Settings, Quit }
 
-public enum SettingsRow { MasterVolume, MusicVolume, Fullscreen }
+public enum SettingsRow { MasterVolume, MusicVolume, Fullscreen, MouseSensitivity, InvertY }
 
 // View models of the main menu; the view only draws them.
 public readonly struct MenuItemLine

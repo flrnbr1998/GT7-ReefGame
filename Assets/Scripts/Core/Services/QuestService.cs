@@ -38,7 +38,7 @@ public class QuestService : IQuestService, ISaveContributor
     // Completing a quest mutates _active (and listeners may start the next one), so notifications iterate a copy.
     private readonly List<RunningQuest> _iteration = new List<RunningQuest>();
     private int _iterationDepth;
-    // Saved story quests whose definition was not in the catalog: applied when the giver registers the quest.
+    // Saved story quests restored without a catalog: applied when the giver registers the quest.
     private readonly Dictionary<string, QuestSaveData> _pending = new Dictionary<string, QuestSaveData>();
     private Func<string, QuestDefinition> _findQuest;
 
@@ -52,6 +52,8 @@ public class QuestService : IQuestService, ISaveContributor
     }
 
     // Where restored quest ids are looked up (QuestCatalog); without it, quests come back lazily via their givers.
+    // With a catalog, an id it does not know belongs to no story chain any more (e.g. the removed test quest "1"):
+    // it is dropped on load, so it never blocks the story slot and disappears with the next save.
     public void SetQuestLookup(Func<string, QuestDefinition> findQuest) => _findQuest = findQuest;
 
     public void RegisterAvailable(QuestDefinition quest, string giverId)
@@ -182,9 +184,13 @@ public class QuestService : IQuestService, ISaveContributor
             foreach (QuestSaveData saved in data.quests)
             {
                 if (saved == null || string.IsNullOrEmpty(saved.questId)) continue;
-                QuestDefinition quest = _findQuest?.Invoke(saved.questId);
+                if (_findQuest == null)
+                {
+                    _pending[saved.questId] = saved;
+                    continue;
+                }
+                QuestDefinition quest = _findQuest(saved.questId);
                 if (quest != null) Apply(quest, saved);
-                else _pending[saved.questId] = saved;
             }
         }
         RebuildActiveList();

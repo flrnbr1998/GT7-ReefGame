@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5de31c015889f74f8118908fa4c92c0, type: 3}
+  m_Name: PlayerControlConfig
+  m_EditorClassIdentifier: 
+  motion:
+    swimSpeed: 12
+    strafeFactor: 0.8
+    backwardFactor: 0.6
+    verticalSpeed: 6
+    accelerationTime: 0.3
+    decelerationTime: 0.45
+    maxPitch: 70
+    dialogPitch: 8
+    bodyPitchFactor: 0.5
+    maxBodyPitch: 30
+    maxSlopeTilt: 18
+    tiltSharpness: 6
+    groundClearance: 0.25
+    groundSamplesPerAxis: 5
+    surfaceMargin: 3
+    maxHeightAboveGround: 0
+    fallbackCeilingAboveGround: 35
+    collisionRadiusFactor: 0.6
+    minCollisionRadius: 0.2
+    collisionSkin: 0.08
+    obstacleMask:
+      serializedVersion: 2
+      m_Bits: 4294967243
+  camera:
+    distanceFactor: 2.4
+    baseDistance: 2
+    minDistance: 2.5
+    maxDistance: 45
+    minZoom: 0.6
+    maxZoom: 1.6
+    zoomStep: 0.1
+    zoomSharpness: 10
+    focusHeightFactor: 0.25
+    framingHeightFactor: 0.45
+    collisionRadius: 0.35
+    minCameraDistance: 0.6
+    easeOutSharpness: 3
+    terrainClearance: 0.8
+    obstacleMask:
+      serializedVersion: 2
+      m_Bits: 4294967243
+    hideBelowRadiusFactor: 1.1

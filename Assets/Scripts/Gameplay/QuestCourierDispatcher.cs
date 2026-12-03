@@ -13,7 +13,6 @@ public sealed class QuestCourierDispatcher : IStartable, ITickable, IDisposable
     private readonly QuestCourierConfig _config;
     private readonly PlayerController _player;
     private readonly QuestCourierDispatch _dispatch = new QuestCourierDispatch();
-    private int _resetNoticeFrame = -1;
 
     public QuestCourierDispatcher(IProceduralQuestService offers, IQuestService quests, IHUDService hud,
                                   QuestCourierConfig config, PlayerController player)
@@ -59,19 +58,10 @@ public sealed class QuestCourierDispatcher : IStartable, ITickable, IDisposable
     private void HandleWithdrawn(QuestOffer offer)
     {
         IQuestCourier courier = _dispatch.Remove(offer);
-        switch (offer.WithdrawReason)
-        {
-            case OfferWithdrawReason.Expired:
-                _hud.ShowNotification(courier != null
-                    ? $"{courier.DisplayName} ist weitergezogen – das Angebot ist verfallen."
-                    : "Ein Aufgaben-Angebot ist verfallen.");
-                break;
-            // One reset withdraws every offer at once; one notice is enough.
-            case OfferWithdrawReason.ReefReset when _resetNoticeFrame != Time.frameCount:
-                _resetNoticeFrame = Time.frameCount;
-                _hud.ShowNotification("Das Riff wurde zurückgesetzt – offene Aufgaben sind verfallen.");
-                break;
-        }
+        if (offer.WithdrawReason != OfferWithdrawReason.Expired) return;
+        _hud.ShowNotification(courier != null
+            ? $"{courier.DisplayName} ist weitergezogen – das Angebot ist verfallen."
+            : "Ein Aufgaben-Angebot ist verfallen.");
     }
 
     private void HandleCompleted(QuestOffer offer)

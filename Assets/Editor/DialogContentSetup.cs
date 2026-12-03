@@ -5,8 +5,9 @@ using UnityEngine;
 // Riff → Create Example Dialogs: writes the crab's dialog graph (short and practical in tone) and hooks it into
 // Assets/Quests/CrabDialog.asset, then creates the story chains of Selma (turtle, wise and calm) and Mira (manta ray,
 // poetic) from StoryQuestContent: quest assets, dialog graph and QuestDialog, each only if missing — existing
-// assets are never overwritten, deviations from the content definition are reported. Changes assets only, never the
-// scene; Riff → Setup Animal Quest Givers puts the chains on the animals. Quest texts come from the quest assets
+// assets are never overwritten, deviations from the content definition are reported. Afterwards the QuestCatalog is
+// rebuilt from all QuestDialog chains (SaveSystemSetup.BuildQuestCatalog). Changes assets only, never the scene;
+// Riff → Setup Animal Quest Givers puts the chains on the animals. Quest texts come from the quest assets
 // through the {quest} / {objective} / {reward} placeholders, so one graph serves the whole quest chain.
 public static class DialogContentSetup
 {
@@ -26,6 +27,8 @@ public static class DialogContentSetup
         CreateStoryChain(StoryQuestContent.Turtle, FillTurtleGraph, report);
         CreateStoryChain(StoryQuestContent.MantaRay, FillMantaGraph, report);
         ReportDeviations(StoryQuestContent.Crab, report);
+        AssetDatabase.SaveAssets();
+        SaveSystemSetup.BuildQuestCatalog(report);
         AssetDatabase.SaveAssets();
         Debug.Log("[DialogContentSetup] Story chains\n  " + string.Join("\n  ", report) +
                   "\nNext: Riff → Setup Animal Quest Givers, then save the scene.");

@@ -21,7 +21,6 @@ public class DialogPanel : MonoBehaviour, IDialogView
 
     private readonly List<DialogOptionView> _optionViews = new List<DialogOptionView>();
     private readonly List<DialogOptionLine> _options = new List<DialogOptionLine>();
-    private Material _shadowMaterial;
     private Texture2D _gradientTexture;
     private float _progress;
     private bool _visible;
@@ -41,7 +40,6 @@ public class DialogPanel : MonoBehaviour, IDialogView
 
     private void OnDestroy()
     {
-        if (_shadowMaterial != null) Destroy(_shadowMaterial);
         if (_gradientTexture != null) Destroy(_gradientTexture);
     }
 
@@ -126,7 +124,7 @@ public class DialogPanel : MonoBehaviour, IDialogView
             DialogOptionView view = Instantiate(_optionTemplate, _optionsRoot);
             view.name = $"Option_{_optionViews.Count + 1}";
             view.Index = _optionViews.Count;
-            view.SetFont(null, _shadowMaterial, theme.dialogOptionFontSize);
+            view.Style(theme);
             view.Hovered += index => OnOptionHovered?.Invoke(index);
             view.Clicked += index => OnOptionClicked?.Invoke(index);
             _optionViews.Add(view);
@@ -155,21 +153,19 @@ public class DialogPanel : MonoBehaviour, IDialogView
             _gradient.rectTransform.sizeDelta = new Vector2(_gradient.rectTransform.sizeDelta.x, theme.dialogGradientHeight);
         }
 
-        _shadowMaterial = TextShadow.CreateMaterial(_line != null ? _line : _speaker, theme.dialogShadowColor, "DialogTextShadow");
-        StyleText(_speaker, theme.dialogSpeakerColor, theme.dialogSpeakerFontSize);
-        StyleText(_line, theme.dialogTextColor, theme.dialogLineFontSize);
-        StyleText(_continueHint, theme.dialogOptionColor, theme.dialogOptionFontSize * 0.75f);
+        StyleText(_speaker, TextTier.Heading, theme.dialogSpeakerColor, theme.dialogSpeakerFontSize);
+        StyleText(_line, TextTier.Body, theme.dialogTextColor, theme.dialogLineFontSize);
+        StyleText(_continueHint, TextTier.Caption, theme.dialogOptionColor, theme.dialogOptionFontSize * 0.75f);
 
         var layout = _optionsRoot != null ? _optionsRoot.GetComponent<VerticalLayoutGroup>() : null;
         if (layout != null) layout.spacing = theme.dialogOptionSpacing;
     }
 
-    private void StyleText(TMP_Text text, Color color, float size)
+    private void StyleText(TMP_Text text, TextTier tier, Color color, float size)
     {
         if (text == null) return;
-        text.color = color;
-        text.fontSize = size;
-        if (_shadowMaterial != null) text.fontSharedMaterial = _shadowMaterial;
+        ThemeText.Apply(text, tier, size, color, text.fontStyle & FontStyles.Bold, text.characterSpacing, Theme);
+        ThemeText.Shadow(text, Theme.dialogShadowColor);
     }
 
     private static void SetBarColor(RectTransform bar, Color color)

@@ -138,7 +138,7 @@ public class ReefTradeStation : MonoBehaviour, IReefTradeStation, IInteractable
         var text = labelObject.AddComponent<TextMeshPro>();
         text.text = $"E – Tauschen\n<size=70%>{DisplayName}</size>";
         text.alignment = TextAlignmentOptions.Center;
-        text.fontSize = 4f;
+        ThemeText.Apply(text, TextTier.Heading, 4f, text.color);
         text.enableWordWrapping = false;
         return text;
     }

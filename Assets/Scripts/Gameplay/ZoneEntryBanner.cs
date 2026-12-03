@@ -12,7 +12,6 @@ public class ZoneEntryBanner : MonoBehaviour, IZoneEntryBannerView
     [SerializeField] private TMP_Text _subtitle;
     [SerializeField] private Image[] _ornaments;
 
-    private Material _shadowMaterial;
 
     private InventoryTheme Theme => InventoryTheme.OrDefault(_theme);
 
@@ -20,11 +19,6 @@ public class ZoneEntryBanner : MonoBehaviour, IZoneEntryBannerView
     {
         ApplyTheme();
         SetAlpha(0f);
-    }
-
-    private void OnDestroy()
-    {
-        if (_shadowMaterial != null) Destroy(_shadowMaterial);
     }
 
     public void SetText(string zoneName, string subtitle)
@@ -47,10 +41,10 @@ public class ZoneEntryBanner : MonoBehaviour, IZoneEntryBannerView
             _group.blocksRaycasts = false;
         }
 
-        _shadowMaterial = TextShadow.CreateMaterial(_title, theme.dialogShadowColor, "ZoneBannerShadow");
-        Style(_title, theme.zoneBannerTitleColor, theme.zoneBannerTitleFontSize, FontStyles.Bold | FontStyles.UpperCase);
-        Style(_subtitle, theme.zoneBannerSubtitleColor, theme.zoneBannerSubtitleFontSize, FontStyles.Italic);
-        if (_title != null) _title.characterSpacing = theme.zoneBannerLetterSpacing;
+        Style(_title, TextTier.Title, theme.zoneBannerTitleColor, theme.zoneBannerTitleFontSize,
+              FontStyles.Bold | FontStyles.UpperCase, theme.zoneBannerLetterSpacing);
+        Style(_subtitle, TextTier.Caption, theme.zoneBannerSubtitleColor, theme.zoneBannerSubtitleFontSize,
+              FontStyles.Italic, 0f);
 
         if (_ornaments == null) return;
         foreach (Image ornament in _ornaments)
@@ -61,12 +55,10 @@ public class ZoneEntryBanner : MonoBehaviour, IZoneEntryBannerView
         }
     }
 
-    private void Style(TMP_Text text, Color color, float size, FontStyles style)
+    private void Style(TMP_Text text, TextTier tier, Color color, float size, FontStyles style, float spacing)
     {
         if (text == null) return;
-        text.color = color;
-        text.fontSize = size;
-        text.fontStyle = style;
-        if (_shadowMaterial != null) text.fontSharedMaterial = _shadowMaterial;
+        ThemeText.Apply(text, tier, size, color, style, spacing, Theme);
+        ThemeText.Shadow(text, Theme.dialogShadowColor);
     }
 }

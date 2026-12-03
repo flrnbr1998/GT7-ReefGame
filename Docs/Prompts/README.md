@@ -6,7 +6,12 @@
 | 02 | `02-korallen-freischaltung-story-quests.md` | — | 01 |
 | 03 | `03-spielstaende-endlosspiel.md` | 02 | — |
 | 04 | `04-hauptmenue-charaktererstellung.md` | 03 (01 empfohlen) | — |
+| 05 | `05-muell-auto-loeschen-entfernen.md` | — | — |
+| 06 | `06-muell-partikelsystem.md` | 05 (beide fassen Müll-Prefabs an) | — |
+| 07 | `07-muell-locator-groesser.md` | 06 | — |
+| 08 | `08-spieler-kamera-steuerung.md` | — (nach Commit von 07) | — |
 | 09 | `09-karte-pop-out-fenster.md` | — (nach Commit von 01–08; fasst Karte/HUD/Input/Theme/InventoryPanelSetup an) | — |
+| 10 | `10-korallen-craften-zersetzung-deko.md` | 08 (Fadenkreuz/Pointer-Ray) | — |
 
 Referenzbilder für 04: `references/`.
 

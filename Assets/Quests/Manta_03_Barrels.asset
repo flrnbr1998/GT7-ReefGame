@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b48cc95445244866b4f26570ebbcf0a8, type: 3}
+  m_Name: Manta_03_Barrels
+  m_EditorClassIdentifier: 
+  questId: manta_03
+  displayText: "Die schweren F\xE4sser vergiften den Grund. Sammle 3 F\xE4sser."
+  questType: 2
+  origin: 0
+  targetAmount: 3
+  trashTag: fass
+  anyCoralType: 1
+  coralType: 0
+  zoneId: 
+  wellnessThreshold: 1.3
+  rewardUnlock: 4
+  rewardSeedlingType: 4
+  rewardSeedlingAmount: 2
+  rewardText: Rote Koralle freigeschaltet + 2 Setzlinge

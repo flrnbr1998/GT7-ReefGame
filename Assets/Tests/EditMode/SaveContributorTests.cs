@@ -220,6 +220,27 @@ public class SaveContributorTests
     }
 
     [Test]
+    public void Quests_UnknownIdWithCatalog_IsDroppedAndDoesNotBlockTheStorySlot()
+    {
+        QuestDefinition turtle = Quest("turtle_01", QuestType.TrashTypeCollect, target: 4);
+        var data = new SaveGameData();
+        data.quests.Add(new QuestSaveData { questId = "1", giverId = "Schildkröte", status = QuestStatus.Active, progress = 0 });
+        data.quests.Add(new QuestSaveData { questId = "turtle_01", giverId = "Schildkröte", status = QuestStatus.Available });
+        var target = new QuestService(new CoralUnlockService(), new SaveFakeWellness());
+        target.SetQuestLookup(id => id == "turtle_01" ? turtle : null);
+
+        Assert.DoesNotThrow(() => target.Restore(data));
+        Assert.That(target.ActiveStoryQuest, Is.Null, "the old test quest holds no slot");
+        Assert.That(target.Entries.Count, Is.EqualTo(1));
+        Assert.That(target.CanStart(turtle), Is.True, "Selma's first quest can start right away");
+
+        var again = new SaveGameData();
+        target.Capture(again);
+        Assert.That(again.quests.Count, Is.EqualTo(1));
+        Assert.That(again.quests[0].questId, Is.EqualTo("turtle_01"), "the unknown id is gone after the next save");
+    }
+
+    [Test]
     public void Quests_ProceduralOnesAreNotSaved()
     {
         QuestDefinition procedural = Quest("proc_zone_x_1", origin: QuestOrigin.Procedural);

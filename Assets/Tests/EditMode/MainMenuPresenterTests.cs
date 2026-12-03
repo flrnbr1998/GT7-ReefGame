@@ -325,6 +325,21 @@ public class MainMenuPresenterTests
     }
 
     [Test]
+    public void Settings_MouseSensitivityStepsAndInvertYToggles()
+    {
+        Start();
+        _view.ClickItem(Settings);
+        _view.StepRow(3, 1);
+        Assert.That(_settings.MouseSensitivity, Is.EqualTo(1.1f).Within(1e-4f));
+        Assert.That(_view.Rows[3].Value, Is.EqualTo("1,1×"));
+        for (int i = 0; i < 40; i++) _view.StepRow(3, -1);
+        Assert.That(_settings.MouseSensitivity, Is.EqualTo(MouseSensitivity.Min).Within(1e-4f));
+        _view.ClickRow(4);
+        Assert.That(_settings.InvertY, Is.True);
+        Assert.That(_view.Rows[4].Value, Is.EqualTo("An"));
+    }
+
+    [Test]
     public void Settings_VolumeStaysInRange()
     {
         Start();

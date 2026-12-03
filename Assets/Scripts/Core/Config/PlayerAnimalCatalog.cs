@@ -24,6 +24,8 @@ public class PlayerAnimalCatalog : ScriptableObject
         public Vector3 rotationOffset;
         [Tooltip("Multiplies the camera's distance to the player, so large animals stay in frame.")]
         [Min(0.1f)] public float cameraDistanceScale = 1f;
+        [Tooltip("Walks on the ground instead of swimming (crab): looking up and down only turns the camera.")]
+        public bool grounded;
     }
 
     public List<Entry> entries = new List<Entry>();

@@ -1,0 +1,177 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba823a72a6813634486b8e5dcfd26711, type: 3}
+  m_Name: MantaDialogGraph
+  m_EditorClassIdentifier: 
+  entryAvailable: entry_available
+  entryActive: entry_active
+  entryDone: entry_done
+  nodes:
+  - id: entry_available
+    speaker: 0
+    text: "{player} \u2026 ich habe dich schon von weitem gesp\xFCrt \u2013 wie ein
+      Lied im Wasser."
+    cameraShot: 3
+    options: []
+    next: hub
+    allowCancel: 1
+  - id: hub
+    speaker: 0
+    text: "Das Riff atmet wieder. H\xF6rst du es?"
+    cameraShot: 1
+    options:
+    - text: Woher kommst du?
+      targetNodeId: info_from
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Was kann ich tun?
+      targetNodeId: offer
+      condition:
+        type: 1
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Leb wohl.
+      targetNodeId: 
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 2
+    next: 
+    allowCancel: 1
+  - id: info_from
+    speaker: 0
+    text: Aus dem offenen Blau. Ich komme nur dorthin, wo das Wasser klar genug ist,
+      die Sonne zu tragen.
+    cameraShot: 3
+    options: []
+    next: hub
+    allowCancel: 1
+  - id: offer
+    speaker: 0
+    text: 'Webe mit mir am Riff, Faden um Faden. {quest}
+
+      Ziel: {objective}'
+    cameraShot: 1
+    options:
+    - text: Ich webe mit.
+      targetNodeId: accepted
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 1
+    - text: Und was schenkt mir das Meer?
+      targetNodeId: reward
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Noch nicht.
+      targetNodeId: later
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    next: 
+    allowCancel: 1
+  - id: reward
+    speaker: 0
+    text: Etwas, das selten geworden ist. {reward}
+    cameraShot: 1
+    options:
+    - text: Ich webe mit.
+      targetNodeId: accepted
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 1
+    - text: Noch nicht.
+      targetNodeId: later
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    next: 
+    allowCancel: 1
+  - id: accepted
+    speaker: 0
+    text: "Dann lass uns sehen, wie weit die Str\xF6mung uns tr\xE4gt."
+    cameraShot: 3
+    options: []
+    next: 
+    allowCancel: 1
+  - id: later
+    speaker: 0
+    text: Das Meer ist geduldig. Ich bin es auch.
+    cameraShot: 1
+    options: []
+    next: 
+    allowCancel: 1
+  - id: entry_active
+    speaker: 0
+    text: Ich sehe deine Spur im Sand. {objective}
+    cameraShot: 0
+    options:
+    - text: Worum ging es noch gleich?
+      targetNodeId: recap
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 0
+    - text: Ich schwimme weiter.
+      targetNodeId: 
+      condition:
+        type: 0
+        questId: 
+        wellness: 0
+      action: 2
+    next: 
+    allowCancel: 1
+  - id: recap
+    speaker: 0
+    text: '{quest} Folge dem Licht.'
+    cameraShot: 1
+    options: []
+    next: 
+    allowCancel: 1
+  - id: entry_done
+    speaker: 0
+    text: "Rot leuchtet es jetzt zwischen den Felsen \u2013 wie damals, als ich jung
+      war."
+    cameraShot: 3
+    options: []
+    next: done_player
+    allowCancel: 1
+  - id: done_player
+    speaker: 1
+    text: Wir haben es zusammen geschafft.
+    cameraShot: 2
+    options: []
+    next: done_end
+    allowCancel: 1
+  - id: done_end
+    speaker: 0
+    text: Das Riff wird nie ganz fertig sein. Aber es wird nie wieder allein sein.
+    cameraShot: 1
+    options: []
+    next: 
+    allowCancel: 1

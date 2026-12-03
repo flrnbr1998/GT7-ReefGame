@@ -26,6 +26,7 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
     public event Action<AnimalType> OnAnimalDespawned;
 
     private readonly Dictionary<AnimalType, GameObject> _active = new Dictionary<AnimalType, GameObject>();
+    private readonly HashSet<AnimalType> _residentReturned = new HashSet<AnimalType>();
 
     private void Start()
     {
@@ -47,7 +48,8 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
 
     public bool TryGetPosition(AnimalType type, out Vector3 position)
     {
-        if (_active.TryGetValue(type, out GameObject animal) && animal != null)
+        GameObject animal = Current(type);
+        if (animal != null)
         {
             position = animal.transform.position;
             return true;
@@ -66,8 +68,20 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
         _                   => null,
     };
 
+    // A resident is an animal of that species placed in the scene (Selma, Kalle): it is the story giver from the
+    // start, so the reef state never spawns a second animal of that species with the same name, and never removes it.
+    // The return events still follow the reef state, so the reef panel and its notification stay as before.
     private void TryManageAnimal(AnimalType type, bool shouldExist)
     {
+        if (FindResident(type) != null)
+        {
+            if (shouldExist == _residentReturned.Contains(type)) return;
+            if (shouldExist) _residentReturned.Add(type);
+            else _residentReturned.Remove(type);
+            if (shouldExist) OnAnimalSpawned?.Invoke(type);
+            else OnAnimalDespawned?.Invoke(type);
+            return;
+        }
         GameObject prefab = PrefabFor(type);
         bool exists = _active.TryGetValue(type, out GameObject current) && current != null;
 
@@ -86,6 +100,23 @@ public class AnimalSpawnService : MonoBehaviour, IAnimalSpawnService
             _active.Remove(type);
             OnAnimalDespawned?.Invoke(type);
         }
+    }
+
+    private GameObject Current(AnimalType type)
+    {
+        if (_active.TryGetValue(type, out GameObject spawned) && spawned != null) return spawned;
+        return FindResident(type);
+    }
+
+    private GameObject FindResident(AnimalType type)
+    {
+        foreach (AnimalQuestGiver giver in AnimalQuestGiver.Active)
+        {
+            if (giver == null || giver.AnimalType != type) continue;
+            if (_active.TryGetValue(type, out GameObject spawned) && spawned == giver.gameObject) continue;
+            return giver.gameObject;
+        }
+        return null;
     }
 
     // Without spawn points the animal appears close to the player but behind the camera, so it visibly swims in

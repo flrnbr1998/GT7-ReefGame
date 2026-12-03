@@ -69,3 +69,29 @@ Mit geöffneter `Assets/Scenes/Riff.unity`:
 4. **Zwei Selmas:** In Riff.unity steht eine Szenen-Schildkröte (Instanz von `turtle Variant`), zusätzlich spawnt ab Wellness 1,4 eine zweite. Beide bieten dieselbe Kette an (unschädlich, das Log ist geteilt). Szenen-Schildkröte löschen?
 5. **Musiklautstärke** wird gespeichert, ist aber noch nicht an den FMOD-Musikbus angebunden (FMOD-Pfade sind laut Issue #3 ohnehin noch ungeprüft).
 6. **Tiermodelle als Spieler/Vorschau:** Zielgrößen und Rotations-Offsets in `PlayerAnimalCatalog` sind geschätzt — besonders das Hai-glTF muss im Editor kontrolliert werden.
+
+---
+
+# Prompt 08 — Spieler-Kamera-Steuerung (Lauf vom 03.12.2026)
+
+**Status:** im Code umgesetzt, **nicht committet**. Details + Entscheidungen: `CLAUDE.md` → „Spieler steckt nicht mehr im Boden + Third-Person-Kamera + Maussteuerung“.
+
+## Geprüft
+- **Kompiliert:** alle 7 Assemblies (Core, Input, Audio, Gameplay, Tests, Assembly-CSharp, Assembly-CSharp-Editor) offline mit Unitys Roslyn gegen die 2021.3-DLLs — 0 Fehler, keine neuen Warnungen.
+- **Tests (Reflection-Runner unter Unitys Mono):** `PlayerMotionMathTests`, `ThirdPersonCameraMathTests`, `MouseSensitivityTests`, `MainMenuPresenterTests`, `CharacterCreationTests` — 59/59 grün. Die übrigen Suiten scheitern im Runner nur an nativen Unity-Aufrufen (`ScriptableObject.CreateInstance`, `Quaternion.LookRotation`, `JsonUtility` …), wie schon bei früheren Läufen; im Unity-Test-Runner bitte einmal komplett laufen lassen.
+- **Nicht geprüft:** kein Play-Test, Editor-Menü nicht ausgeführt, keine `.meta`-Dateien für die neuen Skripte (erzeugt Unity beim Öffnen).
+
+## Editor-Schritte
+1. Riff.unity öffnen → **Riff → Setup Player Controls** → Szene speichern.
+2. Play-Test aus MainMenu.unity (oder Riff.unity direkt).
+
+## Entscheidungen
+- Bodenregel aus den sichtbaren Avatar-Bounds (5×5 Proben über den Grundriss, mit Körperneigung gedreht), Avatar-Unterseite auf den Pivot ausgerichtet.
+- Bewegung per SphereCast mit Gleiten statt CharacterController/Rigidbody; unsichtbare Blocker-Cubes werden (wie bei Tieren und Dialogkamera) ignoriert.
+- Cursor gesperrt + Fadenkreuz; Aufheben/Pflanzen zielen durch die Bildmitte. „Rechte Maustaste = umsehen“ verworfen (Rechtsklick = Pflanzen).
+- Kamera als eigener Follow-Rig an der MainCamera (nicht mehr Kind des Spielers), Dialog-Kamera übergibt per Blend an dessen Pose.
+- Gefunden: Das „Fisch“-Modell unter FishPlayer ist eine ~10 m große `turtle Variant`-Instanz mit aktivem `AnimalQuestGiver` — der Spieler war selbst ein Kurier-Tier. Wird jetzt zur Laufzeit (und vom Menü als Override) entfernt.
+
+## Offene Fragen
+1. Soll der Fisch-Spieler wirklich die große Schildkröte unter FishPlayer zeigen, oder das Kaiserfisch-Modell aus dem Katalog (`replacePlayerModel` beim Fisch auf an)?
+2. `swimSpeed` ist 12 m/s (alt: 19,85, war zugleich Drehtempo) — nach dem Play-Test nachjustieren.

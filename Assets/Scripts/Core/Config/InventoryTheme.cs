@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Look of the inventory panel: colours, spacing, generated sprites and ambient effects in one asset.
@@ -5,6 +6,18 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "InventoryTheme", menuName = "Riff/Inventory Theme")]
 public class InventoryTheme : ScriptableObject
 {
+    // Bumped whenever defaults of existing fields change. Assets saved before carry an older revision (0 if the
+    // field is missing); Riff → Setup Fonts calls Upgrade.
+    //   1: "Stencil Noir" — text levels (new fields, fonts from Setup Fonts), highlights in stencil yellow.
+    public const int CurrentRevision = 1;
+    [HideInInspector] public int revision;
+
+    [Header("Text levels (fonts from Riff → Setup Fonts; no font = look unchanged)")]
+    public TextStyleSpec title   = TextStyleSpec.DefaultTitle();
+    public TextStyleSpec heading = TextStyleSpec.DefaultHeading();
+    public TextStyleSpec body    = TextStyleSpec.DefaultBody();
+    public TextStyleSpec caption = TextStyleSpec.DefaultCaption();
+
     [Header("Colours")]
     public Color accent          = new Color32(0xFF, 0x6B, 0x9D, 0xFF);
     public Color progress        = new Color32(0x4E, 0xCD, 0xC4, 0xFF);
@@ -36,7 +49,7 @@ public class InventoryTheme : ScriptableObject
     [Header("Collection")]
     public Color slotBackground      = new Color32(0x04, 0x16, 0x20, 0xD9);
     public Color slotFrameColor      = new Color32(0xC9, 0xB4, 0x8A, 0x66);
-    public Color slotFrameHover      = new Color32(0xF2, 0xE2, 0xB8, 0xFF);
+    public Color slotFrameHover      = new Color32(0xF2, 0xC2, 0x00, 0xFF);
     [Tooltip("Tints the brass coin behind the count; the sprite darkens the inside and keeps a light rim.")]
     public Color badgeColor          = new Color32(0xC9, 0xB4, 0x8A, 0xF2);
     public Color badgeTextColor      = new Color32(0xF5, 0xEC, 0xD6, 0xFF);
@@ -98,13 +111,13 @@ public class InventoryTheme : ScriptableObject
     public Sprite iconExpand;
 
     [Header("Dialog")]
-    public Color dialogSpeakerColor      = new Color32(0xF2, 0xD7, 0x8C, 0xFF);
+    public Color dialogSpeakerColor      = new Color32(0xF2, 0xC2, 0x00, 0xFF);
     public Color dialogTextColor         = new Color32(0xF5, 0xEE, 0xDF, 0xFF);
     public Color dialogOptionColor       = new Color32(0xE8, 0xDC, 0xC0, 0x99);
     public Color dialogOptionSelected    = new Color32(0xFF, 0xF6, 0xE0, 0xFF);
     public Color dialogOptionVisited     = new Color32(0x9A, 0x96, 0x8C, 0x99);
     public Color dialogDiamondColor      = new Color32(0xC9, 0xB4, 0x8A, 0x80);
-    public Color dialogDiamondSelected   = new Color32(0xF2, 0xE2, 0xB8, 0xFF);
+    public Color dialogDiamondSelected   = new Color32(0xF2, 0xC2, 0x00, 0xFF);
     public Color dialogShadowColor       = new Color(0f, 0.02f, 0.04f, 0.85f);
     public Color dialogGradientColor     = new Color(0f, 0.03f, 0.06f, 0.75f);
     public Color dialogLetterboxColor    = new Color(0f, 0.01f, 0.02f, 1f);
@@ -123,7 +136,7 @@ public class InventoryTheme : ScriptableObject
     [Header("Zone banner")]
     public Color zoneBannerTitleColor    = new Color32(0xF5, 0xEE, 0xDF, 0xFF);
     public Color zoneBannerSubtitleColor = new Color32(0xE8, 0xDC, 0xC0, 0xCC);
-    public Color zoneBannerOrnamentColor = new Color32(0xC9, 0xB4, 0x8A, 0xE6);
+    public Color zoneBannerOrnamentColor = new Color32(0xF2, 0xC2, 0x00, 0xE6);
     [Tooltip("Canvas units at 1920×1080, from the top edge to the zone name.")]
     public float zoneBannerTop           = 110f;
     public float zoneBannerTitleFontSize = 40f;
@@ -149,7 +162,7 @@ public class InventoryTheme : ScriptableObject
     [Tooltip("Inputs the player does not have enough of, and the reason a trade is off.")]
     public Color tradeShortageColor  = new Color32(0xE8, 0x80, 0x6A, 0xFF);
     public Color tradeRowSelected    = new Color32(0xE8, 0xDC, 0xC0, 0x26);
-    public Color tradeButtonColor    = new Color32(0xC9, 0xB4, 0x8A, 0xF2);
+    public Color tradeButtonColor    = new Color32(0xF2, 0xC2, 0x00, 0xF2);
     public Color tradeButtonDisabled = new Color(1f, 1f, 1f, 0.10f);
     public Color tradeButtonText     = new Color32(0x06, 0x20, 0x2E, 0xFF);
     [Tooltip("Full-screen shade behind the trade window.")]
@@ -177,16 +190,95 @@ public class InventoryTheme : ScriptableObject
     [Range(0f, 1f)] public float bubbleAlpha = 0.45f;
 
     private static InventoryTheme _fallback;
+    private static InventoryTheme _loaded;
+    private static bool _creatingFallback;
+
+    public bool IsOutdated => revision < CurrentRevision;
+
+    public TextStyleSpec Style(TextTier tier)
+    {
+        switch (tier)
+        {
+            case TextTier.Title:   return title ??= TextStyleSpec.DefaultTitle();
+            case TextTier.Heading: return heading ??= TextStyleSpec.DefaultHeading();
+            case TextTier.Caption: return caption ??= TextStyleSpec.DefaultCaption();
+            default:               return body ??= TextStyleSpec.DefaultBody();
+        }
+    }
+
+    // Called when the asset is created from the Create menu; those start with the current defaults.
+    private void Reset() => revision = CurrentRevision;
+
+    // Views built at runtime without a serialized theme (pause menu, world labels) take the first theme asset that
+    // a scene loaded, so they get the fonts too.
+    private void OnEnable()
+    {
+        if (_creatingFallback || _loaded != null) return;
+#if UNITY_EDITOR
+        if (!UnityEditor.EditorUtility.IsPersistent(this)) return;
+#endif
+        _loaded = this;
+    }
 
     // Panels keep working (with the default colours and no sprites) when the setup has not assigned a theme yet.
     public static InventoryTheme OrDefault(InventoryTheme theme)
     {
         if (theme != null) return theme;
+        if (_loaded != null) return _loaded;
         if (_fallback == null)
         {
-            _fallback = CreateInstance<InventoryTheme>();
+            _creatingFallback = true;
+            try { _fallback = CreateInstance<InventoryTheme>(); }
+            finally { _creatingFallback = false; }
+            _fallback.revision = CurrentRevision;
             _fallback.hideFlags = HideFlags.HideAndDontSave;
         }
         return _fallback;
     }
+
+    // Brings an older asset to the current defaults. A colour still at the default of its revision is replaced; one
+    // that differs was tuned by hand and is kept — both are reported. Text levels are new fields and come from their
+    // initializers.
+    public List<string> Upgrade()
+    {
+        var report = new List<string>();
+        if (!IsOutdated) return report;
+
+        if (revision < 1)
+        {
+            Color yellow = TextStyleSpec.StencilYellow;
+            slotFrameHover = UpgradeColor("slotFrameHover", slotFrameHover, new Color32(0xF2, 0xE2, 0xB8, 0xFF), yellow, report);
+            dialogSpeakerColor = UpgradeColor("dialogSpeakerColor", dialogSpeakerColor, new Color32(0xF2, 0xD7, 0x8C, 0xFF), yellow, report);
+            dialogDiamondSelected = UpgradeColor("dialogDiamondSelected", dialogDiamondSelected, new Color32(0xF2, 0xE2, 0xB8, 0xFF), yellow, report);
+            zoneBannerOrnamentColor = UpgradeColor("zoneBannerOrnamentColor", zoneBannerOrnamentColor,
+                                                   new Color32(0xC9, 0xB4, 0x8A, 0xE6), WithAlpha(yellow, 0xE6), report);
+            tradeButtonColor = UpgradeColor("tradeButtonColor", tradeButtonColor,
+                                            new Color32(0xC9, 0xB4, 0x8A, 0xF2), WithAlpha(yellow, 0xF2), report);
+            title ??= TextStyleSpec.DefaultTitle();
+            heading ??= TextStyleSpec.DefaultHeading();
+            body ??= TextStyleSpec.DefaultBody();
+            caption ??= TextStyleSpec.DefaultCaption();
+        }
+        report.Add($"revision {revision} → {CurrentRevision}");
+        revision = CurrentRevision;
+        return report;
+    }
+
+    private static Color WithAlpha(Color color, byte alpha) => new Color(color.r, color.g, color.b, alpha / 255f);
+
+    private static Color UpgradeColor(string name, Color value, Color oldDefault, Color newDefault, List<string> report)
+    {
+        if (SameColor(value, oldDefault))
+        {
+            report.Add($"{name} → {ColorUtility.ToHtmlStringRGBA(newDefault)}");
+            return newDefault;
+        }
+        report.Add($"{name} {ColorUtility.ToHtmlStringRGBA(value)} kept (tuned by hand)");
+        return value;
+    }
+
+    // Colours go through float YAML; 1/512 is below one 8-bit step.
+    private static bool SameColor(Color a, Color b) =>
+        Mathf.Abs(a.r - b.r) < 0.002f && Mathf.Abs(a.g - b.g) < 0.002f &&
+        Mathf.Abs(a.b - b.b) < 0.002f && Mathf.Abs(a.a - b.a) < 0.002f;
 }

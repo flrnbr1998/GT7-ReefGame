@@ -2,6 +2,16 @@ using UnityEngine;
 
 public class PCInputService : IInputService
 {
+    // Degrees per unit of the "Mouse X/Y" axes (InputManager sensitivity 0.1 → 0.25° per pixel at sensitivity 1).
+    private const float LookDegreesPerUnit = 2.5f;
+
+    private readonly ISettingsStore _settings;
+
+    public PCInputService(ISettingsStore settings)
+    {
+        _settings = settings;
+    }
+
     public bool IsMovementEnabled { get; private set; } = true;
 
     public void SetMovementEnabled(bool enabled) => IsMovementEnabled = enabled;
@@ -9,12 +19,35 @@ public class PCInputService : IInputService
     // Pickup is gated with movement so clicks on an open panel never reach trash behind it.
     public bool IsPickupTriggered() => IsMovementEnabled && Input.GetMouseButtonDown(0);
 
+    // The one place that decides where clicks aim: the crosshair while mouse look holds the cursor.
     public Ray GetPointerRay()
     {
         Camera cam = PS_TiltFive.Core.CameraHelper.Main;
         if (cam == null) return default;
-        return cam.ScreenPointToRay(Input.mousePosition);
+        Vector3 screenPoint = Cursor.lockState == CursorLockMode.Locked
+            ? new Vector3(cam.pixelWidth * 0.5f, cam.pixelHeight * 0.5f, 0f)
+            : Input.mousePosition;
+        return cam.ScreenPointToRay(screenPoint);
     }
+
+    public Vector2 GetLookDelta()
+    {
+        if (!IsMovementEnabled || Cursor.lockState != CursorLockMode.Locked) return Vector2.zero;
+        float sensitivity = _settings != null ? Mathf.Max(0.05f, _settings.MouseSensitivity) : 1f;
+        var delta = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * (LookDegreesPerUnit * sensitivity);
+        if (_settings != null && _settings.InvertY) delta.y = -delta.y;
+        return delta;
+    }
+
+    public float GetVerticalSwimAxis()
+    {
+        if (!IsMovementEnabled) return 0f;
+        bool up = Input.GetKey(KeyCode.Space);
+        bool down = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) || Input.GetKey(KeyCode.C);
+        return (up ? 1f : 0f) - (down ? 1f : 0f);
+    }
+
+    public float GetCameraZoom() => IsMovementEnabled ? Input.mouseScrollDelta.y : 0f;
 
     public Vector2 GetMovementAxis() =>
         IsMovementEnabled

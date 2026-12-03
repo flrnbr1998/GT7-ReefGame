@@ -2,7 +2,8 @@ using System;
 using UnityEngine;
 using VContainer.Unity;
 
-// Escape while swimming freely opens the pause menu: Weiterspielen / Speichern / Hauptmenü / Beenden.
+// Escape while swimming freely opens the pause menu: Weiterspielen / Speichern / mouse sensitivity / invert Y /
+// Hauptmenü / Beenden.
 // Dialogs, the trade menu and the inventory lock movement, so their own Escape keeps working there.
 public class PauseMenuController : ITickable, IDisposable
 {
@@ -12,6 +13,7 @@ public class PauseMenuController : ITickable, IDisposable
     private readonly IHUDService _hud;
     private readonly IDialogService _dialogs;
     private readonly IReefTradeService _trade;
+    private readonly ISettingsStore _settings;
     private PauseMenuView _view;
     private float _timeScaleBefore = 1f;
     private int _openedFrame = -1;
@@ -19,8 +21,9 @@ public class PauseMenuController : ITickable, IDisposable
     public bool IsOpen { get; private set; }
 
     public PauseMenuController(IInputService input, SaveGameDirector saving, ISceneFlow flow, IHUDService hud,
-                               IDialogService dialogs, IReefTradeService trade)
+                               IDialogService dialogs, IReefTradeService trade, ISettingsStore settings)
     {
+        _settings = settings;
         _input = input;
         _saving = saving;
         _flow = flow;
@@ -47,14 +50,33 @@ public class PauseMenuController : ITickable, IDisposable
 
     private void Open()
     {
-        if (_view == null) _view = PauseMenuView.Create(Resume, Save, ToMainMenu, Quit);
+        if (_view == null) _view = PauseMenuView.Create(Resume, Save, CycleSensitivity, ToggleInvertY, ToMainMenu, Quit);
         IsOpen = true;
         _openedFrame = Time.frameCount;
         _timeScaleBefore = Time.timeScale > 0f ? Time.timeScale : 1f;
         Time.timeScale = 0f;
         _input.SetMovementEnabled(false);
         _view.Show(_flow.CanReturnToMainMenu);
+        RefreshMouseSettings();
     }
+
+    private void CycleSensitivity()
+    {
+        _settings.MouseSensitivity = MouseSensitivity.Cycle(_settings.MouseSensitivity);
+        _settings.Save();
+        RefreshMouseSettings();
+    }
+
+    private void ToggleInvertY()
+    {
+        _settings.InvertY = !_settings.InvertY;
+        _settings.Save();
+        RefreshMouseSettings();
+    }
+
+    private void RefreshMouseSettings() =>
+        _view.SetMouseSettings("Maus: " + MouseSensitivity.Format(_settings.MouseSensitivity),
+            "Maus Y invertieren: " + (_settings.InvertY ? "An" : "Aus"));
 
     private void Resume()
     {

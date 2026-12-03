@@ -113,8 +113,8 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
             _itemLines.Add(line);
             if (line.GapBefore) y -= 28f;
             int index = i;
-            TMP_Text text = Text(_itemList, line.Label, 26f, line.Enabled ? _t.text : _t.inactive, TextAlignmentOptions.Left);
-            text.characterSpacing = 6f;
+            TMP_Text text = Text(_itemList, line.Label, TextTier.Heading, 26f, line.Enabled ? _t.text : _t.inactive,
+                                 TextAlignmentOptions.Left, spacing: 6f);
             Place(text.rectTransform, new Vector2(28f, y), new Vector2(420f, 40f), new Vector2(0f, 1f));
             Image marker = Img(_itemList, _t.diamondOrnament, _t.accent);
             Place(marker.rectTransform, new Vector2(0f, y - 12f), new Vector2(16f, 16f), new Vector2(0f, 1f));
@@ -162,12 +162,12 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
             portrait.raycastTarget = false;
             Place(portrait.rectTransform, new Vector2(12f, -12f), new Vector2(72f, 72f), new Vector2(0f, 1f));
 
-            TMP_Text name = Text(card.rectTransform, slot.PlayerName, 24f, slot.Corrupted ? _t.accent : _t.text, TextAlignmentOptions.Left);
+            TMP_Text name = Text(card.rectTransform, slot.PlayerName, TextTier.Heading, 24f, slot.Corrupted ? _t.accent : _t.text, TextAlignmentOptions.Left);
             Place(name.rectTransform, new Vector2(100f, -10f), new Vector2(300f, 30f), new Vector2(0f, 1f));
             string details = slot.Corrupted
                 ? slot.Problem
                 : $"{PlayerAnimalNames.DisplayName(slot.Animal)} · {slot.ReefStateWord}\n{slot.PlayTime} · {slot.LastPlayed}";
-            TMP_Text info = Text(card.rectTransform, details, 16f, _t.textMuted, TextAlignmentOptions.TopLeft);
+            TMP_Text info = Text(card.rectTransform, details, TextTier.Caption, 16f, _t.textMuted, TextAlignmentOptions.TopLeft);
             Place(info.rectTransform, new Vector2(100f, -42f), new Vector2(300f, 48f), new Vector2(0f, 1f));
 
             if (!slot.Corrupted)
@@ -180,7 +180,7 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
                 fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
             }
 
-            TMP_Text delete = Text(card.rectTransform, "×", 30f, _t.textMuted, TextAlignmentOptions.Center);
+            TMP_Text delete = Text(card.rectTransform, "×", TextTier.Body, 30f, _t.textMuted, TextAlignmentOptions.Center);
             delete.raycastTarget = true;
             Place(delete.rectTransform, new Vector2(-10f, -48f), new Vector2(36f, 36f), new Vector2(1f, 1f));
             MenuPointerTarget deleteTarget = delete.gameObject.AddComponent<MenuPointerTarget>();
@@ -302,8 +302,7 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
         _characterScreen = NewScreen("Character");
         BuildCharacterScreen();
 
-        _status = Text(_root, string.Empty, 20f, _t.textMuted, TextAlignmentOptions.Center);
-        _status.fontStyle = FontStyles.Italic;
+        _status = Text(_root, string.Empty, TextTier.Caption, 20f, _t.textMuted, TextAlignmentOptions.Center, FontStyles.Italic);
         Place(_status.rectTransform, new Vector2(0f, Letterbox + 70f), new Vector2(1200f, 34f), new Vector2(0.5f, 0f));
 
         BuildConfirm();
@@ -328,16 +327,14 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
 
     private void BuildTitle(RectTransform parent)
     {
-        TMP_Text title = Text(parent, _title, 120f, _t.brass, TextAlignmentOptions.Left);
-        title.fontStyle = FontStyles.Bold;
-        title.characterSpacing = 18f;
-        title.fontMaterial = TextShadow.CreateMaterial(title, new Color(0f, 0f, 0f, 0.8f), "MenuTitleShadow");
+        TMP_Text title = Text(parent, _title, TextTier.Title, 120f, _t.brass, TextAlignmentOptions.Left, FontStyles.Bold, 18f);
+        ThemeText.Shadow(title, new Color(0f, 0f, 0f, 0.8f));
         Place(title.rectTransform, new Vector2(LeftMargin, -230f), new Vector2(700f, 140f), new Vector2(0f, 1f));
 
         Image left = Img(parent, _t.diamondOrnament, _t.brass);
         Place(left.rectTransform, new Vector2(LeftMargin + 4f, -386f), new Vector2(14f, 14f), new Vector2(0f, 1f));
-        TMP_Text subtitle = Text(parent, _subtitle.ToUpperInvariant(), 20f, _t.text, TextAlignmentOptions.Left);
-        subtitle.characterSpacing = 8f;
+        TMP_Text subtitle = Text(parent, _subtitle.ToUpperInvariant(), TextTier.Caption, 20f, _t.text, TextAlignmentOptions.Left,
+                                 spacing: 8f);
         Place(subtitle.rectTransform, new Vector2(LeftMargin + 30f, -376f), new Vector2(520f, 34f), new Vector2(0f, 1f));
         Image line = Img(parent, _t.dividerLine, _t.brass);
         Place(line.rectTransform, new Vector2(LeftMargin, -416f), new Vector2(420f, 3f), new Vector2(0f, 1f));
@@ -345,21 +342,20 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
 
     private void BuildCharacterScreen()
     {
-        TMP_Text heading = Text(_characterScreen, "ERSCHEINUNG", 52f, _t.text, TextAlignmentOptions.Left);
-        heading.characterSpacing = 10f;
-        heading.fontStyle = FontStyles.Bold;
+        TMP_Text heading = Text(_characterScreen, "ERSCHEINUNG", TextTier.Title, 52f, _t.text, TextAlignmentOptions.Left,
+                                FontStyles.Bold, 10f);
         Place(heading.rectTransform, new Vector2(70f, -Letterbox - 20f), new Vector2(520f, 64f), new Vector2(0f, 1f));
-        TMP_Text sub = Text(_characterScreen, "CHARAKTERERSTELLUNG", 22f, _t.textMuted, TextAlignmentOptions.Left);
-        sub.characterSpacing = 6f;
+        TMP_Text sub = Text(_characterScreen, "CHARAKTERERSTELLUNG", TextTier.Heading, 22f, _t.textMuted,
+                            TextAlignmentOptions.Left, spacing: 6f);
         Place(sub.rectTransform, new Vector2(600f, -Letterbox - 40f), new Vector2(520f, 34f), new Vector2(0f, 1f));
 
         RectTransform panel = Panel(_characterScreen, null, null);
         Image tab = Img(panel, null, _t.tabActive);
         Place(tab.rectTransform, new Vector2(20f, -20f), new Vector2(PanelWidth - 40f, 40f), new Vector2(0f, 1f));
-        TMP_Text tabLabel = Text(tab.rectTransform, "BASIS", 20f, _t.text, TextAlignmentOptions.Center);
-        tabLabel.characterSpacing = 6f;
+        TMP_Text tabLabel = Text(tab.rectTransform, "BASIS", TextTier.Heading, 20f, _t.text, TextAlignmentOptions.Center,
+                                 spacing: 6f);
         Stretch(tabLabel.rectTransform);
-        TMP_Text hint = Text(tab.rectTransform, "Q  E", 16f, _t.textMuted, TextAlignmentOptions.Right);
+        TMP_Text hint = Text(tab.rectTransform, "Q  E", TextTier.Caption, 16f, _t.textMuted, TextAlignmentOptions.Right);
         Stretch(hint.rectTransform, 12f);
         _characterRows = Area(panel, "Rows", new Vector2(20f, -80f), new Vector2(PanelWidth - 40f, 400f));
 
@@ -369,7 +365,7 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
 
         TMP_Text keys = Text(_characterScreen,
             "<b>↑↓</b> Auswahl   ·   <b>←→</b> Ändern   ·   <b>Mausrad</b> Zoom   ·   <b>Ziehen / A D</b> Drehen   ·   <b>Enter</b> Ins Riff   ·   <b>Esc</b> Zurück",
-            18f, _t.text, TextAlignmentOptions.Center);
+            TextTier.Caption, 18f, _t.text, TextAlignmentOptions.Center);
         Place(keys.rectTransform, new Vector2(0f, Letterbox + 18f), new Vector2(1500f, 32f), new Vector2(0.5f, 0f));
     }
 
@@ -390,14 +386,15 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
             target.Entered = () => OnRowHovered?.Invoke(index);
             target.Clicked = () => OnRowClicked?.Invoke(index);
 
-            row.Label = Text(row.Background.rectTransform, lines[i].Label, 15f, _t.textMuted, TextAlignmentOptions.TopLeft);
-            row.Label.characterSpacing = 4f;
+            row.Label = Text(row.Background.rectTransform, lines[i].Label, TextTier.Heading, 15f, _t.textMuted,
+                             TextAlignmentOptions.TopLeft, spacing: 4f);
             Place(row.Label.rectTransform, new Vector2(14f, -6f), new Vector2(300f, 22f), new Vector2(0f, 1f));
 
             if (lines[i].IsTextInput) BuildNameInput(row);
             else
             {
-                row.Value = Text(row.Background.rectTransform, lines[i].Value, 22f, _t.text, TextAlignmentOptions.BottomRight);
+                row.Value = Text(row.Background.rectTransform, lines[i].Value, TextTier.Body, 22f, _t.text,
+                                 TextAlignmentOptions.BottomRight, FontStyles.Bold);
                 Place(row.Value.rectTransform, new Vector2(-40f, 6f), new Vector2(280f, 30f), new Vector2(1f, 0f));
             }
 
@@ -431,10 +428,10 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
         var area = new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D));
         area.transform.SetParent(go.transform, false);
         Stretch((RectTransform)area.transform);
-        TMP_Text text = Text((RectTransform)area.transform, string.Empty, 22f, _t.text, TextAlignmentOptions.Right);
+        TMP_Text text = Text((RectTransform)area.transform, string.Empty, TextTier.Body, 22f, _t.text, TextAlignmentOptions.Right);
         Stretch(text.rectTransform);
-        TMP_Text placeholder = Text((RectTransform)area.transform, "Name eingeben …", 22f, _t.inactive, TextAlignmentOptions.Right);
-        placeholder.fontStyle = FontStyles.Italic;
+        TMP_Text placeholder = Text((RectTransform)area.transform, "Name eingeben …", TextTier.Body, 22f, _t.inactive,
+                                    TextAlignmentOptions.Right, FontStyles.Italic);
         Stretch(placeholder.rectTransform);
 
         _nameInput = go.AddComponent<TMP_InputField>();
@@ -465,7 +462,7 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
         Image box = Img(_confirm, _t.panelGradient, _t.deepTop);
         Place(box.rectTransform, Vector2.zero, new Vector2(640f, 220f), new Vector2(0.5f, 0.5f));
         box.gameObject.AddComponent<Outline>().effectColor = _t.brass;
-        _confirmText = Text(box.rectTransform, string.Empty, 24f, _t.text, TextAlignmentOptions.Center);
+        _confirmText = Text(box.rectTransform, string.Empty, TextTier.Body, 24f, _t.text, TextAlignmentOptions.Center);
         Place(_confirmText.rectTransform, new Vector2(0f, -24f), new Vector2(580f, 110f), new Vector2(0.5f, 1f));
         TMP_Text yes = Arrow(box.rectTransform, "JA  ⏎", new Vector2(-120f, 24f));
         yes.GetComponent<MenuPointerTarget>().Clicked = () => OnConfirmAnswered?.Invoke(true);
@@ -545,11 +542,11 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
         outline.effectDistance = new Vector2(2f, -2f);
         if (heading != null)
         {
-            TMP_Text title = Text(panel.rectTransform, heading, 34f, _t.text, TextAlignmentOptions.Left);
-            title.characterSpacing = 8f;
+            TMP_Text title = Text(panel.rectTransform, heading, TextTier.Heading, 34f, _t.text, TextAlignmentOptions.Left,
+                                  spacing: 8f);
             Place(title.rectTransform, new Vector2(20f, -24f), new Vector2(PanelWidth - 40f, 44f), new Vector2(0f, 1f));
-            TMP_Text sub = Text(panel.rectTransform, caption, 16f, _t.textMuted, TextAlignmentOptions.Left);
-            sub.characterSpacing = 6f;
+            TMP_Text sub = Text(panel.rectTransform, caption, TextTier.Caption, 16f, _t.textMuted, TextAlignmentOptions.Left,
+                                spacing: 6f);
             Place(sub.rectTransform, new Vector2(20f, -72f), new Vector2(PanelWidth - 40f, 24f), new Vector2(0f, 1f));
             TMP_Text back = Arrow(panel.rectTransform, "‹ ZURÜCK  Esc", new Vector2(-20f, -28f));
             back.alignment = TextAlignmentOptions.Right;
@@ -574,15 +571,14 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
         Image pill = Img(parent, _t.keyCapSprite, _t.keyCap);
         pill.type = _t.keyCapSprite != null ? Image.Type.Sliced : Image.Type.Simple;
         Place(pill.rectTransform, bottomCentre, new Vector2(320f, 40f), new Vector2(0.5f, 0f));
-        TMP_Text text = Text(pill.rectTransform, label, 18f, color, TextAlignmentOptions.Center);
-        text.characterSpacing = 3f;
+        TMP_Text text = Text(pill.rectTransform, label, TextTier.Heading, 18f, color, TextAlignmentOptions.Center, spacing: 3f);
         Stretch(text.rectTransform);
         return pill.gameObject.AddComponent<MenuPointerTarget>();
     }
 
     private TMP_Text Arrow(RectTransform parent, string label, Vector2 anchoredPosition)
     {
-        TMP_Text text = Text(parent, label, 26f, _t.text, TextAlignmentOptions.Center);
+        TMP_Text text = Text(parent, label, TextTier.Heading, 26f, _t.text, TextAlignmentOptions.Center);
         text.raycastTarget = true;
         text.rectTransform.anchorMin = text.rectTransform.anchorMax = text.rectTransform.pivot = new Vector2(1f, 0.5f);
         text.rectTransform.sizeDelta = new Vector2(30f, 40f);
@@ -597,14 +593,14 @@ public class MainMenuView : MonoBehaviour, IMainMenuView
         return entry != null ? entry.portrait : null;
     }
 
-    private static TMP_Text Text(RectTransform parent, string text, float size, Color color, TextAlignmentOptions alignment)
+    private TMP_Text Text(RectTransform parent, string text, TextTier tier, float size, Color color,
+                          TextAlignmentOptions alignment, FontStyles style = FontStyles.Normal, float spacing = 0f)
     {
         var go = new GameObject("Text", typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var label = go.AddComponent<TextMeshProUGUI>();
         label.text = text;
-        label.fontSize = size;
-        label.color = color;
+        ThemeText.Apply(label, tier, size, color, style, spacing, _t);
         label.alignment = alignment;
         label.raycastTarget = false;
         label.enableWordWrapping = true;

@@ -3,11 +3,20 @@ using UnityEngine;
 public interface IInputService
 {
     bool IsPickupTriggered();
+    // Through the crosshair (screen centre) while the cursor is locked, else through the mouse pointer.
     Ray GetPointerRay();
 
     bool IsMovementEnabled { get; }
     void SetMovementEnabled(bool enabled);
+    // x = sideways (A/D), y = forward/back (W/S); zero while movement is disabled.
     Vector2 GetMovementAxis();
+    // Mouse look in degrees this frame (x = right, y = up), sensitivity and invert-Y applied. Zero while movement
+    // is disabled or the cursor is free.
+    Vector2 GetLookDelta();
+    // Space = +1 (up), Ctrl / C = -1 (down); zero while movement is disabled.
+    float GetVerticalSwimAxis();
+    // Mouse wheel steps for the follow camera's zoom (positive = towards the screen); zero while movement is disabled.
+    float GetCameraZoom();
 
     bool IsInventoryToggleTriggered();
     bool IsInventoryTabNextTriggered();

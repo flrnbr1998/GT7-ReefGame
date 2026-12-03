@@ -13,13 +13,13 @@ using UnityEngine;
 //   • the turtle and manta ray prefabs also get a QuestNpcHandler with their story chain (Assets/Quests/TurtleDialog,
 //     MantaDialog from Riff → Create Example Dialogs, run that first). The AnimalQuestGiver then stays silent as an
 //     interactable and the handler combines story and courier offer, like on the story crab. Older scene-only
-//     QuestNpcHandler overrides on instances of these prefabs (the test turtle) are removed, so there is one per animal.
+//     QuestNpcHandler overrides on instances of these prefabs (the test turtle with the old QuestDialog) are removed, so
+//     there is one per animal; the player's own model (a turtle instance under FishPlayer) is stripped again.
 // Re-running replaces label and "!" and keeps an existing look target, so nothing is doubled.
 public static class AnimalQuestGiverSetup
 {
     private const string PrefabFolder = "Assets/Art/Animals";
     private const string ConfigPath = "Assets/Settings/QuestCourierConfig.asset";
-    private const string FontPath = "Assets/ThirdParty/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
 
     // World-space talk range of the story givers; the trigger radius is local, so it is divided by the root scale.
     private static readonly Dictionary<AnimalType, float> StoryTalkRadius = new Dictionary<AnimalType, float>
@@ -35,7 +35,7 @@ public static class AnimalQuestGiverSetup
     public static void Setup()
     {
         var report = new List<string>();
-        _font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
+        _font = ThemeText.FontOf(TextTier.Body);
         _alertIcon = AssetDatabase.LoadAssetAtPath<Sprite>(ReefMapBaker.QuestGiverPath);
         if (_alertIcon == null) report.Add($"{ReefMapBaker.QuestGiverPath} missing (Riff → Bake Reef Map) — the \"!\" is a text fallback");
 
@@ -45,6 +45,9 @@ public static class AnimalQuestGiverSetup
         foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { PrefabFolder }))
             SetupPrefab(AssetDatabase.GUIDToAssetPath(guid), report);
 
+        // The player's own model is a turtle prefab instance: it must not inherit the story chain added above.
+        PlayerController player = Object.FindObjectOfType<PlayerController>(true);
+        if (player != null) PlayerControlsSetup.StripOwnModel(player, report);
         SetupSceneAnimals(report);
         AssetDatabase.SaveAssets();
         Debug.Log("[AnimalQuestGiverSetup]\n  " + string.Join("\n  ", report));
@@ -179,17 +182,22 @@ public static class AnimalQuestGiverSetup
         return $" + story chain {chain.SpeakerName} ({worldRadius:0} m)";
     }
 
+    // Removes every scene-only (added) QuestNpcHandler on an instance whose prefab carries the story chain now —
+    // regardless of how many handlers the instance has, so it also works when the prefab handler was added in the
+    // same run. The story crab keeps its added handler: its prefab has none.
     private static void RemoveSceneOnlyStoryOverrides(GameObject animal, List<string> report)
     {
         if (!PrefabUtility.IsPartOfPrefabInstance(animal)) return;
-        QuestNpcHandler[] handlers = animal.GetComponents<QuestNpcHandler>();
-        if (handlers.Length < 2) return;
-        foreach (QuestNpcHandler handler in handlers)
+        var source = PrefabUtility.GetCorrespondingObjectFromSource(animal);
+        if (source == null || source.GetComponent<QuestNpcHandler>() == null) return;
+        foreach (QuestNpcHandler handler in animal.GetComponents<QuestNpcHandler>())
         {
             if (!PrefabUtility.IsAddedComponentOverride(handler)) continue;
+            Object old = new SerializedObject(handler).FindProperty("_dialog").objectReferenceValue;
+            string dialog = old != null ? AssetDatabase.GetAssetPath(old) : "none";
             Undo.DestroyObjectImmediate(handler);
             EditorSceneManager.MarkSceneDirty(animal.scene);
-            report.Add($"scene '{animal.name}': removed an older scene-only QuestNpcHandler (the prefab carries the story chain now) — save the scene");
+            report.Add($"scene '{animal.name}': removed an older scene-only QuestNpcHandler (dialog {dialog}); the prefab carries the story chain now — save the scene");
         }
     }
 

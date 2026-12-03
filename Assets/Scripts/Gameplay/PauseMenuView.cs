@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // Passive view of the pause menu, built at runtime (no scene setup step): dimmed screen, a panel in the
-// inventory's deep-sea colours, four buttons and a status line.
+// inventory's deep-sea colours, the buttons, two mouse settings and a status line.
 public class PauseMenuView : MonoBehaviour
 {
     private const int SortingOrder = 500;
@@ -13,14 +13,19 @@ public class PauseMenuView : MonoBehaviour
     private const float ButtonHeight = 52f;
     private const float Spacing = 12f;
 
+    private const int ButtonCount = 6;
+
     private Button _menuButton;
     private TMP_Text _status;
+    private TMP_Text _sensitivityLabel;
+    private TMP_Text _invertLabel;
 
-    public static PauseMenuView Create(Action resume, Action save, Action mainMenu, Action quit)
+    public static PauseMenuView Create(Action resume, Action save, Action sensitivity, Action invertY, Action mainMenu,
+                                       Action quit)
     {
         var root = new GameObject("PauseMenu", typeof(RectTransform));
         var view = root.AddComponent<PauseMenuView>();
-        view.Build(resume, save, mainMenu, quit);
+        view.Build(resume, save, sensitivity, invertY, mainMenu, quit);
         root.SetActive(false);
         return view;
     }
@@ -36,7 +41,13 @@ public class PauseMenuView : MonoBehaviour
 
     public void SetStatus(string text) => _status.text = text;
 
-    private void Build(Action resume, Action save, Action mainMenu, Action quit)
+    public void SetMouseSettings(string sensitivity, string invertY)
+    {
+        _sensitivityLabel.text = sensitivity;
+        _invertLabel.text = invertY;
+    }
+
+    private void Build(Action resume, Action save, Action sensitivity, Action invertY, Action mainMenu, Action quit)
     {
         InventoryTheme theme = InventoryTheme.OrDefault(null);
         var canvas = gameObject.AddComponent<Canvas>();
@@ -54,21 +65,24 @@ public class PauseMenuView : MonoBehaviour
 
         Image panel = AddImage(transform, "Panel", theme.deepTop);
         RectTransform panelRect = panel.rectTransform;
-        panelRect.sizeDelta = new Vector2(PanelWidth, 4 * (ButtonHeight + Spacing) + 150f);
+        panelRect.sizeDelta = new Vector2(PanelWidth, ButtonCount * (ButtonHeight + Spacing) + 150f);
         var outline = panel.gameObject.AddComponent<Outline>();
         outline.effectColor = theme.brass;
         outline.effectDistance = new Vector2(2f, -2f);
 
-        TMP_Text title = AddText(panelRect, "Title", "PAUSE", 34f, theme.text, FontStyles.Bold);
-        Place(title.rectTransform, -28f, 48f);
+        TMP_Text title = AddText(panelRect, "Title", "PAUSE", TextTier.Title, 40f, theme.text, FontStyles.Bold, theme);
+        ThemeText.Shadow(title, theme.dialogShadowColor);
+        Place(title.rectTransform, -24f, 56f);
 
         float y = -96f;
         AddButton(panelRect, "Weiterspielen", resume, theme, ref y);
         AddButton(panelRect, "Speichern", save, theme, ref y);
+        _sensitivityLabel = AddButton(panelRect, "Maus", sensitivity, theme, ref y).GetComponentInChildren<TMP_Text>();
+        _invertLabel = AddButton(panelRect, "Maus Y", invertY, theme, ref y).GetComponentInChildren<TMP_Text>();
         _menuButton = AddButton(panelRect, "Hauptmenü", mainMenu, theme, ref y);
         AddButton(panelRect, "Beenden", quit, theme, ref y);
 
-        _status = AddText(panelRect, "Status", string.Empty, 18f, theme.textMuted, FontStyles.Italic);
+        _status = AddText(panelRect, "Status", string.Empty, TextTier.Caption, 18f, theme.textMuted, FontStyles.Italic, theme);
         Place(_status.rectTransform, y - 4f, 30f);
     }
 
@@ -85,7 +99,7 @@ public class PauseMenuView : MonoBehaviour
         button.colors = colors;
         button.onClick.AddListener(() => onClick?.Invoke());
 
-        TMP_Text text = AddText(background.rectTransform, "Label", label, 24f, theme.text, FontStyles.Normal);
+        TMP_Text text = AddText(background.rectTransform, "Label", label, TextTier.Heading, 24f, theme.text, FontStyles.Normal, theme);
         Stretch(text.rectTransform);
         y -= ButtonHeight + Spacing;
         return button;
@@ -100,15 +114,14 @@ public class PauseMenuView : MonoBehaviour
         return image;
     }
 
-    private static TMP_Text AddText(Transform parent, string name, string text, float size, Color color, FontStyles style)
+    private static TMP_Text AddText(Transform parent, string name, string text, TextTier tier, float size, Color color,
+                                    FontStyles style, InventoryTheme theme)
     {
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var label = go.AddComponent<TextMeshProUGUI>();
         label.text = text;
-        label.fontSize = size;
-        label.color = color;
-        label.fontStyle = style;
+        ThemeText.Apply(label, tier, size, color, style, 0f, theme);
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
         return label;

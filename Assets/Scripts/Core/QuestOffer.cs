@@ -8,8 +8,7 @@ public enum ProceduralQuestKind
 
 public enum QuestOfferState { Pending, Accepted, Completed, Withdrawn }
 
-// ReefReset: the wellness-0 reset cleared the reef; it withdraws accepted offers too instead of completing them.
-public enum OfferWithdrawReason { None, Expired, CauseResolved, Declined, ReefReset }
+public enum OfferWithdrawReason { None, Expired, CauseResolved, Declined }
 
 // One generated quest as it is offered to the player, plus the facts a dialog needs to phrase it.
 // Created by ProceduralQuestDirector; Quest is registered in the quest log (QuestStatus.Available) while pending.

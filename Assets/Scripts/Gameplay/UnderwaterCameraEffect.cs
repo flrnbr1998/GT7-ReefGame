@@ -138,6 +138,9 @@ public class UnderwaterCameraEffect : MonoBehaviour
     public UnderwaterConfig.WaterLook CurrentLook =>
         _config != null ? _config.LookAt(_clarity) : default;
 
+    // 0 = murky, 1 = clear (blended like CurrentLook); 1 without a config. TrashLocatorEffect brightens in murky water.
+    public float Clarity => _config != null ? _clarity : 1f;
+
     // Runtime-only stronger vignette (e.g. during dialogs, standing in for depth of field); weight 0 = preset value.
     public void SetVignetteOverride(float intensity, float weight)
     {
