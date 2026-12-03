@@ -78,6 +78,15 @@ internal sealed class FakeTradeInput : IInputService
     public bool IsTradeCloseTriggered() => Close;
     public bool IsPauseTriggered() => false;
     public bool IsPauseCloseTriggered() => false;
+    public bool IsPlaceTriggered() => false;
+    public bool IsDecorModeToggleTriggered() => false;
+    public int GetDecorSelectionNumber() => -1;
+    public int GetDecorCycle() => 0;
+    public float GetDecorRotateAxis() => 0f;
+    public float GetDecorTiltAxis() => 0f;
+    public float GetDecorScaleAxis() => 0f;
+    public bool IsDecorAlignToggleTriggered() => false;
+    public bool IsDecorTakeBackTriggered() => false;
     public int GetMenuVertical(bool allowLetters) => 0;
     public int GetMenuHorizontal() => 0;
     public int GetMenuRotate(bool allowLetters) => 0;
@@ -113,6 +122,20 @@ internal static class TradeOffers
     public static TradeOffer Wellness(this TradeOffer offer, float score)
     {
         offer.conditions.Add(new TradeCondition { type = TradeConditionType.WellnessAtLeast, wellness = score });
+        return offer;
+    }
+
+    public static TradeOffer State(this TradeOffer offer, ReefState state)
+    {
+        offer.conditions.Add(new TradeCondition { type = TradeConditionType.ReefStateAtLeast, reefState = state });
+        return offer;
+    }
+
+    public static TradeOffer Decor(string id, string decorId, int amount, params (string trashId, int amount)[] inputs)
+    {
+        TradeOffer offer = Offer(id, CoralType.BubbleCoral, amount, inputs);
+        offer.rewardKind = TradeRewardKind.Decor;
+        offer.rewardDecorId = decorId;
         return offer;
     }
 

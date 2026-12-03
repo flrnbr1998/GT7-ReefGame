@@ -12,9 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 512702dbe007d9244bfc4bc53c6d631b, type: 3}
   m_Name: WellnessConfig
   m_EditorClassIdentifier: 
-  coralValue: 1
-  trashValue: 6
+  coralValue: 3
+  trashValue: 2
   bleachThreshold: 0.8
   recolorThreshold: 1.1
-  spawnCoralBase: 8
   spawnTrashBase: 16

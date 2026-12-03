@@ -7,7 +7,7 @@ using UnityEngine;
 [Serializable]
 public class SaveGameData
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public int version = CurrentVersion;
     public string slotId = string.Empty;
@@ -27,6 +27,14 @@ public class SaveGameData
 
     public List<QuestSaveData> quests = new List<QuestSaveData>();
     public List<CountSaveData> tradesDone = new List<CountSaveData>();
+
+    // Trash pieces lying in the reef when saved (positions are not stored); -1 = unknown (version 1 files).
+    public int lyingTrash = -1;
+
+    // Decor corals: crafted stock, lifetime crafted (collection tab) and the ones placed in the reef.
+    public List<CountSaveData> decorStock = new List<CountSaveData>();
+    public List<CountSaveData> decorCrafted = new List<CountSaveData>();
+    public List<DecorSaveData> decorPlaced = new List<DecorSaveData>();
 }
 
 [Serializable]
@@ -74,6 +82,18 @@ public class CoralSaveData
     public CoralType type;
     public Vector3 position;
     public Quaternion rotation = Quaternion.identity;
+    // Decomposed trash towards the next seed and the seed capsules lying next to the coral (version 2).
+    public int decomposed;
+    public List<Vector3> seeds = new List<Vector3>();
+}
+
+[Serializable]
+public class DecorSaveData
+{
+    public string id;
+    public Vector3 position;
+    public Quaternion rotation = Quaternion.identity;
+    public float scale = 1f;
 }
 
 [Serializable]

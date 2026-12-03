@@ -12,6 +12,8 @@ public class PlayerStatsPanel : MonoBehaviour
     [SerializeField] private Image _activeQuestProgressFill;
     [SerializeField] private RectTransform _trashListParent;
     [SerializeField] private RectTransform _seedlingListParent;
+    [Tooltip("Decor corals in stock (crafted, not yet placed). Built by Riff → Setup Inventory Panel.")]
+    [SerializeField] private RectTransform _decorListParent;
     [SerializeField] private TMP_FontAsset _font;
     [SerializeField] private InventoryTheme _theme;
 
@@ -26,6 +28,7 @@ public class PlayerStatsPanel : MonoBehaviour
 
     private readonly Dictionary<string, CountRow> _trashRows = new Dictionary<string, CountRow>();
     private readonly Dictionary<CoralType, CountRow> _seedlingRows = new Dictionary<CoralType, CountRow>();
+    private readonly Dictionary<string, CountRow> _decorRows = new Dictionary<string, CountRow>();
 
     public void BuildTrashList(TrashCatalog catalog)
     {
@@ -50,6 +53,26 @@ public class PlayerStatsPanel : MonoBehaviour
             string displayName = string.IsNullOrEmpty(entry.displayName) ? entry.coralType.ToString() : entry.displayName;
             _seedlingRows.Add(entry.coralType, BuildRow(_seedlingListParent, $"Seedling_{entry.coralType}", entry.icon, displayName));
         }
+    }
+
+    // One row per decor coral of the catalog, keyed by DecorId.Normalize.
+    public void BuildDecorList(DecorCoralCatalog catalog)
+    {
+        if (_decorListParent == null || catalog == null || catalog.entries == null) return;
+
+        foreach (DecorCoralCatalog.Entry entry in catalog.entries)
+        {
+            if (entry == null) continue;
+            string key = DecorId.Normalize(entry.id);
+            if (key.Length == 0 || _decorRows.ContainsKey(key)) continue;
+            string displayName = string.IsNullOrEmpty(entry.displayName) ? entry.id : entry.displayName;
+            _decorRows.Add(key, BuildRow(_decorListParent, $"Decor_{key}", entry.icon, displayName));
+        }
+    }
+
+    public void SetDecorCount(string id, int count)
+    {
+        if (_decorRows.TryGetValue(DecorId.Normalize(id), out CountRow row)) ShowCount(row, count);
     }
 
     public void SetSeedlingCount(CoralType coralType, int count)

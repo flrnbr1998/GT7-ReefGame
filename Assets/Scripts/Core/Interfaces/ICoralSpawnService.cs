@@ -1,8 +1,9 @@
 using UnityEngine;
 
+// Planting side of the coral repository. Corals no longer spawn on their own (Prompt 10): only SpawnCoralAt,
+// called by CoralPlantHandler after spending a seedling, adds one.
 public interface ICoralSpawnService
 {
-    GameObject SpawnCoral();
     GameObject SpawnCoralAt(Vector3 worldPosition);
     float GetScore();
 

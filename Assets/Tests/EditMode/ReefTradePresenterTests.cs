@@ -52,8 +52,9 @@ public class ReefTradePresenterTests
         _view = new FakeView();
         _input = new FakeTradeInput();
         _trash = new TrashCollectionService();
-        _seedlings = new CoralSeedlingService(CoralSeedlingConfig.StartStockOrDefault(null));
+        _seedlings = new CoralSeedlingService(new[] { new SeedlingStock(CoralType.BubbleCoral, 5) });
         _unlocks = new TradeFakeUnlocks();
+        _unlocks.Unlock(CoralType.RedCoral);
         _wellness = new TradeFakeWellness();
         _trade = new ReefTradeService(_trash, _seedlings, _unlocks, _wellness);
 
@@ -97,7 +98,7 @@ public class ReefTradePresenterTests
         Assert.AreEqual("Testriff", _view.Tagline);
         Assert.AreEqual(3, _view.Offers.Count);
         Assert.AreEqual("Blasenkoralle", _view.Offers[0].RewardName);
-        Assert.AreEqual(5, _view.Offers[0].RewardOwned, "default start stock");
+        Assert.AreEqual(5, _view.Offers[0].RewardOwned, "start stock of the test");
     }
 
     [Test]
@@ -255,5 +256,46 @@ public class ReefTradePresenterTests
         Assert.AreEqual("1,6", ReefTradePresenter.FormatWellness(1.6f));
         Assert.AreEqual("1,25", ReefTradePresenter.FormatWellness(1.25f));
         Assert.AreEqual("2,0", ReefTradePresenter.FormatWellness(2f));
+    }
+
+    [Test]
+    public void LockedRecipes_AreHidden_AndCounted()
+    {
+        _station.OfferList.Add(TradeOffers.Offer("tree", CoralType.TreeCoral, 1, ("fass", 1)));
+        _station.OfferList.Add(TradeOffers.Offer("tree_state", CoralType.BubbleCoral, 1, ("fass", 1)).State(ReefState.Restored));
+        _trade.Open(_station);
+
+        Assert.AreEqual(3, _view.Offers.Count, "locked coral and missing reef state stay hidden");
+        Assert.AreEqual(2, _presenter.HiddenCount);
+        Assert.AreEqual("Testriff · 2 Rezepte noch verborgen", _view.Tagline);
+    }
+
+    [Test]
+    public void HiddenLines_DoNotShiftWhichRecipeIsCrafted()
+    {
+        _station.OfferList.Insert(0, TradeOffers.Offer("tree", CoralType.TreeCoral, 1, ("becher", 1)));
+        _trash.Collect("becher", 2);
+        _trade.Open(_station);
+        _presenter.Tick();
+        _input.Confirm = true;
+
+        _presenter.Tick();
+
+        Assert.AreEqual(6, _seedlings.GetCount(CoralType.BubbleCoral), "the first visible line is the cups recipe");
+        Assert.AreEqual(0, _seedlings.GetCount(CoralType.TreeCoral));
+    }
+
+    [Test]
+    public void ReasonText_ForReefState()
+    {
+        Assert.AreEqual("Ab Riff-Zustand „Wiederhergestellt“",
+            _presenter.ReasonText(TradeOfferAvailability.State(ReefState.Restored)));
+    }
+
+    [Test]
+    public void TaglineText_WithoutHiddenRecipes_IsTheTagline()
+    {
+        Assert.AreEqual("Riff", ReefTradePresenter.TaglineText("Riff", 0));
+        Assert.AreEqual("1 Rezept noch verborgen", ReefTradePresenter.TaglineText("", 1));
     }
 }

@@ -54,6 +54,42 @@ public class PCInputService : IInputService
             ? new Vector2(Input.GetAxis("Horizontal"), Input.GetAxis("Vertical"))
             : Vector2.zero;
 
+    public bool IsPlaceTriggered() => IsMovementEnabled && Input.GetMouseButtonDown(1);
+
+    public bool IsDecorModeToggleTriggered() => IsMovementEnabled && Input.GetKeyDown(KeyCode.B);
+
+    public int GetDecorSelectionNumber() => IsMovementEnabled ? GetDialogOptionNumber() : -1;
+
+    public int GetDecorCycle()
+    {
+        if (!IsMovementEnabled || !Input.GetKeyDown(KeyCode.G)) return 0;
+        return Shift ? -1 : 1;
+    }
+
+    public float GetDecorRotateAxis() => HeldWithShift(KeyCode.R);
+
+    public float GetDecorTiltAxis() => HeldWithShift(KeyCode.T);
+
+    public float GetDecorScaleAxis()
+    {
+        if (!IsMovementEnabled) return 0f;
+        bool bigger = Input.GetKey(KeyCode.Plus) || Input.GetKey(KeyCode.Equals) || Input.GetKey(KeyCode.KeypadPlus);
+        bool smaller = Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus);
+        return (bigger ? 1f : 0f) - (smaller ? 1f : 0f);
+    }
+
+    public bool IsDecorAlignToggleTriggered() => IsMovementEnabled && Input.GetKeyDown(KeyCode.N);
+
+    public bool IsDecorTakeBackTriggered() => IsMovementEnabled && Input.GetKeyDown(KeyCode.F);
+
+    private static bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+
+    private float HeldWithShift(KeyCode key)
+    {
+        if (!IsMovementEnabled || !Input.GetKey(key)) return 0f;
+        return Shift ? -1f : 1f;
+    }
+
     public bool IsInventoryToggleTriggered() =>
         Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.I);
 

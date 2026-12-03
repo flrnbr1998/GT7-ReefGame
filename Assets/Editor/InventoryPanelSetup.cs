@@ -442,11 +442,17 @@ public static class InventoryPanelSetup
         activeQuest.gameObject.AddComponent<LayoutElement>().minHeight = 28f;
         Image progressFill = CreateBar(activeSection, 8f, _theme.progress);
 
-        // Held stock per coral type; planting spends one, the reef trade stations give more.
+        // Held stock per coral type; planting spends one, crafting at the reefs and seed capsules give more.
         RectTransform seedlingSection = CreateSection(list, "Setzlinge", _theme.text);
         var seedlingList = new GameObject("SeedlingList", typeof(RectTransform));
         seedlingList.transform.SetParent(seedlingSection, false);
         AddVertical(seedlingList, 2f);
+
+        // Crafted decor corals not placed yet; B opens decor mode.
+        RectTransform decorSection = CreateSection(list, "Deko-Korallen", _theme.text);
+        var decorList = new GameObject("DecorList", typeof(RectTransform));
+        decorList.transform.SetParent(decorSection, false);
+        AddVertical(decorList, 2f);
 
         // Lifetime statistic; the HUD strip shows the held stock the reef trade spends.
         RectTransform trashSection = CreateSection(list, "Müll gesammelt", _theme.text);
@@ -462,6 +468,7 @@ public static class InventoryPanelSetup
         serialized.FindProperty("_activeQuestProgressFill").objectReferenceValue = progressFill;
         serialized.FindProperty("_trashListParent").objectReferenceValue = trashList.transform;
         serialized.FindProperty("_seedlingListParent").objectReferenceValue = seedlingList.transform;
+        serialized.FindProperty("_decorListParent").objectReferenceValue = decorList.transform;
         serialized.FindProperty("_font").objectReferenceValue = _font;
         serialized.FindProperty("_theme").objectReferenceValue = _theme;
         serialized.ApplyModifiedProperties();
@@ -585,8 +592,19 @@ public static class InventoryPanelSetup
         CollectionCategory.All   => _theme.iconCategoryAll,
         CollectionCategory.Trash => _theme.iconCategoryTrash,
         CollectionCategory.Coral => _theme.iconCoral,
+        CollectionCategory.Decor => DecorCategoryIcon(),
         _                        => _theme.iconCollection,
     };
+
+    // No dedicated glyph: the first decor coral's icon (Riff → Setup Decor Corals), else the coral glyph.
+    private static Sprite DecorCategoryIcon()
+    {
+        var catalog = AssetDatabase.LoadAssetAtPath<DecorCoralCatalog>(DecorCoralSetup.CatalogPath);
+        if (catalog != null && catalog.entries != null)
+            foreach (DecorCoralCatalog.Entry entry in catalog.entries)
+                if (entry != null && entry.icon != null) return entry.icon;
+        return _theme.iconCoral;
+    }
 
     // ◇ TITLE ◇ · "Sorten entdeckt x / y" and "Gesammelt n" · pearl string.
     private static (TMP_Text title, TMP_Text discovered, TMP_Text collected) BuildCollectionHead(RectTransform main)
@@ -1276,7 +1294,7 @@ public static class InventoryPanelSetup
         CreateLegendRow(list, "Spieler", glyphs.Or(glyphs.player), Color.white, null, out _);
         CreateLegendRow(list, "Quest-Geber", glyphs.Or(glyphs.giver), _theme.mapInk, null, out _);
         CreateLegendRow(list, "Tiere", glyphs.Or(glyphs.animal), Color.white, null, out _);
-        CreateLegendRow(list, "Tauschstation", glyphs.Or(glyphs.trade), _theme.mapInkDark, null, out _);
+        CreateLegendRow(list, "Craft-Station", glyphs.Or(glyphs.trade), _theme.mapInkDark, null, out _);
 
         var legend = page.gameObject.AddComponent<ReefMapLegend>();
         var serialized = new SerializedObject(legend);

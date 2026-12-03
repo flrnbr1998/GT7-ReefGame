@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-// Turns IReefTradeService state into the passive IReefTradeView and trade-menu input into service calls.
-// Rebuilds the rows whenever something they show changes (held trash, seedlings, wellness, unlocks, stock).
+// Turns IReefTradeService state into the passive IReefTradeView (the crafting menu of a reef) and menu input into
+// service calls. Shows only revealed recipes (IReefTradeService.IsRevealed) and how many are still hidden; rebuilds
+// whenever something a row shows changes (held trash, seedlings, decor stock, wellness, reef state, unlocks, stock).
 public sealed class ReefTradePresenter : IDisposable
 {
     private readonly IReefTradeView _view;
@@ -16,7 +17,12 @@ public sealed class ReefTradePresenter : IDisposable
     private readonly IInputService _input;
     private readonly TrashCatalog _trashCatalog;
     private readonly CoralCatalog _coralCatalog;
+    private readonly IDecorCoralService _decor;
+    private readonly DecorCoralCatalog _decorCatalog;
+    private readonly IReefStateService _reefState;
     private readonly List<TradeOfferLine> _lines = new List<TradeOfferLine>();
+    // The recipe behind each visible line.
+    private readonly List<TradeOffer> _offers = new List<TradeOffer>();
 
     private int _selected;
     // The key that opened the menu must not also navigate or trade in the same frame.
@@ -24,10 +30,13 @@ public sealed class ReefTradePresenter : IDisposable
 
     public IReadOnlyList<TradeOfferLine> Lines => _lines;
     public int Selected => _selected;
+    public int HiddenCount { get; private set; }
 
     public ReefTradePresenter(IReefTradeView view, IReefTradeService trade, ITrashCollectionService trash,
                               ICoralSeedlingService seedlings, IWellnessService wellness, ICoralUnlockService unlocks,
-                              IInputService input, TrashCatalog trashCatalog, CoralCatalog coralCatalog)
+                              IInputService input, TrashCatalog trashCatalog, CoralCatalog coralCatalog,
+                              IDecorCoralService decor = null, DecorCoralCatalog decorCatalog = null,
+                              IReefStateService reefState = null)
     {
         _view = view;
         _trade = trade;
@@ -38,6 +47,9 @@ public sealed class ReefTradePresenter : IDisposable
         _input = input;
         _trashCatalog = trashCatalog;
         _coralCatalog = coralCatalog;
+        _decor = decor;
+        _decorCatalog = decorCatalog;
+        _reefState = reefState;
 
         _trade.OnTradeOpened += HandleOpened;
         _trade.OnTradeClosed += HandleClosed;
@@ -46,6 +58,8 @@ public sealed class ReefTradePresenter : IDisposable
         _seedlings.OnSeedlingsChanged += HandleSeedlingsChanged;
         _wellness.OnScoreChanged += HandleScoreChanged;
         _unlocks.OnCoralUnlocked += HandleCoralUnlocked;
+        if (_decor != null) _decor.OnDecorCountChanged += HandleDecorChanged;
+        if (_reefState != null) _reefState.OnReefStateChanged += HandleReefStateChanged;
         _view.OnOfferHovered += Select;
         _view.OnTradeClicked += HandleTradeClicked;
         _view.OnCloseClicked += HandleCloseClicked;
@@ -61,6 +75,8 @@ public sealed class ReefTradePresenter : IDisposable
         _seedlings.OnSeedlingsChanged -= HandleSeedlingsChanged;
         _wellness.OnScoreChanged -= HandleScoreChanged;
         _unlocks.OnCoralUnlocked -= HandleCoralUnlocked;
+        if (_decor != null) _decor.OnDecorCountChanged -= HandleDecorChanged;
+        if (_reefState != null) _reefState.OnReefStateChanged -= HandleReefStateChanged;
         _view.OnOfferHovered -= Select;
         _view.OnTradeClicked -= HandleTradeClicked;
         _view.OnCloseClicked -= HandleCloseClicked;
@@ -89,8 +105,8 @@ public sealed class ReefTradePresenter : IDisposable
     public bool TryTradeSelected()
     {
         IReefTradeStation station = _trade.CurrentStation;
-        if (station == null || _selected < 0 || _selected >= station.Offers.Count) return false;
-        return _trade.TryTrade(station, station.Offers[_selected]);
+        if (station == null || _selected < 0 || _selected >= _offers.Count) return false;
+        return _trade.TryTrade(station, _offers[_selected]);
     }
 
     // ── Rows ──────────────────────────────────────────────────────────────────
@@ -98,11 +114,23 @@ public sealed class ReefTradePresenter : IDisposable
     private void Rebuild()
     {
         _lines.Clear();
+        _offers.Clear();
+        HiddenCount = 0;
         IReefTradeStation station = _trade.CurrentStation;
         if (station == null) return;
 
         foreach (TradeOffer offer in station.Offers)
+        {
+            if (!_trade.IsRevealed(station, offer))
+            {
+                HiddenCount++;
+                continue;
+            }
+            _offers.Add(offer);
             _lines.Add(BuildLine(station, offer));
+        }
+        if (_selected >= _lines.Count) _selected = Math.Max(0, _lines.Count - 1);
+        _view.SetTitle(station.DisplayName, TaglineText(station.Tagline, HiddenCount));
         _view.SetOffers(_lines);
         _view.SetSelectedOffer(_selected);
     }
@@ -120,8 +148,19 @@ public sealed class ReefTradePresenter : IDisposable
 
         TradeOfferAvailability availability = _trade.Evaluate(station, offer);
         int remaining = _trade.GetRemainingStock(station, offer);
+        if (offer.IsDecor)
+            return new TradeOfferLine(inputs, DecorName(offer.rewardDecorId), DecorIcon(offer.rewardDecorId), offer.rewardAmount,
+                _decor != null ? _decor.GetCount(offer.rewardDecorId) : 0, availability.CanTrade, ReasonText(availability),
+                StockText(remaining));
         return new TradeOfferLine(inputs, CoralName(offer.rewardType), CoralIcon(offer.rewardType), offer.rewardAmount,
             _seedlings.GetCount(offer.rewardType), availability.CanTrade, ReasonText(availability), StockText(remaining));
+    }
+
+    public static string TaglineText(string tagline, int hidden)
+    {
+        if (hidden <= 0) return tagline;
+        string hint = hidden == 1 ? "1 Rezept noch verborgen" : hidden + " Rezepte noch verborgen";
+        return string.IsNullOrEmpty(tagline) ? hint : tagline + " · " + hint;
     }
 
     public string ReasonText(TradeOfferAvailability availability)
@@ -131,6 +170,7 @@ public sealed class ReefTradePresenter : IDisposable
             case TradeBlockReason.SoldOut:        return "Ausverkauft";
             case TradeBlockReason.CoralLocked:    return "Noch nicht freigeschaltet";
             case TradeBlockReason.WellnessTooLow: return "Ab Wellness " + FormatWellness(availability.RequiredWellness);
+            case TradeBlockReason.ReefStateTooLow: return "Ab Riff-Zustand „" + ReefStateLabels.Name(availability.RequiredState) + "“";
             case TradeBlockReason.NotEnoughTrash: return "Zu wenig " + TrashName(availability.MissingTrashId);
             default:                              return string.Empty;
         }
@@ -156,12 +196,19 @@ public sealed class ReefTradePresenter : IDisposable
 
     private Sprite CoralIcon(CoralType type) => _coralCatalog != null ? _coralCatalog.Find(type)?.icon : null;
 
+    private string DecorName(string id)
+    {
+        DecorCoralCatalog.Entry entry = _decorCatalog != null ? _decorCatalog.Find(id) : null;
+        return entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : id;
+    }
+
+    private Sprite DecorIcon(string id) => _decorCatalog != null ? _decorCatalog.Find(id)?.icon : null;
+
     // ── Events ────────────────────────────────────────────────────────────────
 
     private void HandleOpened(IReefTradeStation station)
     {
         _ignoreInputOnce = true;
-        _view.SetTitle(station.DisplayName, station.Tagline);
         _selected = 0;
         Rebuild();
         for (int i = 0; i < _lines.Count; i++)
@@ -201,6 +248,8 @@ public sealed class ReefTradePresenter : IDisposable
     private void HandleSeedlingsChanged(CoralType type, int count) => RefreshIfOpen();
     private void HandleScoreChanged(float score) => RefreshIfOpen();
     private void HandleCoralUnlocked(CoralType type) => RefreshIfOpen();
+    private void HandleDecorChanged(string id, int count) => RefreshIfOpen();
+    private void HandleReefStateChanged(ReefState previous, ReefState current) => RefreshIfOpen();
 
     private void RefreshIfOpen()
     {

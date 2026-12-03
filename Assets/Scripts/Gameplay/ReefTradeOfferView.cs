@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// One row of the trade menu: inputs "held/needed" » reward × amount · button "Tauschen" with the reason it is off.
+// One row of the trade menu: inputs "held/needed" » reward × amount · button "Craften" with the reason it is off.
 // Built at runtime by ReefTradePanel, which pools the rows.
 public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
 {
@@ -156,7 +156,7 @@ public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
         var buttonLayout = buttonObject.AddComponent<LayoutElement>();
         buttonLayout.preferredWidth = buttonLayout.minWidth = 150f;
         buttonLayout.preferredHeight = buttonLayout.minHeight = 38f;
-        _buttonLabel = Label("Caption", (RectTransform)buttonObject.transform, "Tauschen", TextTier.Heading, theme.bodyFontSize * 0.9f,
+        _buttonLabel = Label("Caption", (RectTransform)buttonObject.transform, "Craften", TextTier.Heading, theme.bodyFontSize * 0.9f,
             FontStyles.Bold, theme.tradeButtonText, TextAlignmentOptions.Center);
         var captionRect = _buttonLabel.rectTransform;
         captionRect.anchorMin = Vector2.zero;

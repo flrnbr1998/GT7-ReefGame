@@ -53,6 +53,13 @@ public class TrashSpawnConfig : ScriptableObject
 {
     public TrashSpawnPlacementSettings placement = TrashSpawnPlacementSettings.Default;
     public List<TrashSpawnSort> sorts = new List<TrashSpawnSort>();
+    [Tooltip("Trash spread over the reef when a new save slot (or a fresh dev slot) starts.")]
+    [Min(0)] public int startTrashCount = DefaultStartTrashCount;
+    [Tooltip("A loaded game respawns as many pieces as lay there when it was saved, at most this many.")]
+    [Min(0)] public int maxRestoredTrash = DefaultMaxRestoredTrash;
+
+    public const int DefaultStartTrashCount = 25;
+    public const int DefaultMaxRestoredTrash = 80;
 
     public static TrashSpawnPlacementSettings PlacementOrDefault(TrashSpawnConfig config) =>
         config != null ? config.placement : TrashSpawnPlacementSettings.Default;

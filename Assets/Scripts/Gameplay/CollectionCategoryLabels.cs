@@ -5,9 +5,14 @@ public static class CollectionCategoryLabels
     {
         CollectionCategory.Trash => "Müll",
         CollectionCategory.Coral => "Korallen",
+        CollectionCategory.Decor => "Deko",
         _                        => "Alle",
     };
 
-    public static string CountCaption(CollectionCategory category) =>
-        category == CollectionCategory.Coral ? "gepflanzt" : "gesammelt";
+    public static string CountCaption(CollectionCategory category) => category switch
+    {
+        CollectionCategory.Coral => "gepflanzt",
+        CollectionCategory.Decor => "gecraftet",
+        _                        => "gesammelt",
+    };
 }

@@ -151,4 +151,111 @@ public class ReefTradeServiceTests
         Assert.AreEqual(1, opened);
         Assert.AreEqual(1, closed);
     }
+
+    [Test]
+    public void CoralRecipe_NeedsItsCoralUnlocked_EvenWithoutACondition()
+    {
+        TradeOffer offer = TradeOffers.Offer("o", CoralType.TreeCoral, 1, ("fass", 1));
+        _trash.Collect("fass", 1);
+
+        Assert.AreEqual(TradeBlockReason.CoralLocked, _trade.Evaluate(_station, offer).Reason);
+        Assert.IsFalse(_trade.IsRevealed(_station, offer));
+        Assert.IsFalse(_trade.TryTrade(_station, offer));
+        Assert.AreEqual(1, _trash.GetHeld("fass"));
+
+        _unlocks.Unlock(CoralType.TreeCoral);
+        Assert.IsTrue(_trade.IsRevealed(_station, offer));
+        Assert.IsTrue(_trade.TryTrade(_station, offer));
+    }
+
+    [Test]
+    public void ReefStateAtLeast_BlocksAndHides_UntilTheStateIsReached()
+    {
+        var reefState = new ReefStateService(_wellness);
+        var trade = new ReefTradeService(_trash, _seedlings, _unlocks, _wellness, reefState, new DecorCoralService());
+        TradeOffer offer = TradeOffers.Offer("o", CoralType.BubbleCoral, 1, ("becher", 1)).State(ReefState.Recovering);
+        _trash.Collect("becher", 1);
+
+        _wellness.Score = 1f;
+        TradeOfferAvailability blocked = trade.Evaluate(_station, offer);
+        Assert.AreEqual(TradeBlockReason.ReefStateTooLow, blocked.Reason);
+        Assert.AreEqual(ReefState.Recovering, blocked.RequiredState);
+        Assert.IsFalse(trade.IsRevealed(_station, offer));
+
+        _wellness.Score = 1.25f;
+        Assert.IsTrue(trade.IsRevealed(_station, offer));
+        Assert.IsTrue(trade.Evaluate(_station, offer).CanTrade);
+    }
+
+    [Test]
+    public void ReefStateAtLeast_WithoutAReefStateService_NeverHolds()
+    {
+        TradeOffer offer = TradeOffers.Offer("o", CoralType.BubbleCoral, 1, ("becher", 1)).State(ReefState.Degraded);
+        _trash.Collect("becher", 1);
+
+        Assert.AreEqual(TradeBlockReason.ReefStateTooLow, _trade.Evaluate(_station, offer).Reason);
+    }
+
+    [Test]
+    public void BlockReasons_KeepTheirOrder_SoldOutWellnessStateLockedTrash()
+    {
+        var reefState = new ReefStateService(_wellness);
+        var trade = new ReefTradeService(_trash, _seedlings, _unlocks, _wellness, reefState, new DecorCoralService());
+        TradeOffer offer = TradeOffers.Offer("o", CoralType.RedCoral, 1, ("fass", 1))
+            .Wellness(1.3f).State(ReefState.Restored).Stock(1);
+
+        _wellness.Score = 1f;
+        Assert.AreEqual(TradeBlockReason.WellnessTooLow, trade.Evaluate(_station, offer).Reason);
+        _wellness.Score = 1.4f;
+        Assert.AreEqual(TradeBlockReason.ReefStateTooLow, trade.Evaluate(_station, offer).Reason);
+        _wellness.Score = 1.7f;
+        Assert.AreEqual(TradeBlockReason.CoralLocked, trade.Evaluate(_station, offer).Reason);
+        _unlocks.Unlock(CoralType.RedCoral);
+        Assert.AreEqual(TradeBlockReason.NotEnoughTrash, trade.Evaluate(_station, offer).Reason);
+        _trash.Collect("fass", 2);
+        Assert.IsTrue(trade.TryTrade(_station, offer));
+        Assert.AreEqual(TradeBlockReason.SoldOut, trade.Evaluate(_station, offer).Reason);
+    }
+
+    [Test]
+    public void DecorRecipe_PaysIntoTheDecorStock_NotTheSeedlings()
+    {
+        var decor = new DecorCoralService();
+        var trade = new ReefTradeService(_trash, _seedlings, _unlocks, _wellness, new ReefStateService(_wellness), decor);
+        TradeOffer offer = TradeOffers.Decor("d", "seefaecher", 2, ("absperrung", 1), ("strohhalm", 2));
+        _trash.Collect("absperrung", 1);
+        _trash.Collect("strohhalm", 2);
+
+        Assert.IsTrue(trade.IsRevealed(_station, offer));
+        Assert.IsTrue(trade.TryTrade(_station, offer));
+
+        Assert.AreEqual(2, decor.GetCount("seefaecher"));
+        Assert.AreEqual(0, _seedlings.TotalCount);
+        Assert.AreEqual(0, _trash.TotalHeld);
+    }
+
+    [Test]
+    public void DecorRecipe_WithoutDecorService_IsHidden()
+    {
+        TradeOffer offer = TradeOffers.Decor("d", "seefaecher", 1, ("becher", 1));
+        _trash.Collect("becher", 1);
+
+        Assert.IsFalse(_trade.IsRevealed(_station, offer));
+        Assert.IsFalse(_trade.TryTrade(_station, offer));
+        Assert.AreEqual(1, _trash.GetHeld("becher"));
+    }
+
+    [Test]
+    public void Crafting_SpendsAtomically_NothingWhenOneInputIsShort()
+    {
+        var decor = new DecorCoralService();
+        var trade = new ReefTradeService(_trash, _seedlings, _unlocks, _wellness, new ReefStateService(_wellness), decor);
+        TradeOffer offer = TradeOffers.Decor("d", "gehirnkoralle", 1, ("stuhl", 1), ("pylon", 1));
+        _trash.Collect("stuhl", 1);
+
+        Assert.IsFalse(trade.TryTrade(_station, offer));
+
+        Assert.AreEqual(1, _trash.GetHeld("stuhl"), "nothing spent");
+        Assert.AreEqual(0, decor.TotalCount);
+    }
 }

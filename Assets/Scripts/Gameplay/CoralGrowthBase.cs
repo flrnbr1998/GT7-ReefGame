@@ -130,6 +130,8 @@ public abstract class CoralGrowthBase : MonoBehaviour, ISpawnable, IColorable
                     _colorEffect?.Register(this);
 
                     run = false;
+                    IsGrown = true;
+                    OnGrown?.Invoke();
                 }
             }
 
@@ -139,6 +141,10 @@ public abstract class CoralGrowthBase : MonoBehaviour, ISpawnable, IColorable
     }
 
     public void SetColorEffectService(IColorEffectService service) => _colorEffect = service;
+
+    // The L-system finished and the branches are combined into one mesh: from now on the coral decomposes trash.
+    public bool IsGrown { get; private set; }
+    public event System.Action OnGrown;
 
     public void SetStartPosition(Vector3 startPosition)
     {

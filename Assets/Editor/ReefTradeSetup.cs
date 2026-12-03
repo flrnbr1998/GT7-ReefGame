@@ -6,8 +6,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Riff → Setup Reef Trade: the reefs as trade stations (trash → coral seedlings).
-//   • Assets/Settings/ReefTrade/ReefTrade_<Reef>.asset — default offers per reef; existing assets are never overwritten
+// Riff → Setup Reef Trade: the reefs as crafting stations (trash → coral seedlings or decor corals).
+//   • Assets/Settings/ReefTrade/ReefTrade_<Reef>.asset — default recipes per reef; existing assets are never overwritten,
+//     their deviations from the defaults are reported. Riff → Reset Reef Trade Recipes… rewrites them (with a dialog).
 //   • Assets/Settings/CoralSeedlingConfig.asset (start stock) → GameLifetimeScope._seedlingConfig
 //   • ReefTradeStation on the four MapLandmark groups (reused, only the offers asset is (re)assigned)
 //   • ReefTradePanel on the HUD canvas — replaced on every run
@@ -21,7 +22,10 @@ public static class ReefTradeSetup
     private const string PanelName = "ReefTradePanel";
     private const string SystemName = "ReefTradeSystem";
 
-    // Only trash kinds that actually spawn in Riff.unity (fass, becher, strohhalm, random), so every offer is reachable.
+    // Each reef has its own reason to visit: Gelb = cheap plastic starter, Blau = barrels and tables → tree corals,
+    // Violett = construction trash (pylon, absperrung) → staghorn, Rot = prestige. Every reef also crafts decor corals,
+    // some only from a better reef state. All sorts used here spawn in Riff.unity (TrashSpawnConfig).
+    // Coral recipes need their coral unlocked (ReefTradeService); locked and state-gated recipes stay hidden.
     private sealed class ReefDefaults
     {
         public string objectName;
@@ -36,38 +40,46 @@ public static class ReefTradeSetup
         new ReefDefaults
         {
             objectName = "Riff_gelb", assetName = "ReefTrade_Gelb", stationId = "reef_yellow",
-            tagline = "Günstiger Einstieg – Plastik gegen Setzlinge",
+            tagline = "Günstiger Einstieg – Plastik wird zu Blasenkorallen",
             offers = new[]
             {
                 Offer("yellow_bubble_cups", CoralType.BubbleCoral, 1, Cost("becher", 2)),
                 Offer("yellow_bubble_straws", CoralType.BubbleCoral, 1, Cost("strohhalm", 3)),
-                Offer("yellow_random", CoralType.RandomCoral, 1, Cost("becher", 2), Cost("strohhalm", 2))
-                    .With(Unlocked(CoralType.RandomCoral)),
+                Offer("yellow_bubble_bundle", CoralType.BubbleCoral, 3, Cost("becher", 2), Cost("strohhalm", 2), Cost("random", 1)),
+                Offer("yellow_random", CoralType.RandomCoral, 1, Cost("becher", 2), Cost("strohhalm", 1)),
+                Decor("yellow_decor_mushroom", "pilzkoralle", 1, Cost("stuhl", 1), Cost("becher", 1)),
+                Decor("yellow_decor_euphyllia", "euphyllia_klein", 1, Cost("strohhalm", 2), Cost("random", 1)),
+                Decor("yellow_decor_soft", "weichkoralle_4", 1, Cost("becher", 3), Cost("stuhl", 1)).With(State(ReefState.Restored)),
             },
         },
         new ReefDefaults
         {
             objectName = "Riff_blau", assetName = "ReefTrade_Blau", stationId = "reef_blue",
-            tagline = "Schweres Metall – Fässer gegen Baumkorallen",
+            tagline = "Schweres Metall – Fässer und Tische werden zu Baumkorallen",
             offers = new[]
             {
                 Offer("blue_bubble_barrel", CoralType.BubbleCoral, 2, Cost("fass", 1)),
-                Offer("blue_tree", CoralType.TreeCoral, 1, Cost("fass", 2)).With(Unlocked(CoralType.TreeCoral)),
-                Offer("blue_tree_bundle", CoralType.TreeCoral, 3, Cost("fass", 3), Cost("random", 2))
-                    .With(Unlocked(CoralType.TreeCoral)),
+                Offer("blue_tree", CoralType.TreeCoral, 1, Cost("fass", 1), Cost("random", 2)),
+                Offer("blue_tree_bundle", CoralType.TreeCoral, 3, Cost("fass", 2), Cost("tisch", 1)),
+                Decor("blue_decor_sponge", "schwamm_kurz", 1, Cost("fass", 1), Cost("becher", 1)),
+                Decor("blue_decor_plate", "plattenkoralle", 1, Cost("tisch", 1), Cost("fass", 1)).With(State(ReefState.Recovering)),
+                Decor("blue_decor_fan", "seefaecher", 1, Cost("absperrung", 1), Cost("strohhalm", 2)).With(State(ReefState.Recovering)),
+                Decor("blue_decor_soft", "weichkoralle_5", 1, Cost("fass", 2), Cost("tisch", 1)).With(State(ReefState.Restored)),
             },
         },
         new ReefDefaults
         {
             objectName = "Riff_lila", assetName = "ReefTrade_Violett", stationId = "reef_violet",
-            tagline = "Sammlerriff – gemischte Bündel gegen Geweihkorallen",
+            tagline = "Baustellenriff – Pylonen und Absperrungen werden zu Geweihkorallen",
             offers = new[]
             {
-                Offer("violet_random", CoralType.RandomCoral, 1, Cost("random", 3)).With(Unlocked(CoralType.RandomCoral)),
-                Offer("violet_staghorn", CoralType.StaghornCoral, 1, Cost("becher", 1), Cost("strohhalm", 1), Cost("fass", 1))
-                    .With(Unlocked(CoralType.StaghornCoral)),
-                Offer("violet_staghorn_bundle", CoralType.StaghornCoral, 2, Cost("random", 2), Cost("becher", 2), Cost("fass", 1))
-                    .With(Unlocked(CoralType.StaghornCoral)),
+                Offer("violet_random", CoralType.RandomCoral, 1, Cost("random", 3)),
+                Offer("violet_staghorn", CoralType.StaghornCoral, 1, Cost("pylon", 1), Cost("absperrung", 1)),
+                Offer("violet_staghorn_bundle", CoralType.StaghornCoral, 2, Cost("pylon", 2), Cost("absperrung", 1), Cost("becher", 2)),
+                Decor("violet_decor_sponge", "schwamm_lang", 1, Cost("pylon", 1), Cost("random", 1)),
+                Decor("violet_decor_brain", "gehirnkoralle", 1, Cost("stuhl", 1), Cost("pylon", 1)).With(State(ReefState.Recovering)),
+                Decor("violet_decor_euphyllia", "euphyllia_spitze", 1, Cost("becher", 2), Cost("absperrung", 1)).With(State(ReefState.Recovering)),
+                Decor("violet_decor_soft", "weichkoralle_6", 1, Cost("absperrung", 2), Cost("random", 2)).With(State(ReefState.Restored)),
             },
         },
         new ReefDefaults
@@ -76,16 +88,53 @@ public static class ReefTradeSetup
             tagline = "Prestige – teuer, selten, nur für ein gesundes Riff",
             offers = new[]
             {
-                Offer("red_coral", CoralType.RedCoral, 1, Cost("fass", 4), Cost("becher", 4), Cost("strohhalm", 3))
-                    .With(Wellness(1.6f), Unlocked(CoralType.RedCoral)).Stock(3),
-                Offer("red_coral_rare", CoralType.RedCoral, 1, Cost("random", 6), Cost("fass", 3))
-                    .With(Wellness(1.6f), Unlocked(CoralType.RedCoral)).Stock(2),
+                Offer("red_coral", CoralType.RedCoral, 1, Cost("fass", 3), Cost("tisch", 1), Cost("stuhl", 1))
+                    .With(Wellness(1.6f)).Stock(3),
+                Offer("red_coral_rare", CoralType.RedCoral, 1, Cost("random", 4), Cost("fass", 2), Cost("pylon", 2))
+                    .With(Wellness(1.6f)).Stock(2),
+                Decor("red_decor_ivory", "elfenbeinbusch", 1, Cost("random", 2), Cost("tisch", 1)).With(State(ReefState.Recovering)),
+                Decor("red_decor_soft_1", "weichkoralle_1", 1, Cost("stuhl", 1), Cost("tisch", 1)).With(State(ReefState.Restored)),
+                Decor("red_decor_soft_2", "weichkoralle_2", 1, Cost("absperrung", 2), Cost("becher", 1)).With(State(ReefState.Restored)),
+                Decor("red_decor_soft_3", "weichkoralle_3", 1, Cost("pylon", 2), Cost("strohhalm", 2)).With(State(ReefState.Restored)),
             },
         },
     };
 
     private static TMP_FontAsset _font;
     private static InventoryTheme _theme;
+
+    [MenuItem("Riff/Reset Reef Trade Recipes…")]
+    public static void ResetRecipes()
+    {
+        Directory.CreateDirectory(OffersFolder);
+        var deviations = new List<string>();
+        foreach (ReefDefaults reef in _reefs)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<ReefTradeOffers>($"{OffersFolder}/{reef.assetName}.asset");
+            if (existing != null) deviations.AddRange(Deviations(reef, existing));
+        }
+        string message = deviations.Count == 0
+            ? "Alle vier Rezept-Assets werden auf die Standard-Rezepte gesetzt (sie weichen derzeit nicht ab)."
+            : "Diese Abweichungen gehen verloren:\n\n" + string.Join("\n", deviations.GetRange(0, System.Math.Min(25, deviations.Count))) +
+              (deviations.Count > 25 ? $"\n… und {deviations.Count - 25} weitere (siehe Console)" : string.Empty);
+        if (!EditorUtility.DisplayDialog("Rezepte zurücksetzen?", message, "Zurücksetzen", "Abbrechen")) return;
+
+        var report = new List<string>(deviations);
+        foreach (ReefDefaults reef in _reefs)
+        {
+            string path = $"{OffersFolder}/{reef.assetName}.asset";
+            var offers = AssetDatabase.LoadAssetAtPath<ReefTradeOffers>(path);
+            bool created = offers == null;
+            if (created) offers = ScriptableObject.CreateInstance<ReefTradeOffers>();
+            Undo.RecordObject(offers, "Reset reef trade recipes");
+            Fill(offers, reef);
+            if (created) AssetDatabase.CreateAsset(offers, path);
+            else EditorUtility.SetDirty(offers);
+            report.Add($"{path} {(created ? "created" : "reset")} ({offers.offers.Count} recipes)");
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("[ReefTradeSetup] Recipes reset to the defaults.\n  " + string.Join("\n  ", report));
+    }
 
     [MenuItem("Riff/Setup Reef Trade")]
     public static void Setup()
@@ -128,18 +177,71 @@ public static class ReefTradeSetup
         var existing = AssetDatabase.LoadAssetAtPath<ReefTradeOffers>(path);
         if (existing != null)
         {
-            report.Add($"{path} kept ({existing.offers.Count} offers)");
+            List<string> deviations = Deviations(reef, existing);
+            report.Add($"{path} kept ({existing.offers.Count} recipes)" + (deviations.Count == 0
+                ? string.Empty
+                : $" — {deviations.Count} deviation(s) from the defaults, Riff → Reset Reef Trade Recipes… rewrites it"));
+            report.AddRange(deviations);
             return existing;
         }
 
         var offers = ScriptableObject.CreateInstance<ReefTradeOffers>();
+        Fill(offers, reef);
+        AssetDatabase.CreateAsset(offers, path);
+        report.Add($"{path} created ({offers.offers.Count} recipes)");
+        return offers;
+    }
+
+    private static void Fill(ReefTradeOffers offers, ReefDefaults reef)
+    {
         offers.stationId = reef.stationId;
         offers.tagline = reef.tagline;
         offers.offers = new List<TradeOffer>();
         foreach (TradeOffer offer in reef.offers) offers.offers.Add(Clone(offer));
-        AssetDatabase.CreateAsset(offers, path);
-        report.Add($"{path} created ({offers.offers.Count} offers)");
-        return offers;
+    }
+
+    // Recipe by recipe (matched by offerId) what differs from the defaults.
+    private static List<string> Deviations(ReefDefaults reef, ReefTradeOffers asset)
+    {
+        var result = new List<string>();
+        string prefix = $"    {reef.assetName}: ";
+        if (asset.tagline != reef.tagline) result.Add(prefix + $"tagline \"{asset.tagline}\"");
+        var actual = new Dictionary<string, TradeOffer>();
+        foreach (TradeOffer offer in asset.offers ?? new List<TradeOffer>())
+            if (offer != null && !string.IsNullOrEmpty(offer.offerId)) actual[offer.offerId] = offer;
+        var expectedIds = new HashSet<string>();
+        foreach (TradeOffer expected in reef.offers)
+        {
+            expectedIds.Add(expected.offerId);
+            if (!actual.TryGetValue(expected.offerId, out TradeOffer offer)) result.Add(prefix + $"{expected.offerId} missing");
+            else if (Describe(offer) != Describe(expected))
+                result.Add(prefix + $"{expected.offerId}: {Describe(offer)}  (default: {Describe(expected)})");
+        }
+        foreach (string id in actual.Keys)
+            if (!expectedIds.Contains(id)) result.Add(prefix + $"{id} is not a default recipe");
+        return result;
+    }
+
+    private static string Describe(TradeOffer offer)
+    {
+        var parts = new List<string>();
+        foreach (TradeInput input in offer.inputs ?? new List<TradeInput>())
+            if (input != null) parts.Add($"{input.amount} {input.trashId}");
+        string reward = offer.IsDecor ? $"decor {offer.rewardDecorId}" : offer.rewardType.ToString();
+        var conditions = new List<string>();
+        foreach (TradeCondition condition in offer.conditions ?? new List<TradeCondition>())
+        {
+            if (condition == null) continue;
+            switch (condition.type)
+            {
+                case TradeConditionType.WellnessAtLeast: conditions.Add($"wellness ≥ {condition.wellness:0.##}"); break;
+                case TradeConditionType.ReefStateAtLeast: conditions.Add($"state ≥ {condition.reefState}"); break;
+                default: conditions.Add($"unlocked {condition.coralType}"); break;
+            }
+        }
+        string stock = offer.HasLimitedStock ? $", stock {offer.stockPerSession}" : string.Empty;
+        string when = conditions.Count > 0 ? $" [{string.Join(", ", conditions)}]" : string.Empty;
+        return $"{string.Join(" + ", parts)} → {offer.rewardAmount}× {reward}{when}{stock}";
     }
 
     private static CoralSeedlingConfig LoadOrCreateSeedlingConfig(List<string> report)
@@ -150,7 +252,7 @@ public static class ReefTradeSetup
         config = ScriptableObject.CreateInstance<CoralSeedlingConfig>();
         config.startStock = new List<SeedlingStock>(CoralSeedlingConfig.DefaultStartStock);
         AssetDatabase.CreateAsset(config, SeedlingConfigPath);
-        report.Add($"{SeedlingConfigPath} created (5× BubbleCoral)");
+        report.Add($"{SeedlingConfigPath} created (no start seedlings)");
         return config;
     }
 
@@ -241,7 +343,7 @@ public static class ReefTradeSetup
             theme.text, TextAlignmentOptions.Center, 8f);
         Diamond(titleRow, theme);
 
-        TMP_Text tagline = Text("Tagline", window, "Tausche gesammelten Müll gegen Korallen-Setzlinge", TextTier.Caption, theme.bodyFontSize * 0.9f,
+        TMP_Text tagline = Text("Tagline", window, "Crafte aus gesammeltem Müll Setzlinge und Deko-Korallen", TextTier.Caption, theme.bodyFontSize * 0.9f,
             FontStyles.Italic, theme.textMuted, TextAlignmentOptions.Center);
 
         PearlLine(window, theme);
@@ -257,7 +359,7 @@ public static class ReefTradeSetup
 
         PearlLine(window, theme);
         RectTransform hints = Row("KeyHints", window, 8f, TextAnchor.MiddleCenter);
-        foreach ((string key, string action) in new[] { ("W/S", "Wählen"), ("Leertaste", "Tauschen"), ("Esc", "Schließen") })
+        foreach ((string key, string action) in new[] { ("W/S", "Wählen"), ("Leertaste", "Craften"), ("Esc", "Schließen") })
         {
             KeyChip(hints, key, theme);
             Text("Action", hints, action, TextTier.Caption, theme.bodyFontSize * 0.8f, FontStyles.Normal, theme.textMuted, TextAlignmentOptions.MidlineLeft)
@@ -315,6 +417,14 @@ public static class ReefTradeSetup
         conditions = new List<TradeCondition>(),
     };
 
+    private static TradeOffer Decor(string id, string decorId, int amount, params TradeInput[] inputs)
+    {
+        TradeOffer offer = Offer(id, CoralType.BubbleCoral, amount, inputs);
+        offer.rewardKind = TradeRewardKind.Decor;
+        offer.rewardDecorId = decorId;
+        return offer;
+    }
+
     private static TradeOffer With(this TradeOffer offer, params TradeCondition[] conditions)
     {
         offer.conditions.AddRange(conditions);
@@ -329,7 +439,7 @@ public static class ReefTradeSetup
 
     private static TradeInput Cost(string trashId, int amount) => new TradeInput { trashId = trashId, amount = amount };
 
-    private static TradeCondition Unlocked(CoralType coral) => new TradeCondition { type = TradeConditionType.CoralUnlocked, coralType = coral };
+    private static TradeCondition State(ReefState state) => new TradeCondition { type = TradeConditionType.ReefStateAtLeast, reefState = state };
 
     private static TradeCondition Wellness(float score) => new TradeCondition { type = TradeConditionType.WellnessAtLeast, wellness = score };
 
@@ -341,13 +451,18 @@ public static class ReefTradeSetup
             offerId = source.offerId,
             rewardType = source.rewardType,
             rewardAmount = source.rewardAmount,
+            rewardKind = source.rewardKind,
+            rewardDecorId = source.rewardDecorId,
             stockPerSession = source.stockPerSession,
             inputs = new List<TradeInput>(),
             conditions = new List<TradeCondition>(),
         };
         foreach (TradeInput input in source.inputs) copy.inputs.Add(Cost(input.trashId, input.amount));
         foreach (TradeCondition condition in source.conditions)
-            copy.conditions.Add(new TradeCondition { type = condition.type, coralType = condition.coralType, wellness = condition.wellness });
+            copy.conditions.Add(new TradeCondition
+            {
+                type = condition.type, coralType = condition.coralType, wellness = condition.wellness, reefState = condition.reefState,
+            });
         return copy;
     }
 

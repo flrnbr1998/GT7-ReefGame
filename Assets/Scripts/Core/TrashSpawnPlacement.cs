@@ -69,10 +69,46 @@ public sealed class TrashSpawnPlacement
         return bestDistanceSqr >= 0f ? best : anyPoint;
     }
 
+    // A point within radius of center (the current carrying trash to a grown coral): no zone rule, same height,
+    // drop probe and player distance (best effort) as FindPosition; kept inside the area.
+    public Vector3 FindPositionNear(Vector3 center, float radius, Vector3? playerPosition)
+    {
+        float minDistanceSqr = _settings.minPlayerDistance * _settings.minPlayerDistance;
+        int attempts = Mathf.Max(1, _settings.maxAttempts);
+        Vector3 best = default;
+        float bestDistanceSqr = -1f;
+        Vector3 anyPoint = default;
+
+        for (int i = 0; i < attempts; i++)
+        {
+            float angle = _random01() * Mathf.PI * 2f;
+            float distance = Mathf.Sqrt(_random01()) * Mathf.Max(0f, radius);
+            float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * distance, Area.xMin, Area.xMax);
+            float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * distance, Area.yMin, Area.yMax);
+            Vector3 point = PointAbove(x, z, out float ground);
+            if (i == 0) anyPoint = point;
+            if (_isClearDrop != null && !_isClearDrop(point, ground)) continue;
+
+            float distanceSqr = playerPosition.HasValue ? DistanceSqrXZ(point, playerPosition.Value) : float.PositiveInfinity;
+            if (distanceSqr >= minDistanceSqr) return point;
+            if (distanceSqr > bestDistanceSqr)
+            {
+                bestDistanceSqr = distanceSqr;
+                best = point;
+            }
+        }
+        return bestDistanceSqr >= 0f ? best : anyPoint;
+    }
+
     private Vector3 SamplePoint(out float ground)
     {
         float x = Area.xMin + _random01() * Area.width;
         float z = Area.yMin + _random01() * Area.height;
+        return PointAbove(x, z, out ground);
+    }
+
+    private Vector3 PointAbove(float x, float z, out float ground)
+    {
         ground = _groundHeight(x, z);
         float low = Mathf.Min(_settings.heightAboveGroundMin, _settings.heightAboveGroundMax);
         float high = Mathf.Max(_settings.heightAboveGroundMin, _settings.heightAboveGroundMax);

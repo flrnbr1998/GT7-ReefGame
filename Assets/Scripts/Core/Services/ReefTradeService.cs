@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
 
+// The crafting rules of the reef stations (kept under the trade name so assets and scene references stay valid).
 public class ReefTradeService : IReefTradeService, ISaveContributor
 {
     private readonly ITrashCollectionService _trash;
     private readonly ICoralSeedlingService _seedlings;
     private readonly ICoralUnlockService _unlocks;
     private readonly IWellnessService _wellness;
+    private readonly IReefStateService _reefState;
+    private readonly IDecorCoralService _decor;
     // Trades done per "stationId/offerId"; saved with the slot, so limited offers stay sold out.
     private readonly Dictionary<string, int> _traded = new Dictionary<string, int>();
 
@@ -18,13 +21,21 @@ public class ReefTradeService : IReefTradeService, ISaveContributor
     public event Action<IReefTradeStation, TradeOffer> OnTradeCompleted;
 
     public ReefTradeService(ITrashCollectionService trash, ICoralSeedlingService seedlings,
-                            ICoralUnlockService unlocks, IWellnessService wellness)
+                            ICoralUnlockService unlocks, IWellnessService wellness,
+                            IReefStateService reefState, IDecorCoralService decor)
     {
         _trash = trash;
         _seedlings = seedlings;
         _unlocks = unlocks;
         _wellness = wellness;
+        _reefState = reefState;
+        _decor = decor;
     }
+
+    // Without reef state or decor (older tests): ReefStateAtLeast never holds, decor recipes stay hidden.
+    public ReefTradeService(ITrashCollectionService trash, ICoralSeedlingService seedlings,
+                            ICoralUnlockService unlocks, IWellnessService wellness)
+        : this(trash, seedlings, unlocks, wellness, null, null) { }
 
     public bool Open(IReefTradeStation station)
     {
@@ -53,9 +64,15 @@ public class ReefTradeService : IReefTradeService, ISaveContributor
                 if (condition != null && condition.type == TradeConditionType.WellnessAtLeast && _wellness.Score < condition.wellness)
                     return TradeOfferAvailability.Wellness(condition.wellness);
             foreach (TradeCondition condition in offer.conditions)
+                if (condition != null && condition.type == TradeConditionType.ReefStateAtLeast && !ReefStateReached(condition.reefState))
+                    return TradeOfferAvailability.State(condition.reefState);
+            foreach (TradeCondition condition in offer.conditions)
                 if (condition != null && condition.type == TradeConditionType.CoralUnlocked && !_unlocks.IsUnlocked(condition.coralType))
                     return TradeOfferAvailability.Locked(condition.coralType);
         }
+        // A coral recipe is only craftable once its coral is unlocked, with or without an explicit condition.
+        if (!offer.IsDecor && !_unlocks.IsUnlocked(offer.rewardType)) return TradeOfferAvailability.Locked(offer.rewardType);
+        if (offer.IsDecor && (_decor == null || string.IsNullOrWhiteSpace(offer.rewardDecorId))) return TradeOfferAvailability.SoldOut;
 
         IReadOnlyList<(string trashId, int amount)> cost = offer.Cost();
         if (!_trash.CanSpend(cost))
@@ -65,6 +82,25 @@ public class ReefTradeService : IReefTradeService, ISaveContributor
 
         return TradeOfferAvailability.Available;
     }
+
+    // Locked coral recipes and recipes waiting for a better reef state are not shown at the station at all; the
+    // reasons the player can act on (wellness, trash, sold out) stay visible.
+    public bool IsRevealed(IReefTradeStation station, TradeOffer offer)
+    {
+        if (offer == null) return false;
+        if (offer.IsDecor && (_decor == null || string.IsNullOrWhiteSpace(offer.rewardDecorId))) return false;
+        if (!offer.IsDecor && !_unlocks.IsUnlocked(offer.rewardType)) return false;
+        if (offer.conditions == null) return true;
+        foreach (TradeCondition condition in offer.conditions)
+        {
+            if (condition == null) continue;
+            if (condition.type == TradeConditionType.CoralUnlocked && !_unlocks.IsUnlocked(condition.coralType)) return false;
+            if (condition.type == TradeConditionType.ReefStateAtLeast && !ReefStateReached(condition.reefState)) return false;
+        }
+        return true;
+    }
+
+    private bool ReefStateReached(ReefState required) => _reefState != null && _reefState.CurrentState >= required;
 
     public int GetRemainingStock(IReefTradeStation station, TradeOffer offer)
     {
@@ -99,7 +135,8 @@ public class ReefTradeService : IReefTradeService, ISaveContributor
             _traded.TryGetValue(key, out int traded);
             _traded[key] = traded + 1;
         }
-        _seedlings.Add(offer.rewardType, offer.rewardAmount);
+        if (offer.IsDecor) _decor.Add(offer.rewardDecorId, offer.rewardAmount);
+        else _seedlings.Add(offer.rewardType, offer.rewardAmount);
         OnTradeCompleted?.Invoke(station, offer);
         return true;
     }

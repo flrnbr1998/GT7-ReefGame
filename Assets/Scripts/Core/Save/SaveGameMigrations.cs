@@ -10,6 +10,7 @@ public static class SaveGameMigrations
         if (data.version == SaveGameData.CurrentVersion) return Result.UpToDate;
 
         if (data.version < 1) MigrateFrom0(data);
+        if (data.version < 2) MigrateFrom1(data);
         data.version = SaveGameData.CurrentVersion;
         return Result.Migrated;
     }
@@ -29,5 +30,23 @@ public static class SaveGameMigrations
         data.corals ??= new System.Collections.Generic.List<CoralSaveData>();
         data.quests ??= new System.Collections.Generic.List<QuestSaveData>();
         data.tradesDone ??= new System.Collections.Generic.List<CountSaveData>();
+    }
+
+    // Version 1 = before crafting, decomposition and decor (Prompt 10): corals had no ecology state, the lying trash
+    // was not counted and there was no decor. Saved corals keep loading (they were grown by the old natural growth);
+    // seedlings stay as saved — the empty start stock only applies to new slots.
+    private static void MigrateFrom1(SaveGameData data)
+    {
+        data.corals ??= new System.Collections.Generic.List<CoralSaveData>();
+        foreach (CoralSaveData coral in data.corals)
+        {
+            if (coral == null) continue;
+            coral.decomposed = 0;
+            coral.seeds ??= new System.Collections.Generic.List<UnityEngine.Vector3>();
+        }
+        data.lyingTrash = -1;
+        data.decorStock ??= new System.Collections.Generic.List<CountSaveData>();
+        data.decorCrafted ??= new System.Collections.Generic.List<CountSaveData>();
+        data.decorPlaced ??= new System.Collections.Generic.List<DecorSaveData>();
     }
 }

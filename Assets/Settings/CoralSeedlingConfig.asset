@@ -12,6 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9fbbf3f365d4f0f40895d2dc5594962b, type: 3}
   m_Name: CoralSeedlingConfig
   m_EditorClassIdentifier: 
-  startStock:
-  - coralType: 0
-    amount: 5
+  startStock: []

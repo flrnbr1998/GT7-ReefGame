@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum TradeConditionType { CoralUnlocked, WellnessAtLeast }
+// Appended only: the values are serialized in the offer assets.
+public enum TradeConditionType { CoralUnlocked, WellnessAtLeast, ReefStateAtLeast }
+
+// What a recipe makes. Seedlings go to ICoralSeedlingService, decor corals to IDecorCoralService.
+public enum TradeRewardKind { CoralSeedling, Decor }
 
 [Serializable]
 public class TradeInput
@@ -19,16 +23,23 @@ public class TradeCondition
     public CoralType coralType;
     [Tooltip("WellnessAtLeast only.")]
     public float wellness = 1.6f;
+    [Tooltip("ReefStateAtLeast only: the recipe stays hidden at the station until the reef reached this state.")]
+    public ReefState reefState = ReefState.Recovering;
 }
 
-// Trash in (1–3 items) → coral seedlings out. Balance values live in the assets, not in code.
+// A crafting recipe of a station: trash in (1–3 items) → coral seedlings or a decor coral out. Kept under its old
+// name (TradeOffer) so the offer assets stay valid; the player sees "Craften". Balance values live in the assets.
 [Serializable]
 public class TradeOffer
 {
     [Tooltip("Stable per station; keys the per-session stock.")]
     public string offerId;
     public List<TradeInput> inputs = new List<TradeInput>();
+    public TradeRewardKind rewardKind = TradeRewardKind.CoralSeedling;
+    [Tooltip("CoralSeedling only.")]
     public CoralType rewardType = CoralType.BubbleCoral;
+    [Tooltip("Decor only: id in the DecorCoralCatalog.")]
+    public string rewardDecorId;
     [Min(1)] public int rewardAmount = 1;
     [Tooltip("All must hold.")]
     public List<TradeCondition> conditions = new List<TradeCondition>();
@@ -36,6 +47,7 @@ public class TradeOffer
     [Min(0)] public int stockPerSession;
 
     public bool HasLimitedStock => stockPerSession > 0;
+    public bool IsDecor => rewardKind == TradeRewardKind.Decor;
 
     public IReadOnlyList<(string trashId, int amount)> Cost()
     {
@@ -47,7 +59,7 @@ public class TradeOffer
     }
 }
 
-// The offers of one reef trade station (one asset per MapLandmark reef, created by Riff → Setup Reef Trade).
+// The recipes of one reef station (the player calls it a workbench) (one asset per MapLandmark reef, created by Riff → Setup Reef Trade).
 [CreateAssetMenu(fileName = "ReefTradeOffers", menuName = "Riff/Reef Trade Offers")]
 public class ReefTradeOffers : ScriptableObject
 {

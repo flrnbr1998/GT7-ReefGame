@@ -136,7 +136,7 @@ public class ReefTradeStation : MonoBehaviour, IReefTradeStation, IInteractable
         // Not parented to the reef: MapLandmark measures the group's renderers, the label's mesh must not count.
         var labelObject = new GameObject($"TradeLabel_{name}");
         var text = labelObject.AddComponent<TextMeshPro>();
-        text.text = $"E – Tauschen\n<size=70%>{DisplayName}</size>";
+        text.text = $"E – Craften\n<size=70%>{DisplayName}</size>";
         text.alignment = TextAlignmentOptions.Center;
         ThemeText.Apply(text, TextTier.Heading, 4f, text.color);
         text.enableWordWrapping = false;

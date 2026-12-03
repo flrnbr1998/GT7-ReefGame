@@ -8,16 +8,18 @@ public class RiffGameLoop : MonoBehaviour
 
     [Inject] private IWellnessService _wellness;
     [Inject] private ICoralSpawnService _corals;
+    [Inject] private ICoralRegistry _coralRegistry;
     [Inject] private ITrashSpawnService _trash;
     [Inject] private IAudioService _audio;
     [Inject] private IColorEffectService _colorEffect;
 
-    private float _coralTimer;
     private float _trashTimer;
     private bool _bleaching;
     private bool _recoloring;
+    // Corals or lying trash changed (planted, collected, decomposed, spawned): recalculated once per frame.
+    private bool _scoreDirty = true;
 
-    private float CoralInterval => config.spawnCoralBase + _wellness.Score;
+    // Corals no longer grow on their own (Prompt 10): the reef only gains corals the player plants.
     private float TrashInterval => config.spawnTrashBase - _wellness.Score;
 
     private void Start()
@@ -33,28 +35,35 @@ public class RiffGameLoop : MonoBehaviour
             return;
         }
         _wellness.OnScoreChanged += OnScoreChanged;
+        TrashPickupHandler.OnActiveChanged += MarkScoreDirty;
+        if (_coralRegistry != null) _coralRegistry.OnCoralsChanged += MarkScoreDirty;
         StartCoroutine(FactLoop());
     }
 
-    private void OnDestroy() => _wellness.OnScoreChanged -= OnScoreChanged;
+    private void OnDestroy()
+    {
+        TrashPickupHandler.OnActiveChanged -= MarkScoreDirty;
+        if (_coralRegistry != null) _coralRegistry.OnCoralsChanged -= MarkScoreDirty;
+        if (_wellness != null) _wellness.OnScoreChanged -= OnScoreChanged;
+    }
+
+    private void MarkScoreDirty() => _scoreDirty = true;
 
     private void Update()
     {
         if (config == null || _wellness == null) return;
-        _coralTimer += Time.deltaTime;
         _trashTimer += Time.deltaTime;
-
-        if (_coralTimer >= CoralInterval)
-        {
-            _coralTimer = 0f;
-            _corals.SpawnCoral();
-            _wellness.Recalculate(_corals.GetScore(), _trash.GetScore());
-        }
 
         if (_trashTimer >= TrashInterval)
         {
             _trashTimer = 0f;
             _trash.SpawnTrash();
+        }
+
+        // The one place the score is recalculated; decor corals never reach it.
+        if (_scoreDirty)
+        {
+            _scoreDirty = false;
             _wellness.Recalculate(_corals.GetScore(), _trash.GetScore());
         }
     }

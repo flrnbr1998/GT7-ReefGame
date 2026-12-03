@@ -27,6 +27,8 @@ public class CoralRingInventory : MonoBehaviour
     private const float LockedScaleFactor = 0.5f;
 
     public static bool IsVisible { get; private set; }
+    // Decor mode closes when the ring opens (and the ring when decor mode starts): one right-click owner.
+    public static event System.Action OnShown;
 
     private readonly List<GameObject> _previews = new List<GameObject>();
     private readonly List<bool> _previewIsGrowing = new List<bool>(); // true = Option B
@@ -37,8 +39,22 @@ public class CoralRingInventory : MonoBehaviour
     // Far below terrain — Option B corals grow here invisibly while ring is closed
     private static readonly Vector3 HiddenPos = new Vector3(0f, -500f, 0f);
 
-    private void OnEnable()  => CoralPlantHandler.OnSelectionChanged += HandleSelectionChanged;
-    private void OnDisable() => CoralPlantHandler.OnSelectionChanged -= HandleSelectionChanged;
+    private void OnEnable()
+    {
+        CoralPlantHandler.OnSelectionChanged += HandleSelectionChanged;
+        DecorPlacementHandler.OnModeChanged += HandleDecorModeChanged;
+    }
+
+    private void OnDisable()
+    {
+        CoralPlantHandler.OnSelectionChanged -= HandleSelectionChanged;
+        DecorPlacementHandler.OnModeChanged -= HandleDecorModeChanged;
+    }
+
+    private void HandleDecorModeChanged(bool active)
+    {
+        if (active && IsVisible) Hide();
+    }
 
     private void Start()
     {
@@ -87,6 +103,7 @@ public class CoralRingInventory : MonoBehaviour
         UpdateHighlight(_currentSelection);
         SetCountLabelsVisible(true);
         IsVisible = true;
+        OnShown?.Invoke();
     }
 
     private void Hide()

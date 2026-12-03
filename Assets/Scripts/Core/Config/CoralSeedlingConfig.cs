@@ -15,12 +15,13 @@ public struct SeedlingStock
     }
 }
 
-// Start stock of coral seedlings. Without the asset the game starts with DefaultStartStock.
+// Start stock of coral seedlings. Since corals no longer grow on their own, a new game starts with none: the
+// first seedlings come from crafting at a reef or from Kalle's first quest. Without the asset: DefaultStartStock.
 [CreateAssetMenu(fileName = "CoralSeedlingConfig", menuName = "Riff/Coral Seedling Config")]
 public class CoralSeedlingConfig : ScriptableObject
 {
     public static readonly IReadOnlyList<SeedlingStock> DefaultStartStock =
-        new[] { new SeedlingStock(CoralType.BubbleCoral, 5) };
+        Array.Empty<SeedlingStock>();
 
     public List<SeedlingStock> startStock = new List<SeedlingStock>(DefaultStartStock);
 

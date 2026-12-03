@@ -15,6 +15,7 @@ public class ReefTradeController : MonoBehaviour
     private IObjectResolver _resolver;
     private ReefTradePresenter _presenter;
     private CoralCatalog _coralCatalog;
+    private DecorCoralCatalog _decorCatalog;
     private int _releaseMovementAfterFrame = -1;
 
     public static bool IsReady { get; private set; }
@@ -39,10 +40,12 @@ public class ReefTradeController : MonoBehaviour
 
         _resolver.TryResolve(out TrashCatalog trashCatalog);
         _resolver.TryResolve(out _coralCatalog);
+        _resolver.TryResolve(out _decorCatalog);
         _presenter = new ReefTradePresenter(_panel, _trade,
             _resolver.Resolve<ITrashCollectionService>(), _resolver.Resolve<ICoralSeedlingService>(),
             _resolver.Resolve<IWellnessService>(), _resolver.Resolve<ICoralUnlockService>(), _input,
-            trashCatalog, _coralCatalog);
+            trashCatalog, _coralCatalog, _resolver.Resolve<IDecorCoralService>(), _decorCatalog,
+            _resolver.Resolve<IReefStateService>());
         IsReady = true;
     }
 
@@ -79,9 +82,17 @@ public class ReefTradeController : MonoBehaviour
 
     private void HandleTradeCompleted(IReefTradeStation station, TradeOffer offer)
     {
-        CoralCatalog.Entry entry = _coralCatalog != null ? _coralCatalog.Find(offer.rewardType) : null;
-        string coral = entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : offer.rewardType.ToString();
-        _hud?.ShowNotification($"{offer.rewardAmount}× {coral}-Setzling erhalten");
+        if (offer.IsDecor)
+        {
+            string decor = _decorCatalog != null ? _decorCatalog.DisplayName(offer.rewardDecorId) : offer.rewardDecorId;
+            _hud?.ShowNotification($"{offer.rewardAmount}× {decor} gecraftet – B öffnet den Deko-Modus");
+        }
+        else
+        {
+            CoralCatalog.Entry entry = _coralCatalog != null ? _coralCatalog.Find(offer.rewardType) : null;
+            string coral = entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : offer.rewardType.ToString();
+            _hud?.ShowNotification($"{offer.rewardAmount}× {coral}-Setzling gecraftet");
+        }
 
         if (_feedback != null && station is Component component)
             _feedback.PlayPickupFeedback(PlayerPosition(component.transform.position));

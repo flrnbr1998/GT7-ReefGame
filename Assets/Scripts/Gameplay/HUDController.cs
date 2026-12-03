@@ -60,6 +60,7 @@ public class HUDController : MonoBehaviour, IHUDService
     [Inject] private IDialogService _dialogs;
     [Inject] private IReefZoneService _zones;
     [Inject] private ICoralSeedlingService _seedlings;
+    [Inject] private IDecorCoralService _decor;
     [Inject] private IReefTradeService _trade;
     [Inject] private IObjectResolver _resolver;
     [Inject] private IPlayerProfile _profile;
@@ -104,6 +105,7 @@ public class HUDController : MonoBehaviour, IHUDService
         _unlocks.OnCoralUnlocked += HandleCoralUnlocked;
         _coralCollection.OnCoralCountChanged += HandleCoralCountChanged;
         _seedlings.OnSeedlingsChanged += HandleSeedlingsChanged;
+        _decor.OnDecorCountChanged += HandleDecorCountChanged;
         if (tabBar != null) tabBar.OnTabClicked += ShowTab;
         if (footer != null) footer.OnCloseClicked += HandleCloseClicked;
 
@@ -127,6 +129,7 @@ public class HUDController : MonoBehaviour, IHUDService
         _unlocks.OnCoralUnlocked -= HandleCoralUnlocked;
         _coralCollection.OnCoralCountChanged -= HandleCoralCountChanged;
         _seedlings.OnSeedlingsChanged -= HandleSeedlingsChanged;
+        _decor.OnDecorCountChanged -= HandleDecorCountChanged;
         if (tabBar != null) tabBar.OnTabClicked -= ShowTab;
         if (footer != null) footer.OnCloseClicked -= HandleCloseClicked;
 
@@ -251,6 +254,7 @@ public class HUDController : MonoBehaviour, IHUDService
     {
         _resolver.TryResolve(out TrashCatalog trashCatalog);
         _resolver.TryResolve(out CoralCatalog coralCatalog);
+        _resolver.TryResolve(out DecorCoralCatalog decorCatalog);
         _coralCatalog = coralCatalog;
         ShowCharacter();
         _questFormatter = new QuestObjectiveFormatter(trashCatalog, coralCatalog, wellnessIcon,
@@ -260,11 +264,13 @@ public class HUDController : MonoBehaviour, IHUDService
             playerStatsPanel.BuildTrashList(trashCatalog);
         if (playerStatsPanel != null && coralCatalog != null)
             playerStatsPanel.BuildSeedlingList(coralCatalog);
+        if (playerStatsPanel != null && decorCatalog != null)
+            playerStatsPanel.BuildDecorList(decorCatalog);
 
         InitializeMap();
         if (collectionPanel != null)
             _collectionPresenter = new CollectionPresenter(collectionPanel, _trashCollection, _coralCollection,
-                trashCatalog, coralCatalog);
+                trashCatalog, coralCatalog, _decor, decorCatalog);
 
         if (tabBar != null) tabBar.Show(InventoryTab.Overview);
         UpdatePageVisibility();
@@ -323,6 +329,9 @@ public class HUDController : MonoBehaviour, IHUDService
         RefreshTrashStats();
         foreach (CoralType type in Enum.GetValues(typeof(CoralType)))
             playerStatsPanel.SetSeedlingCount(type, _seedlings.GetCount(type));
+        if (_resolver.TryResolve(out DecorCoralCatalog decorCatalog) && decorCatalog.entries != null)
+            foreach (DecorCoralCatalog.Entry entry in decorCatalog.entries)
+                if (entry != null) playerStatsPanel.SetDecorCount(entry.id, _decor.GetCount(entry.id));
     }
 
     // The overview lists the lifetime statistic ("Müll gesammelt"); the HUD strip shows the held stock.
@@ -451,6 +460,11 @@ public class HUDController : MonoBehaviour, IHUDService
     private void HandleSeedlingsChanged(CoralType type, int count)
     {
         if (playerStatsPanel != null) playerStatsPanel.SetSeedlingCount(type, count);
+    }
+
+    private void HandleDecorCountChanged(string id, int count)
+    {
+        if (playerStatsPanel != null) playerStatsPanel.SetDecorCount(id, count);
     }
 
     // Name and portrait come from the active save; without an animal catalog the panel keeps its fish portrait.

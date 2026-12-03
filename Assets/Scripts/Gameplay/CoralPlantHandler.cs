@@ -7,8 +7,6 @@ public class CoralPlantHandler : MonoBehaviour
     [SerializeField] private Terrain terrain;
 
     [Inject] private ICoralSpawnService _corals;
-    [Inject] private IWellnessService _wellness;
-    [Inject] private ITrashSpawnService _trash;
     [Inject] private IFeedbackService _feedback;
     [Inject] private ICoralUnlockService _unlocks;
     [Inject] private IInputService _input;
@@ -71,7 +69,8 @@ public class CoralPlantHandler : MonoBehaviour
 
     private void Update()
     {
-        if (!_input.IsMovementEnabled)
+        // Decor mode owns the right click and the crosshair cursor.
+        if (!_input.IsMovementEnabled || DecorPlacementHandler.IsActive)
         {
             _cursor.SetActive(false);
             return;
@@ -96,14 +95,14 @@ public class CoralPlantHandler : MonoBehaviour
             _cursor.transform.position = terrainHit.point + Vector3.up * 0.25f;
             _cursorMat.color = canPlant ? _colorValid : _colorInvalid;
 
-            bool clicked = Input.GetMouseButtonDown(1) && Time.time >= _cooldownUntil;
+            bool clicked = _input.IsPlaceTriggered() && Time.time >= _cooldownUntil;
             if (clicked && !canPlant) ShowNoSeedlingHint(coralType);
             else if (clicked && _seedlings.TrySpend(coralType))
             {
                 // TerrainSpawner's own spawns go through SpawnCoralAt too, so only this path spends a seedling.
                 _corals.SpawnCoralAt(terrainHit.point);
+                // The wellness score follows through ICoralRegistry.OnCoralsChanged (RiffGameLoop).
                 OnCoralPlanted?.Invoke(coralType);
-                _wellness.Recalculate(_corals.GetScore(), _trash.GetScore());
                 _feedback?.PlayPickupFeedback(terrainHit.point);
                 _cooldownUntil = Time.time + 0.3f;
             }
@@ -119,7 +118,7 @@ public class CoralPlantHandler : MonoBehaviour
         if (Time.time < _hintShownUntil) return;
         _hintShownUntil = Time.time + HintCooldownSeconds;
         if (!_unlocks.IsUnlocked(coralType)) return;
-        _hud?.ShowNotification($"Keine {CoralName(coralType)}-Setzlinge – tausche Müll an einem Riff");
+        _hud?.ShowNotification($"Keine {CoralName(coralType)}-Setzlinge – crafte sie an einem Riff");
     }
 
     private string CoralName(CoralType coralType)

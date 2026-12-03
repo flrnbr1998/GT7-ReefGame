@@ -9,7 +9,7 @@ public class GameLifetimeScope : LifetimeScope
     [SerializeField] private CoralCatalog _coralCatalog;
     [Tooltip("Baked by Riff → Bake Reef Zones, assigned by Riff → Setup Zone UI. Without it the game runs without zones.")]
     [SerializeField] private ReefZoneMap _zoneMap;
-    [Tooltip("Start stock of coral seedlings (Riff → Setup Reef Trade). Without it: 5× BubbleCoral.")]
+    [Tooltip("Start stock of coral seedlings (Riff → Setup Reef Trade). Without it: none.")]
     [SerializeField] private CoralSeedlingConfig _seedlingConfig;
     [Tooltip("Rules for quests generated from the reef state (Riff → Setup Procedural Quests). Without it: defaults.")]
     [SerializeField] private ProceduralQuestConfig _proceduralQuestConfig;
@@ -22,6 +22,10 @@ public class GameLifetimeScope : LifetimeScope
     [SerializeField] private TrashLocatorConfig _trashLocatorConfig;
     [Tooltip("Swimming, ground rule and follow camera of the player (Riff → Setup Player Controls). Without it: defaults.")]
     [SerializeField] private PlayerControlConfig _playerControlConfig;
+    [Tooltip("Which trash each coral decomposes and how fast it forms seeds (Riff → Setup Coral Ecology). Without it: defaults.")]
+    [SerializeField] private CoralEcologyConfig _coralEcologyConfig;
+    [Tooltip("Craftable decor corals (Riff → Setup Decor Corals). Without it decor recipes stay hidden and nothing can be placed.")]
+    [SerializeField] private DecorCoralCatalog _decorCatalog;
 
     // Child of the project-wide scope (save slots, player profile, scene flow); created on demand when the game
     // scene is started directly.
@@ -43,6 +47,11 @@ public class GameLifetimeScope : LifetimeScope
             Debug.LogWarning("[GameLifetimeScope] No PlayerControlConfig assigned — player movement and camera use the " +
                              "defaults. Run Riff → Setup Player Controls.", this);
         builder.RegisterInstance(PlayerControlConfig.OrDefault(_playerControlConfig));
+        if (_coralEcologyConfig == null)
+            Debug.LogWarning("[GameLifetimeScope] No CoralEcologyConfig assigned — corals decompose with the default " +
+                             "sorts and times. Run Riff → Setup Coral Ecology.", this);
+        builder.RegisterInstance(CoralEcologyConfig.SettingsOrDefault(_coralEcologyConfig));
+        if (_decorCatalog != null) builder.RegisterInstance(_decorCatalog);
 
         // Pure C# services
         builder.Register<WellnessService>(Lifetime.Singleton).AsImplementedInterfaces();
@@ -56,7 +65,14 @@ public class GameLifetimeScope : LifetimeScope
         builder.Register<DialogService>(Lifetime.Singleton).AsImplementedInterfaces();
         builder.RegisterInstance(new CoralSeedlingService(CoralSeedlingConfig.StartStockOrDefault(_seedlingConfig)))
             .AsImplementedInterfaces();
-        builder.Register<ReefTradeService>(Lifetime.Singleton).AsImplementedInterfaces();
+        builder.Register<DecorCoralService>(Lifetime.Singleton).AsImplementedInterfaces();
+        builder.Register<CoralEcologyService>(Lifetime.Singleton).AsImplementedInterfaces();
+        // Built by hand: ReefTradeService has two constructors (the short one is kept for tests).
+        builder.Register<ReefTradeService>(resolver => new ReefTradeService(
+            resolver.Resolve<ITrashCollectionService>(), resolver.Resolve<ICoralSeedlingService>(),
+            resolver.Resolve<ICoralUnlockService>(), resolver.Resolve<IWellnessService>(),
+            resolver.Resolve<IReefStateService>(), resolver.Resolve<IDecorCoralService>()),
+            Lifetime.Singleton).AsImplementedInterfaces();
         builder.Register<InteractionService>(Lifetime.Singleton).AsImplementedInterfaces();
         // Built by hand so a missing map still gives a (zone-less) service instead of a resolve exception.
         if (_zoneMap == null)
@@ -88,6 +104,8 @@ public class GameLifetimeScope : LifetimeScope
         builder.RegisterEntryPoint<PauseMenuController>();
         // Locks the cursor for mouse look while the player can move, frees it for every menu.
         builder.RegisterEntryPoint<CursorLockDirector>();
+        // Grown corals decompose nearby trash and drop seed capsules (CoralEcologyService).
+        builder.RegisterEntryPoint<CoralEcologyDirector>();
 
         // MonoBehaviour services (must exist in scene)
         builder.RegisterComponentInHierarchy<AudioManager>().AsImplementedInterfaces();
@@ -158,6 +176,11 @@ public class GameLifetimeScope : LifetimeScope
                 if (rig == null) rig = mainCamera.gameObject.AddComponent<PlayerCameraRig>();
                 resolver.Inject(rig);
             }
+
+            // Decor placement and the placed decor; built here, no scene setup step.
+            var decorSystem = new GameObject("DecorSystem");
+            resolver.Inject(decorSystem.AddComponent<DecorGardenView>());
+            resolver.Inject(decorSystem.AddComponent<DecorPlacementHandler>());
 
             // Without a catalog the panel's injection would throw and take the whole scope down.
             if (_trashCatalog != null)

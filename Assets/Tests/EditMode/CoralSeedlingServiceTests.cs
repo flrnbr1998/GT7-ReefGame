@@ -4,13 +4,12 @@ using NUnit.Framework;
 public class CoralSeedlingServiceTests
 {
     [Test]
-    public void DefaultStartStock_IsFiveBubbleCorals()
+    public void DefaultStartStock_IsEmpty()
     {
         var seedlings = new CoralSeedlingService(CoralSeedlingConfig.StartStockOrDefault(null));
 
-        Assert.AreEqual(5, seedlings.GetCount(CoralType.BubbleCoral));
-        Assert.AreEqual(0, seedlings.GetCount(CoralType.TreeCoral));
-        Assert.AreEqual(5, seedlings.TotalCount);
+        Assert.AreEqual(0, seedlings.GetCount(CoralType.BubbleCoral));
+        Assert.AreEqual(0, seedlings.TotalCount);
     }
 
     [Test]

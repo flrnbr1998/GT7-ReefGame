@@ -14,6 +14,8 @@ public sealed class CollectionPresenter : IDisposable
     private readonly ICoralCollectionService _corals;
     private readonly TrashCatalog _trashCatalog;
     private readonly CoralCatalog _coralCatalog;
+    private readonly IDecorCoralService _decor;
+    private readonly DecorCoralCatalog _decorCatalog;
 
     private readonly List<CollectionSlot> _slots = new List<CollectionSlot>();
     private readonly List<string> _listedTrashIds = new List<string>();
@@ -24,16 +26,20 @@ public sealed class CollectionPresenter : IDisposable
     public IReadOnlyList<CollectionSlot> Slots => _slots;
 
     public CollectionPresenter(ICollectionView view, ITrashCollectionService trash, ICoralCollectionService corals,
-        TrashCatalog trashCatalog, CoralCatalog coralCatalog)
+        TrashCatalog trashCatalog, CoralCatalog coralCatalog,
+        IDecorCoralService decor = null, DecorCoralCatalog decorCatalog = null)
     {
         _view = view;
         _trash = trash;
         _corals = corals;
         _trashCatalog = trashCatalog;
         _coralCatalog = coralCatalog;
+        _decor = decor;
+        _decorCatalog = decorCatalog;
 
         _trash.OnTrashCountChanged += HandleTrashCountChanged;
         _corals.OnCoralCountChanged += HandleCoralCountChanged;
+        if (_decor != null) _decor.OnDecorCountChanged += HandleDecorCountChanged;
         _view.OnCategorySelected += SelectCategory;
         _view.SetCategory(Category);
     }
@@ -42,6 +48,7 @@ public sealed class CollectionPresenter : IDisposable
     {
         _trash.OnTrashCountChanged -= HandleTrashCountChanged;
         _corals.OnCoralCountChanged -= HandleCoralCountChanged;
+        if (_decor != null) _decor.OnDecorCountChanged -= HandleDecorCountChanged;
         _view.OnCategorySelected -= SelectCategory;
     }
 
@@ -63,6 +70,8 @@ public sealed class CollectionPresenter : IDisposable
 
     private void HandleCoralCountChanged(CoralType coralType, int count) => MarkDirty();
 
+    private void HandleDecorCountChanged(string id, int count) => MarkDirty();
+
     private void MarkDirty()
     {
         _dirty = true;
@@ -75,6 +84,7 @@ public sealed class CollectionPresenter : IDisposable
         _slots.Clear();
         if (Shows(CollectionCategory.Trash)) AddTrashSlots();
         if (Shows(CollectionCategory.Coral)) AddCoralSlots();
+        if (Shows(CollectionCategory.Decor)) AddDecorSlots();
         _slots.Sort(CompareSlots);
 
         int discovered = 0, collected = 0;
@@ -130,6 +140,18 @@ public sealed class CollectionPresenter : IDisposable
             CoralCatalog.Entry entry = _coralCatalog != null ? _coralCatalog.Find(coralType) : null;
             string name = entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : coralType.ToString();
             _slots.Add(new CollectionSlot(CollectionCategory.Coral, name, entry?.icon, _corals.GetCount(coralType)));
+        }
+    }
+
+    // Lifetime crafted, not the stock: placing a decor coral does not make it "undiscovered" again.
+    private void AddDecorSlots()
+    {
+        if (_decor == null || _decorCatalog == null || _decorCatalog.entries == null) return;
+        foreach (DecorCoralCatalog.Entry entry in _decorCatalog.entries)
+        {
+            if (entry == null || string.IsNullOrWhiteSpace(entry.id)) continue;
+            string name = string.IsNullOrEmpty(entry.displayName) ? entry.id : entry.displayName;
+            _slots.Add(new CollectionSlot(CollectionCategory.Decor, name, entry.icon, _decor.GetCrafted(entry.id)));
         }
     }
 

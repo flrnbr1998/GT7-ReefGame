@@ -360,7 +360,8 @@ public class TrashLocatorEffect : MonoBehaviour
     }
 
     // Runtime fallback without the editor-made material (Riff → Setup Trash Locator).
-    private static Material FallbackMaterial()
+    // Soft additive dot, shared with the decompose puff (DecomposeEffect).
+    public static Material FallbackMaterial()
     {
         if (_fallbackMaterial != null) return _fallbackMaterial;
         Shader shader = Shader.Find("Legacy Shaders/Particles/Additive");

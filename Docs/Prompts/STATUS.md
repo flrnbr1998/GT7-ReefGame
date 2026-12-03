@@ -95,3 +95,32 @@ Mit geöffneter `Assets/Scenes/Riff.unity`:
 ## Offene Fragen
 1. Soll der Fisch-Spieler wirklich die große Schildkröte unter FishPlayer zeigen, oder das Kaiserfisch-Modell aus dem Katalog (`replacePlayerModel` beim Fisch auf an)?
 2. `swimSpeed` ist 12 m/s (alt: 19,85, war zugleich Drehtempo) — nach dem Play-Test nachjustieren.
+
+---
+
+# Prompt 10 — Korallen craften, Zersetzung, Deko (Lauf vom 03.12.2026)
+
+**Status:** im Code umgesetzt und committet (`feat: crafting at the reefs, coral decomposition with seeds, decor corals`, nicht gepusht). Details + Entscheidungen: `CLAUDE.md` → „Korallen craften statt wachsen + Zersetzung + Deko-Korallen“.
+
+## Geprüft
+- **Kompiliert:** alle 7 Assemblies offline mit Unitys Roslyn gegen die 2021.3-DLLs — 0 Fehler.
+- **Tests (Reflection-Runner unter Unitys Mono):** `CoralEcologyTests`, `CoralEconomyTests`, `ReefTradeServiceTests`, `CoralSeedlingServiceTests`, `TrashCollectionServiceTests`, `SaveGameServiceTests` — 67/67 grün; gesamt 293 grün, 199 scheitern **nur** an nativen Unity-Aufrufen (`MissingMethodException`: ScriptableObject, JsonUtility, GameObject, ParticleSystem), keine Assertion schlägt fehl. `ReefTradePresenterTests` und `CollectionPresenterTests` brauchen `ScriptableObject.CreateInstance` und liefen deshalb **nur im Compile-Check** — bitte im Unity-Test-Runner laufen lassen.
+- **Nicht geprüft:** kein Play-Test, keine Editor-Menüs ausgeführt, keine `.meta`-Dateien für die neuen Skripte (erzeugt Unity beim Öffnen), Deko-Prefabs/Icons existieren erst nach dem Menü.
+
+## Editor-Schritte (Riff.unity offen)
+1. **Riff → Setup Coral Ecology** — `CoralEcologyConfig.asset`, entfernt die Plattenkoralle aus `TerrainSpawner.corals`.
+2. **Riff → Setup Decor Corals** — kopiert 15 Modelle nach `Assets/Art/DecorCorals/`, Prefabs + Icons + `DecorCoralCatalog.asset`.
+3. **Riff → Reset Reef Trade Recipes…** — bestätigen; schreibt die neuen Rezepte (Deko, Pylon/Absperrung/Stuhl/Tisch) in die vier `ReefTrade_*.asset`. Ohne diesen Schritt bleiben die alten Rezepte (Setup Reef Trade überschreibt nie, meldet nur Abweichungen).
+4. **Riff → Setup Reef Trade** (Panel-Texte „Craften“), **Riff → Setup Inventory Panel** (Abschnitt „Deko-Korallen“, Kategorie „Deko“, Legende „Craft-Station“).
+5. Szene speichern, `Assets/Art/DecorCorals/` + `Assets/Sprites/DecorIcons/` + Settings committen, Play-Test.
+
+## Entscheidungen
+- Klassen `ReefTrade*` behalten ihre Namen (Assets/Szenen-Referenzen), nur die UI sagt „Craften“.
+- Gesperrte und Riff-Zustand-gebundene Rezepte sind versteckt („n Rezepte noch verborgen“); Korallen-Rezepte brauchen ihre Koralle immer freigeschaltet.
+- Beim Laden spawnt so viel Müll, wie beim Speichern lag (max. 80); neuer Slot 25. Positionen werden nicht gespeichert.
+- „Strömungsfang“: bis 35 % der Spawns landen als passende Sorte im Radius einer gewachsenen Koralle — sonst fände eine Koralle auf ~1 km² Terrain kaum Müll.
+- Deko blockiert nichts (nur Trigger-Collider), zählt für nichts außer Sammlung und Bestand.
+
+## Offene Fragen
+1. Balancing (coralValue 3 / trashValue 2, Zersetzungszeiten, Rezeptpreise) nach dem Play-Test nachjustieren?
+2. Deko-Auswahl: 15 Modelle; die Sketchfab-Sets `coral`, `corals`, `fungal-coral` und der Stein sind nicht dabei (mehrteilig/Fels). Weitere gewünscht?

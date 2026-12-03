@@ -1,26 +1,23 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using VContainer;
 
-// Also the coral part of the save game: all living corals (spawned and planted) are stored, because the
-// wellness score is derived from their count — keeping only the planted ones would drop the reef's health on load.
+// The coral repository: every living coral with its ecology state (PlantedCoral). Corals no longer grow on
+// their own — they come from planting (CoralPlantHandler) and from save games. Also the coral part of the save
+// game: all living corals are stored, because the wellness score is derived from their count.
 public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry, ISaveContributor
 {
-    public Terrain terrain;
-    public int textureIndex;
-
+    [Tooltip("Plantable corals (L-system prefabs). Decor corals are not listed here.")]
     public GameObject[] corals;
-    public GameObject player;
-    public float maxDistance = 10;
 
     [Inject] private IColorEffectService _colorEffect;
 
-    private List<Vector3> _positions;
     private readonly List<GameObject> _createdCorals = new List<GameObject>();
     private readonly List<CoralSite> _sites = new List<CoralSite>();
+    private readonly List<PlantedCoral> _planted = new List<PlantedCoral>();
     private readonly List<int> _prefabIndices = new List<int>();
+    private int _nextId = 1;
 
     public event Action OnCoralsChanged;
 
@@ -34,9 +31,13 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry,
         }
     }
 
-    void Start()
+    public IReadOnlyList<PlantedCoral> Planted
     {
-        _positions = new TerrainTextureQuery(terrain, textureIndex).GetSpawnablePositions();
+        get
+        {
+            PruneDestroyed();
+            return _planted;
+        }
     }
 
     private int _selectedIndex;
@@ -45,7 +46,7 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry,
     public int CoralCount => corals != null ? corals.Length : 0;
     public string GetCoralName(int index)
     {
-        if (corals == null || index < 0 || index >= corals.Length) return string.Empty;
+        if (corals == null || index < 0 || index >= corals.Length || corals[index] == null) return string.Empty;
         return corals[index].name.Replace("Prefab", "").Replace("Object", "").Trim();
     }
 
@@ -55,14 +56,10 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry,
         return corals[index];
     }
 
-    public GameObject SpawnCoral() => SpawnAt(GetRandomPosition(), UnityEngine.Random.Range(0, corals.Length));
-
-    public GameObject SpawnCoralAt(Vector3 worldPosition) => SpawnAt(worldPosition, _selectedIndex);
-
-    private GameObject SpawnAt(Vector3 spawnPos, int coralIndex) => SpawnAt(spawnPos, Quaternion.identity, coralIndex, false);
+    public GameObject SpawnCoralAt(Vector3 worldPosition) => SpawnAt(worldPosition, Quaternion.identity, _selectedIndex, false, null);
 
     // grown: restored from a save — the L-system builds its branches without waiting between segments.
-    private GameObject SpawnAt(Vector3 spawnPos, Quaternion rotation, int coralIndex, bool grown)
+    private GameObject SpawnAt(Vector3 spawnPos, Quaternion rotation, int coralIndex, bool grown, CoralSaveData saved)
     {
         GameObject obj = Instantiate(corals[coralIndex], spawnPos, rotation);
         obj.transform.SetParent(transform);
@@ -74,32 +71,28 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry,
             spawnable.SetParent(obj);
         }
 
+        CoralType type = CoralTypeResolver.FromPrefabName(GetCoralName(coralIndex));
+        var planted = new PlantedCoral(_nextId++, type, spawnPos);
+        planted.ApplySave(saved);
+
         _createdCorals.Add(obj);
-        _sites.Add(new CoralSite(spawnPos, CoralTypeResolver.FromPrefabName(GetCoralName(coralIndex))));
+        _sites.Add(new CoralSite(spawnPos, type));
+        _planted.Add(planted);
         _prefabIndices.Add(coralIndex);
+
         var growth = obj.GetComponent<CoralGrowthBase>();
         growth?.SetColorEffectService(_colorEffect);
         if (growth != null && grown) growth.growthSpeed = 0f;
+        // Only grown corals decompose; a coral without an L-system is grown from the start.
+        if (growth == null) planted.IsGrown = true;
+        else if (growth.IsGrown) planted.IsGrown = true;
+        else growth.OnGrown += () => planted.IsGrown = true;
 
         MeshRenderer mr = obj.GetComponent<MeshRenderer>();
         if (mr != null) mr.enabled = true;
 
         OnCoralsChanged?.Invoke();
         return obj;
-    }
-
-    private Vector3 GetRandomPosition()
-    {
-        Vector3 playerPos = player.transform.position;
-        float maxSqr = maxDistance * maxDistance;
-
-        List<Vector3> nearby = _positions
-            .Where(p => (p - playerPos).sqrMagnitude <= maxSqr)
-            .ToList();
-
-        return nearby.Count > 0
-            ? nearby[UnityEngine.Random.Range(0, nearby.Count)]
-            : _positions[UnityEngine.Random.Range(0, _positions.Count)];
     }
 
     public float GetScore()
@@ -113,16 +106,7 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry,
         PruneDestroyed();
         data.corals = new List<CoralSaveData>(_createdCorals.Count);
         for (int i = 0; i < _createdCorals.Count; i++)
-        {
-            Transform coral = _createdCorals[i].transform;
-            data.corals.Add(new CoralSaveData
-            {
-                prefabIndex = _prefabIndices[i],
-                type = _sites[i].Type,
-                position = _sites[i].Position,
-                rotation = coral.rotation,
-            });
-        }
+            data.corals.Add(_planted[i].ToSave(_prefabIndices[i], _createdCorals[i].transform.rotation));
     }
 
     public void Restore(SaveGameData data)
@@ -131,13 +115,18 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry,
             if (coral != null) Destroy(coral);
         _createdCorals.Clear();
         _sites.Clear();
+        _planted.Clear();
         _prefabIndices.Clear();
-        if (data.corals == null || corals == null || corals.Length == 0) return;
+        if (data.corals == null || corals == null || corals.Length == 0)
+        {
+            OnCoralsChanged?.Invoke();
+            return;
+        }
 
         foreach (CoralSaveData saved in data.corals)
         {
             int index = PrefabIndexFor(saved);
-            if (index >= 0) SpawnAt(saved.position, saved.rotation, index, grown: true);
+            if (index >= 0) SpawnAt(saved.position, saved.rotation, index, grown: true, saved);
         }
     }
 
@@ -161,6 +150,7 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry,
             if (_createdCorals[i] != null) continue;
             _createdCorals.RemoveAt(i);
             _sites.RemoveAt(i);
+            _planted.RemoveAt(i);
             _prefabIndices.RemoveAt(i);
             removed = true;
         }
