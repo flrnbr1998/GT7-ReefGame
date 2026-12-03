@@ -9,9 +9,12 @@ public readonly struct CollectionSlot
     public readonly string DisplayName;
     public readonly Sprite Icon;
     public readonly int Count;
+    // Extra tooltip line, e.g. "zersetzt: Strohhalm · 14 m" for corals; empty for most slots.
+    public readonly string Note;
 
-    public CollectionSlot(CollectionCategory category, string displayName, Sprite icon, int count)
+    public CollectionSlot(CollectionCategory category, string displayName, Sprite icon, int count, string note = null)
     {
+        Note = note ?? string.Empty;
         Category = category;
         DisplayName = displayName;
         Icon = icon;

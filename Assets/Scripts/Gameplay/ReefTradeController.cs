@@ -45,7 +45,7 @@ public class ReefTradeController : MonoBehaviour
             _resolver.Resolve<ITrashCollectionService>(), _resolver.Resolve<ICoralSeedlingService>(),
             _resolver.Resolve<IWellnessService>(), _resolver.Resolve<ICoralUnlockService>(), _input,
             trashCatalog, _coralCatalog, _resolver.Resolve<IDecorCoralService>(), _decorCatalog,
-            _resolver.Resolve<IReefStateService>());
+            _resolver.Resolve<IReefStateService>(), _resolver.Resolve<CoralEcologySettings>());
         IsReady = true;
     }
 

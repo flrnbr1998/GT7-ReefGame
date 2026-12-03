@@ -45,17 +45,44 @@ public static class CoralDecomposition
                                  ICollection<int> reserved)
     {
         if (entry == null || trash == null) return -1;
-        float radiusSqr = entry.radius * entry.radius;
         int best = -1;
         float bestSqr = float.PositiveInfinity;
         for (int i = 0; i < trash.Count; i++)
         {
             EcologyTrash piece = trash[i];
-            if (piece.Busy || (reserved != null && reserved.Contains(piece.Key)) || !entry.Decomposes(piece.TrashId)) continue;
-            float dx = piece.Position.x - coralPosition.x;
-            float dz = piece.Position.z - coralPosition.z;
-            float sqr = dx * dx + dz * dz;
-            if (sqr > radiusSqr || sqr >= bestSqr) continue;
+            if (piece.Busy || (reserved != null && reserved.Contains(piece.Key))) continue;
+            if (!InReach(coralPosition, entry, piece.TrashId, piece.Position, out float sqr) || sqr >= bestSqr) continue;
+            bestSqr = sqr;
+            best = i;
+        }
+        return best;
+    }
+
+    // The one reach rule of a coral: it decomposes the sort and the piece lies within its horizontal radius.
+    public static bool InReach(Vector3 coralPosition, CoralEcologyEntry entry, string trashId, Vector3 piecePosition,
+                               out float horizontalSqr)
+    {
+        horizontalSqr = float.PositiveInfinity;
+        if (entry == null || !entry.Decomposes(trashId)) return false;
+        float dx = piecePosition.x - coralPosition.x;
+        float dz = piecePosition.z - coralPosition.z;
+        horizontalSqr = dx * dx + dz * dz;
+        return horizontalSqr <= entry.radius * entry.radius;
+    }
+
+    // The grown coral that will decompose this piece (nearest of those in reach), -1 when none will — what the
+    // planning view marks. A busy piece belongs to nobody.
+    public static int FindCoralFor(EcologyTrash piece, IReadOnlyList<PlantedCoral> corals, CoralEcologySettings settings)
+    {
+        if (piece.Busy || corals == null || settings == null) return -1;
+        int best = -1;
+        float bestSqr = float.PositiveInfinity;
+        for (int i = 0; i < corals.Count; i++)
+        {
+            PlantedCoral coral = corals[i];
+            if (coral == null || !coral.IsGrown) continue;
+            if (!InReach(coral.Position, settings.Find(coral.Type), piece.TrashId, piece.Position, out float sqr) ||
+                sqr >= bestSqr) continue;
             bestSqr = sqr;
             best = i;
         }

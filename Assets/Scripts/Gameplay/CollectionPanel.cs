@@ -139,8 +139,14 @@ public class CollectionPanel : MonoBehaviour, ICollectionView
         if (_tooltipTitle != null) _tooltipTitle.text = data.TooltipTitle;
         if (_tooltipDetail != null)
         {
-            _tooltipDetail.gameObject.SetActive(data.Discovered);
-            _tooltipDetail.text = $"{data.Count}× {CollectionCategoryLabels.CountCaption(data.Category)} · {CollectionCategoryLabels.Name(data.Category)}";
+            // The planning note ("zersetzt: …") is shown even before the first coral of the type is planted.
+            bool hasNote = !string.IsNullOrEmpty(data.Note);
+            _tooltipDetail.gameObject.SetActive(data.Discovered || hasNote);
+            string detail = data.Discovered
+                ? $"{data.Count}× {CollectionCategoryLabels.CountCaption(data.Category)} · {CollectionCategoryLabels.Name(data.Category)}"
+                : string.Empty;
+            if (hasNote) detail = string.IsNullOrEmpty(detail) ? data.Note : detail + "\n" + data.Note;
+            _tooltipDetail.text = detail;
         }
 
         _tooltip.gameObject.SetActive(true);

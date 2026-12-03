@@ -6,7 +6,7 @@ using UnityEngine;
 // Riff → Setup Coral Ecology (idempotent):
 //   • Assets/Settings/CoralEcologyConfig.asset with the default sorts/times (an existing asset is kept, entries for
 //     coral types it lacks are added, a missing/0 stashCapacity gets the type's default, a missing harvest glow
-//     gets the defaults — all other tuning stays) → GameLifetimeScope._coralEcologyConfig
+//     gets the defaults, so do missing planning-view settings — all other tuning stays) → GameLifetimeScope._coralEcologyConfig
 //   • TerrainSpawner.corals: prefabs without an L-system (CoralGrowthBase) are removed — the Plattenkoralle Variant
 //     is a decor coral now (Riff → Setup Decor Corals); the save stores prefab indices, so only trailing entries
 //     may go without shifting the others, a middle one is reported instead
@@ -63,6 +63,11 @@ public static class CoralEcologySetup
         {
             config.settings.harvestGlow = new CoralHarvestGlowSettings();
             report.Add($"{ConfigPath}: harvest glow added with defaults");
+        }
+        if (config.settings.planning == null || !System.IO.File.ReadAllText(ConfigPath).Contains("planning:"))
+        {
+            config.settings.planning ??= new CoralPlanningSettings();
+            report.Add($"{ConfigPath}: planning view (H) settings added with defaults");
         }
         EditorUtility.SetDirty(config);
         report.Add($"{ConfigPath} kept ({config.settings.corals.Count} coral types)");

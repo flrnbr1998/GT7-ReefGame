@@ -102,6 +102,38 @@ public class ReefTradePresenterTests
     }
 
     [Test]
+    public void CoralLines_ShowWhatTheCoralDecomposesAndItsRadius()
+    {
+        _presenter.Dispose();
+        var ecology = new CoralEcologySettings
+        {
+            corals = new List<CoralEcologyEntry>
+            {
+                new CoralEcologyEntry(CoralType.BubbleCoral, 14f, 15f, 2, 2, 6, Color.white, "becher"),
+                new CoralEcologyEntry(CoralType.RedCoral, 20f, 30f, 4, 2, 4, Color.red, "fass", "unbekannt"),
+            },
+        };
+        _presenter = new ReefTradePresenter(_view, _trade, _trash, _seedlings, _wellness, _unlocks, _input,
+            _trashCatalog, _coralCatalog, ecology: ecology);
+
+        _trade.Open(_station);
+
+        Assert.AreEqual("zersetzt: Becher · 14 m", CoralPlanningText.Line(_view.Offers[0].Decomposes));
+        Assert.AreEqual("Fass, unbekannt · 20 m", CoralPlanningText.Detail(_view.Offers[1].Decomposes),
+            "catalog name, else the trashId");
+        Assert.IsNotNull(_view.Offers[0].DecomposeIcons);
+    }
+
+    [Test]
+    public void CoralLines_WithoutEcologySettings_ShowNoDecomposeInfo()
+    {
+        _trade.Open(_station);
+
+        Assert.IsTrue(_view.Offers[0].Decomposes.IsEmpty);
+        Assert.AreEqual(string.Empty, CoralPlanningText.Line(_view.Offers[0].Decomposes));
+    }
+
+    [Test]
     public void Lines_ShowHeldAndNeeded_AndTheReasonWhenShort()
     {
         _trash.Collect("becher", 1);

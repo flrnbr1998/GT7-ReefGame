@@ -69,6 +69,7 @@ internal sealed class FakeMenuInput : IInputService
     public float GetDecorScaleAxis() => 0f;
     public bool IsDecorAlignToggleTriggered() => false;
     public bool IsDecorTakeBackTriggered() => false;
+    public bool IsPlanningViewToggleTriggered() => false;
 }
 
 internal sealed class FakeMenuView : IMainMenuView

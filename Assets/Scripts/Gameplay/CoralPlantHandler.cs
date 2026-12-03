@@ -13,6 +13,8 @@ public class CoralPlantHandler : MonoBehaviour
     [Inject] private ICoralSeedlingService _seedlings;
     [Inject] private IHUDService _hud;
     [Inject] private IObjectResolver _resolver;
+    [Inject] private ICoralRegistry _registry;
+    [Inject] private CoralEcologySettings _ecology;
 
     public static event System.Action<CoralType> OnCoralPlanted;
 
@@ -23,6 +25,8 @@ public class CoralPlantHandler : MonoBehaviour
     private int _selectedIndex;
     private float _hintShownUntil;
     private CoralCatalog _coralCatalog;
+    // Radius + "zersetzt: …" of the chosen type at the target point while the coral ring is open.
+    private PlantCursorPreview _preview;
 
     private const float HintCooldownSeconds = 2.5f;
 
@@ -39,6 +43,9 @@ public class CoralPlantHandler : MonoBehaviour
         }
 
         _resolver?.TryResolve(out _coralCatalog);
+        TrashCatalog trashCatalog = null;
+        _resolver?.TryResolve(out trashCatalog);
+        _preview = new PlantCursorPreview(_ecology, trashCatalog, null);
         BuildCursor();
         SyncSelection(_corals.CoralCount > 0 && !IsUnlocked(0) ? NextUnlocked(0, 1) : 0);
 
@@ -73,6 +80,7 @@ public class CoralPlantHandler : MonoBehaviour
         if (!_input.IsMovementEnabled || DecorPlacementHandler.IsActive)
         {
             _cursor.SetActive(false);
+            _preview?.Hide();
             return;
         }
 
@@ -83,6 +91,7 @@ public class CoralPlantHandler : MonoBehaviour
         if (ray.direction == Vector3.zero)
         {
             _cursor.SetActive(false);
+            _preview?.Hide();
             return;
         }
         bool foundTerrain = FindTerrainHit(ray, out RaycastHit terrainHit);
@@ -94,6 +103,8 @@ public class CoralPlantHandler : MonoBehaviour
             _cursor.SetActive(true);
             _cursor.transform.position = terrainHit.point + Vector3.up * 0.25f;
             _cursorMat.color = canPlant ? _colorValid : _colorInvalid;
+            if (CoralRingInventory.IsVisible) _preview?.Show(terrainHit.point, coralType, _registry?.Planted);
+            else _preview?.Hide();
 
             bool clicked = _input.IsPlaceTriggered() && Time.time >= _cooldownUntil;
             if (clicked && !canPlant) ShowNoSeedlingHint(coralType);
@@ -110,6 +121,7 @@ public class CoralPlantHandler : MonoBehaviour
         else
         {
             _cursor.SetActive(false);
+            _preview?.Hide();
         }
     }
 
@@ -215,5 +227,6 @@ public class CoralPlantHandler : MonoBehaviour
     {
         if (_cursor != null) Object.Destroy(_cursor);
         if (_cursorMat != null) Object.Destroy(_cursorMat);
+        _preview?.Destroy();
     }
 }

@@ -38,6 +38,8 @@ public interface IInputService
     bool IsDecorAlignToggleTriggered();
     // F: take the decor under the crosshair back into the stock.
     bool IsDecorTakeBackTriggered();
+    // H: planning view (radius rings around corals, trash marked for its coral) on/off; gated with movement.
+    bool IsPlanningViewToggleTriggered();
 
     bool IsInventoryToggleTriggered();
     bool IsInventoryTabNextTriggered();

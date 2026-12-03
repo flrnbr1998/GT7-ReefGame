@@ -270,7 +270,8 @@ public class HUDController : MonoBehaviour, IHUDService
         InitializeMap();
         if (collectionPanel != null)
             _collectionPresenter = new CollectionPresenter(collectionPanel, _trashCollection, _coralCollection,
-                trashCatalog, coralCatalog, _decor, decorCatalog);
+                trashCatalog, coralCatalog, _decor, decorCatalog,
+                _resolver != null && _resolver.TryResolve(out CoralEcologySettings ecology) ? ecology : null);
 
         if (tabBar != null) tabBar.Show(InventoryTab.Overview);
         UpdatePageVisibility();

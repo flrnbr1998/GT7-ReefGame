@@ -96,7 +96,20 @@ public sealed class CoralEcologyDirector : IStartable, ITickable, System.IDispos
                 if (completed) _ecology.CompleteDecompose(coral, key);
                 else _ecology.CancelDecompose(coral, key);
             }))
+        {
             _ecology.CancelDecompose(coral, key);
+            return;
+        }
+        // The thread of specks piece → coral, always (not only in the planning view).
+        DecomposeEffect.PlayStream(handler.transform.position + Vector3.up * 0.2f, CoralAnchor(coral), order.Seconds,
+            SeedColor(coral.Type), _ecology.Settings.planning);
+    }
+
+    private static Vector3 CoralAnchor(PlantedCoral coral)
+    {
+        CoralHarvestTarget target = CoralHarvestTarget.Find(coral);
+        Collider collider = target != null ? target.GetComponentInChildren<Collider>() : null;
+        return collider != null ? collider.bounds.center : coral.Position + Vector3.up;
     }
 
     // ── Harvest ───────────────────────────────────────────────────────────────

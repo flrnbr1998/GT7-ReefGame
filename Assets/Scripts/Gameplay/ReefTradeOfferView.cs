@@ -25,6 +25,9 @@ public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
     private Image _rewardIcon;
     private TMP_Text _rewardAmount;
     private TMP_Text _rewardOwned;
+    private RectTransform _decomposeRow;
+    private TMP_Text _decomposeDetail;
+    private readonly List<Image> _decomposeIcons = new List<Image>();
     private Button _button;
     private Image _buttonImage;
     private TMP_Text _buttonLabel;
@@ -67,6 +70,7 @@ public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
         _rewardIcon.enabled = line.RewardIcon != null;
         _rewardAmount.text = line.RewardIcon != null ? $"×{line.RewardAmount}" : $"{line.RewardName} ×{line.RewardAmount}";
         _rewardOwned.text = $"{line.RewardName} · Bestand {line.RewardOwned}";
+        ApplyDecomposes(line);
 
         _button.interactable = line.CanTrade;
         _buttonImage.color = line.CanTrade ? _theme.tradeButtonColor : _theme.tradeButtonDisabled;
@@ -77,6 +81,28 @@ public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
             reason = $"{line.BlockedReason} · {line.StockText}";
         _reason.text = reason;
         _reason.color = line.CanTrade ? _theme.textMuted : _theme.tradeShortageColor;
+    }
+
+    // "zersetzt:" + trash icons + "Strohhalm · 14 m" under the reward of coral seedlings.
+    private void ApplyDecomposes(TradeOfferLine line)
+    {
+        bool show = !line.Decomposes.IsEmpty;
+        _decomposeRow.gameObject.SetActive(show);
+        if (!show) return;
+        int count = line.DecomposeIcons != null ? line.DecomposeIcons.Count : 0;
+        while (_decomposeIcons.Count < count)
+        {
+            Image icon = Icon(_decomposeRow, _theme.tradeIconSize * 0.5f);
+            icon.transform.SetSiblingIndex(_decomposeRow.childCount - 2);
+            _decomposeIcons.Add(icon);
+        }
+        for (int i = 0; i < _decomposeIcons.Count; i++)
+        {
+            bool used = i < count && line.DecomposeIcons[i] != null;
+            _decomposeIcons[i].gameObject.SetActive(used);
+            if (used) _decomposeIcons[i].sprite = line.DecomposeIcons[i];
+        }
+        _decomposeDetail.text = CoralPlanningText.Detail(line.Decomposes);
     }
 
     public void SetSelected(bool selected)
@@ -138,6 +164,10 @@ public class ReefTradeOfferView : MonoBehaviour, IPointerEnterHandler
         _rewardIcon = Icon(rewardRow, theme.tradeIconSize);
         _rewardAmount = Label("Amount", rewardRow, "×1", TextTier.Body, theme.bodyFontSize, FontStyles.Bold, theme.accent, TextAlignmentOptions.MidlineLeft);
         _rewardOwned = Label("Owned", reward, "", TextTier.Caption, theme.headerFontSize * 0.85f, FontStyles.Italic, theme.textMuted, TextAlignmentOptions.MidlineLeft);
+        _decomposeRow = Horizontal("Decomposes", reward, 4f);
+        Label("Prefix", _decomposeRow, CoralPlanningText.Prefix, TextTier.Caption, theme.headerFontSize * 0.75f, FontStyles.Italic, theme.textMuted, TextAlignmentOptions.MidlineLeft);
+        _decomposeDetail = Label("Detail", _decomposeRow, "", TextTier.Caption, theme.headerFontSize * 0.75f, FontStyles.Italic, theme.textMuted, TextAlignmentOptions.MidlineLeft);
+        _decomposeRow.gameObject.SetActive(false);
 
         var spacer = new GameObject("Spacer", typeof(RectTransform));
         spacer.transform.SetParent(rect, false);

@@ -22,6 +22,8 @@ public class CoralRingInventory : MonoBehaviour
     [Inject] private IDialogService _dialogs;
     [Inject] private ICoralSeedlingService _seedlings;
     [Inject] private IReefTradeService _trade;
+    [Inject] private CoralEcologySettings _ecology;
+    [Inject] private IObjectResolver _resolver;
 
     private static readonly Color _lockedColor = new Color(0.15f, 0.15f, 0.15f, 1f);
     private const float LockedScaleFactor = 0.5f;
@@ -181,9 +183,36 @@ public class CoralRingInventory : MonoBehaviour
         label.alignment = TextAlignmentOptions.Center;
         ThemeText.Apply(label, TextTier.Body, 2.2f, label.color, FontStyles.Bold, 0f, _theme);
         label.enableWordWrapping = false;
+        BuildDecomposeInfo(labelObject.transform, CoralTypeResolver.FromPrefabName(_corals.GetCoralName(index)));
         labelObject.SetActive(false);
         return label;
     }
+
+    // Small "zersetzt: Strohhalm · 14 m" + trash icons under the count, child of the label (turns with it).
+    private void BuildDecomposeInfo(Transform label, CoralType type)
+    {
+        TrashCatalog trashCatalog = null;
+        _resolver?.TryResolve(out trashCatalog);
+        CoralDecomposeInfo info = CoralPlanningText.Describe(_ecology, type, trashCatalog);
+        if (info.IsEmpty) return;
+
+        var infoObject = new GameObject("DecomposeInfo") { layer = 2 };
+        infoObject.transform.SetParent(label, false);
+        infoObject.transform.localPosition = new Vector3(0f, -DecomposeInfoOffset, 0f);
+        var text = infoObject.AddComponent<TextMeshPro>();
+        text.alignment = TextAlignmentOptions.Center;
+        text.enableWordWrapping = false;
+        InventoryTheme theme = InventoryTheme.OrDefault(_theme);
+        ThemeText.Apply(text, TextTier.Caption, 1.1f, theme.textMuted, FontStyles.Italic, 0f, _theme);
+        text.text = CoralPlanningText.Line(info);
+
+        var icons = new WorldIconRow(infoObject.transform, DecomposeIconSize);
+        icons.Root.localPosition = new Vector3(0f, -DecomposeIconSize * 1.1f, 0f);
+        icons.Set(info.Icons(trashCatalog));
+    }
+
+    private const float DecomposeInfoOffset = 0.3f;
+    private const float DecomposeIconSize = 0.22f;
 
     // Option A — static preview prefab assigned in inspector
     private static GameObject BuildOptionA(GameObject prefabAsset)

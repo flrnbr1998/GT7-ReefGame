@@ -16,6 +16,7 @@ public sealed class CollectionPresenter : IDisposable
     private readonly CoralCatalog _coralCatalog;
     private readonly IDecorCoralService _decor;
     private readonly DecorCoralCatalog _decorCatalog;
+    private readonly CoralEcologySettings _ecology;
 
     private readonly List<CollectionSlot> _slots = new List<CollectionSlot>();
     private readonly List<string> _listedTrashIds = new List<string>();
@@ -27,8 +28,9 @@ public sealed class CollectionPresenter : IDisposable
 
     public CollectionPresenter(ICollectionView view, ITrashCollectionService trash, ICoralCollectionService corals,
         TrashCatalog trashCatalog, CoralCatalog coralCatalog,
-        IDecorCoralService decor = null, DecorCoralCatalog decorCatalog = null)
+        IDecorCoralService decor = null, DecorCoralCatalog decorCatalog = null, CoralEcologySettings ecology = null)
     {
+        _ecology = ecology;
         _view = view;
         _trash = trash;
         _corals = corals;
@@ -139,7 +141,10 @@ public sealed class CollectionPresenter : IDisposable
         {
             CoralCatalog.Entry entry = _coralCatalog != null ? _coralCatalog.Find(coralType) : null;
             string name = entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : coralType.ToString();
-            _slots.Add(new CollectionSlot(CollectionCategory.Coral, name, entry?.icon, _corals.GetCount(coralType)));
+            string note = _ecology != null
+                ? CoralPlanningText.Line(CoralPlanningText.Describe(_ecology, coralType, _trashCatalog))
+                : null;
+            _slots.Add(new CollectionSlot(CollectionCategory.Coral, name, entry?.icon, _corals.GetCount(coralType), note));
         }
     }
 

@@ -148,3 +148,27 @@ Mit geöffneter `Assets/Scenes/Riff.unity`:
 ## Offene Fragen
 1. Partikel-Look/Größe und Kapazität 6/4 nach dem Play-Test nachjustieren?
 2. Karten-Marker für erntbare Korallen (optional, nicht umgesetzt) — gewünscht?
+
+---
+
+# Prompt 14 — Korallen planbar: Radius sichtbar, zersetzte Müllsorte erkennbar (Lauf vom 03.12.2026)
+
+**Status:** im Code umgesetzt und committet (`feat: planning view with coral radius rings and decompose info`, nicht gepusht). Details + Entscheidungen: `CLAUDE.md` → „Korallen planbar“.
+
+## Geprüft
+- **Kompiliert:** Core, Gameplay, Tests, Infrastructure (Assembly-CSharp-Teil) und Editor offline mit Unitys Roslyn — 0 Fehler.
+- **Tests (Reflection-Runner unter Unitys Mono):** `CoralPlanningTests` 19/19 grün; gesamt 408 grün, 0 rot, 239 scheitern nur an nativen Unity-Aufrufen (darunter die 2 neuen `ReefTradePresenterTests`, die `ScriptableObject` brauchen).
+- **Nicht geprüft:** kein Play-Test, Menü nicht ausgeführt.
+
+## Editor-Schritte (Riff.unity offen)
+1. **Riff → Setup Coral Ecology** — ergänzt die Planungs-Einstellungen (`planning`) im vorhandenen `CoralEcologyConfig.asset`, übriges Tuning bleibt.
+2. Asset/Szene speichern, Play-Test: H → Ringe um Korallen in der Nähe (über Hügel/Senken), wachsende gestrichelt, passender Müll markiert; Korallen-Ring offen → Radius + „zersetzt: …“ am Cursor, Überlappung heller + Hinweis; Zersetzung → Partikelfaden Müll → Koralle; Craft-Menü, Korallen-Ring, Sammlung-Tooltip zeigen die Sorte.
+
+## Entscheidungen
+- H blendet bei gesperrter Bewegung (Inventar, Dialog, Craft-, Pause-Menü) nur aus; der Zustand bleibt.
+- Tuning in `CoralEcologySettings.planning` statt im `InventoryTheme` (kein Theme-Feld nötig).
+- Reichweiten-Regel aus `FindTarget` als `CoralDecomposition.InReach` herausgezogen; `FindCoralFor` nutzt dieselbe.
+
+## Offene Fragen
+1. Radien auf der Karte (optional) und gefüllte Innenfläche — gewünscht?
+2. Ring-Breite/Alpha und Label-Größe nach dem Play-Test nachjustieren?

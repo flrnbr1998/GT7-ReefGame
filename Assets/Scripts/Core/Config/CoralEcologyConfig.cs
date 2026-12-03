@@ -62,6 +62,8 @@ public class CoralEcologySettings
     [Range(0f, 1f)] public float maxCatchShare = 0.35f;
     [Tooltip("Particles on corals with something to harvest (CoralHarvestGlow).")]
     public CoralHarvestGlowSettings harvestGlow = new CoralHarvestGlowSettings();
+    [Tooltip("Planning view (H), radius at the plant cursor and decompose stream (CoralPlanning).")]
+    public CoralPlanningSettings planning = new CoralPlanningSettings();
 
     public const int DefaultStashCapacity = 6;
 

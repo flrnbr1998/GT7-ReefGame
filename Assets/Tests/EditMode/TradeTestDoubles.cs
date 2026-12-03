@@ -87,6 +87,7 @@ internal sealed class FakeTradeInput : IInputService
     public float GetDecorScaleAxis() => 0f;
     public bool IsDecorAlignToggleTriggered() => false;
     public bool IsDecorTakeBackTriggered() => false;
+    public bool IsPlanningViewToggleTriggered() => false;
     public int GetMenuVertical(bool allowLetters) => 0;
     public int GetMenuHorizontal() => 0;
     public int GetMenuRotate(bool allowLetters) => 0;

@@ -20,6 +20,7 @@ public sealed class ReefTradePresenter : IDisposable
     private readonly IDecorCoralService _decor;
     private readonly DecorCoralCatalog _decorCatalog;
     private readonly IReefStateService _reefState;
+    private readonly CoralEcologySettings _ecology;
     private readonly List<TradeOfferLine> _lines = new List<TradeOfferLine>();
     // The recipe behind each visible line.
     private readonly List<TradeOffer> _offers = new List<TradeOffer>();
@@ -36,8 +37,9 @@ public sealed class ReefTradePresenter : IDisposable
                               ICoralSeedlingService seedlings, IWellnessService wellness, ICoralUnlockService unlocks,
                               IInputService input, TrashCatalog trashCatalog, CoralCatalog coralCatalog,
                               IDecorCoralService decor = null, DecorCoralCatalog decorCatalog = null,
-                              IReefStateService reefState = null)
+                              IReefStateService reefState = null, CoralEcologySettings ecology = null)
     {
+        _ecology = ecology;
         _view = view;
         _trade = trade;
         _trash = trash;
@@ -152,8 +154,12 @@ public sealed class ReefTradePresenter : IDisposable
             return new TradeOfferLine(inputs, DecorName(offer.rewardDecorId), DecorIcon(offer.rewardDecorId), offer.rewardAmount,
                 _decor != null ? _decor.GetCount(offer.rewardDecorId) : 0, availability.CanTrade, ReasonText(availability),
                 StockText(remaining));
+        CoralDecomposeInfo decomposes = _ecology != null
+            ? CoralPlanningText.Describe(_ecology, offer.rewardType, _trashCatalog)
+            : default;
         return new TradeOfferLine(inputs, CoralName(offer.rewardType), CoralIcon(offer.rewardType), offer.rewardAmount,
-            _seedlings.GetCount(offer.rewardType), availability.CanTrade, ReasonText(availability), StockText(remaining));
+            _seedlings.GetCount(offer.rewardType), availability.CanTrade, ReasonText(availability), StockText(remaining),
+            decomposes, decomposes.Icons(_trashCatalog));
     }
 
     public static string TaglineText(string tagline, int hidden)
@@ -182,11 +188,7 @@ public sealed class ReefTradePresenter : IDisposable
     public static string FormatWellness(float value) =>
         value.ToString("0.0#", CultureInfo.InvariantCulture).Replace('.', ',');
 
-    private string TrashName(string trashId)
-    {
-        TrashCatalog.Entry entry = _trashCatalog != null ? _trashCatalog.Find(trashId) : null;
-        return entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : trashId;
-    }
+    private string TrashName(string trashId) => CoralPlanningText.TrashName(_trashCatalog, trashId);
 
     private string CoralName(CoralType type)
     {

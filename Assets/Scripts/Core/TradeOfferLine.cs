@@ -34,10 +34,16 @@ public readonly struct TradeOfferLine
     public readonly string BlockedReason;
     // Empty for unlimited stock, otherwise "Noch 2×".
     public readonly string StockText;
+    // Coral seedlings: what the coral decomposes and how far ("zersetzt: Strohhalm · 14 m"); empty for decor.
+    public readonly CoralDecomposeInfo Decomposes;
+    public readonly IReadOnlyList<Sprite> DecomposeIcons;
 
     public TradeOfferLine(IReadOnlyList<TradeInputLine> inputs, string rewardName, Sprite rewardIcon, int rewardAmount,
-                          int rewardOwned, bool canTrade, string blockedReason, string stockText)
+                          int rewardOwned, bool canTrade, string blockedReason, string stockText,
+                          CoralDecomposeInfo decomposes = default, IReadOnlyList<Sprite> decomposeIcons = null)
     {
+        Decomposes = decomposes;
+        DecomposeIcons = decomposeIcons;
         Inputs = inputs;
         RewardName = rewardName;
         RewardIcon = rewardIcon;

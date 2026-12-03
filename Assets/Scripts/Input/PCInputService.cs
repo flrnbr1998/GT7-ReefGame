@@ -82,6 +82,8 @@ public class PCInputService : IInputService
 
     public bool IsDecorTakeBackTriggered() => IsMovementEnabled && Input.GetKeyDown(KeyCode.F);
 
+    public bool IsPlanningViewToggleTriggered() => IsMovementEnabled && Input.GetKeyDown(KeyCode.H);
+
     private static bool Shift => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 
     private float HeldWithShift(KeyCode key)

@@ -106,6 +106,8 @@ public class GameLifetimeScope : LifetimeScope
         builder.RegisterEntryPoint<CursorLockDirector>();
         // Grown corals decompose nearby trash into their harvest stash; left click on a coral harvests it (CoralEcologyService).
         builder.RegisterEntryPoint<CoralEcologyDirector>();
+        // H: radius rings around corals + trash marked for the coral that will decompose it (CoralPlanning).
+        builder.RegisterEntryPoint<PlanningViewController>().AsSelf();
 
         // MonoBehaviour services (must exist in scene)
         builder.RegisterComponentInHierarchy<AudioManager>().AsImplementedInterfaces();
