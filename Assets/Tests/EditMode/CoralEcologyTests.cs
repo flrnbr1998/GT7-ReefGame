@@ -2,13 +2,15 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-// Decomposition of trash by grown corals and the seeds they form (CoralDecomposition + CoralEcologyService).
+// Decomposition of trash by grown corals, the harvest stash and the seeds they form at the coral
+// (CoralDecomposition + CoralEcologyService).
 public class CoralEcologyTests
 {
     private CoralSeedlingService _seedlings;
+    private TrashCollectionService _trash;
     private CoralEcologyService _ecology;
     private readonly List<DecomposeOrder> _orders = new List<DecomposeOrder>();
-    private readonly List<PlantedCoral> _seedsDue = new List<PlantedCoral>();
+    private int _nextKey = 1000;
 
     private static CoralEcologyEntry Bubble => CoralEcologySettings.CreateDefault().Find(CoralType.BubbleCoral);
 
@@ -16,9 +18,9 @@ public class CoralEcologyTests
     public void SetUp()
     {
         _seedlings = new CoralSeedlingService(null);
-        _ecology = new CoralEcologyService(CoralEcologySettings.CreateDefault(), _seedlings);
+        _trash = new TrashCollectionService();
+        _ecology = new CoralEcologyService(CoralEcologySettings.CreateDefault(), _seedlings, _trash);
         _orders.Clear();
-        _seedsDue.Clear();
     }
 
     private static PlantedCoral Coral(int id, CoralType type, Vector3 position, bool grown = true) =>
@@ -27,8 +29,20 @@ public class CoralEcologyTests
     private void Tick(float seconds, IReadOnlyList<PlantedCoral> corals, IReadOnlyList<EcologyTrash> trash)
     {
         _orders.Clear();
-        _seedsDue.Clear();
-        _ecology.Tick(seconds, corals, trash, _orders, _seedsDue);
+        _ecology.Tick(seconds, corals, trash, _orders);
+    }
+
+    // Reserves one piece of trashId right next to the coral and lets it dissolve.
+    private int Decompose(PlantedCoral coral, string trashId)
+    {
+        int key = _nextKey++;
+        coral.EcologyStarted = true;
+        coral.NextCheckIn = 0f;
+        Tick(0.01f, new[] { coral }, new[] { new EcologyTrash(key, trashId, coral.Position + Vector3.right) });
+        if (_orders.Count == 0) return -1;
+        Assert.AreEqual(key, _orders[0].TrashKey);
+        _ecology.CompleteDecompose(coral, key);
+        return key;
     }
 
     // ── Targets ───────────────────────────────────────────────────────────────
@@ -88,7 +102,7 @@ public class CoralEcologyTests
     public void Tick_OnlyGrownCoralsDecompose()
     {
         var growing = Coral(1, CoralType.BubbleCoral, Vector3.zero, grown: false);
-        var trash = new[] { new EcologyTrash(10, "strohhalm", Vector3.one) };
+        var trash = new[] { new EcologyTrash(10, "Strohhalm", Vector3.one) };
 
         Tick(100f, new[] { growing }, trash);
         Assert.IsEmpty(_orders);
@@ -97,6 +111,7 @@ public class CoralEcologyTests
         Tick(100f, new[] { growing }, trash);
         Assert.AreEqual(1, _orders.Count);
         Assert.AreEqual(10, _orders[0].TrashKey);
+        Assert.AreEqual("Strohhalm", _orders[0].TrashId);
         Assert.AreEqual(_ecology.Settings.dissolveSeconds, _orders[0].Seconds, 1e-5f);
     }
 
@@ -147,53 +162,246 @@ public class CoralEcologyTests
         Assert.AreEqual(1, _orders.Count);
         Assert.AreEqual(b, _orders[0].Coral);
         Assert.AreEqual(0, a.DecomposedPieces, "an interrupted piece does not count");
+        Assert.AreEqual(0, a.StashCount);
     }
 
     [Test]
-    public void Progress_BecomesASeed_AndPausesAtTheMaximum()
+    public void DecomposedPiece_LandsInTheStashOfTheRightCoral_WithItsTrashId()
+    {
+        var bubble = Coral(1, CoralType.BubbleCoral, Vector3.zero);
+        var wild = Coral(2, CoralType.RandomCoral, new Vector3(3f, 0f, 0f));
+        var trash = new[]
+        {
+            new EcologyTrash(10, "Strohhalm", new Vector3(1f, 0f, 0f)),
+            new EcologyTrash(11, "becher", new Vector3(2f, 0f, 0f)),
+        };
+        var changed = new List<PlantedCoral>();
+        _ecology.OnHarvestableChanged += changed.Add;
+
+        Tick(100f, new[] { bubble, wild }, trash);
+        Assert.AreEqual(2, _orders.Count);
+        _ecology.CompleteDecompose(wild, 11);
+        _ecology.CompleteDecompose(bubble, 10);
+
+        Assert.AreEqual(1, bubble.StashCount);
+        Assert.AreEqual(1, bubble.Stash["strohhalm"], "keys are normalized");
+        Assert.IsFalse(bubble.Stash.ContainsKey("becher"));
+        Assert.AreEqual(1, wild.Stash["becher"]);
+        Assert.IsTrue(bubble.HasHarvest);
+        CollectionAssert.AreEqual(new[] { wild, bubble }, changed);
+        Assert.AreEqual(0, _trash.TotalHeld, "nothing is paid out before the harvest");
+    }
+
+    [Test]
+    public void CompleteDecompose_OnlyTheReservedPieceCounts()
+    {
+        var coral = Coral(1, CoralType.BubbleCoral, Vector3.zero);
+
+        _ecology.CompleteDecompose(coral, 999);
+
+        Assert.AreEqual(0, coral.StashCount);
+        Assert.AreEqual(0, coral.DecomposedPieces);
+    }
+
+    [Test]
+    public void FullStash_TakesNoNewPiece_AndARunningOneDoesNotOverflow()
+    {
+        var coral = Coral(1, CoralType.BubbleCoral, Vector3.zero);
+        int capacity = _ecology.StashCapacity(CoralType.BubbleCoral);
+        Assert.AreEqual(6, capacity);
+        for (int i = 0; i < capacity - 1; i++) Assert.GreaterOrEqual(Decompose(coral, "strohhalm"), 0);
+
+        // The last free place is reserved by a running piece …
+        coral.NextCheckIn = 0f;
+        Tick(0.01f, new[] { coral }, new[] { new EcologyTrash(50, "strohhalm", Vector3.one) });
+        Assert.AreEqual(1, _orders.Count);
+        // … and taken in the meantime (e.g. a smaller capacity after tuning): the piece must not overflow.
+        coral.AddToStash("strohhalm");
+        _ecology.CompleteDecompose(coral, 50);
+        Assert.AreEqual(capacity, coral.StashCount);
+
+        Assert.AreEqual(-1, Decompose(coral, "strohhalm"), "full: no new reservation");
+        Tick(100f, new[] { coral }, new[] { new EcologyTrash(51, "strohhalm", Vector3.one) });
+        Assert.IsEmpty(_orders);
+        Assert.IsTrue(coral.IsStashFull(capacity));
+    }
+
+    [Test]
+    public void Progress_BecomesASeedAtTheCoral_AndPausesAtTheMaximum()
     {
         CoralEcologyEntry entry = Bubble;
         var coral = Coral(1, CoralType.BubbleCoral, Vector3.zero);
-        for (int i = 0; i < entry.piecesPerSeed; i++) _ecology.CompleteDecompose(coral, 100 + i);
+        for (int i = 0; i < entry.piecesPerSeed; i++) Decompose(coral, "strohhalm");
 
-        Tick(0.1f, new[] { coral }, new EcologyTrash[0]);
-        Assert.AreEqual(1, _seedsDue.Count);
-        Assert.IsTrue(_ecology.AddSeed(coral, new Vector3(1f, 0f, 1f)));
+        Assert.AreEqual(1, coral.SeedCount, "the seed stays at the coral");
         Assert.AreEqual(0, coral.DecomposedPieces);
-        Assert.AreEqual(1, coral.Seeds.Count);
 
         for (int seed = 1; seed < entry.maxSeeds; seed++)
-        {
-            for (int i = 0; i < entry.piecesPerSeed; i++) _ecology.CompleteDecompose(coral, 200 + i);
-            Assert.IsTrue(_ecology.AddSeed(coral, new Vector3(seed + 1f, 0f, 1f)));
-        }
-        Assert.AreEqual(entry.maxSeeds, coral.Seeds.Count);
+            for (int i = 0; i < entry.piecesPerSeed; i++) Decompose(coral, "strohhalm");
+        Assert.AreEqual(entry.maxSeeds, coral.SeedCount);
 
-        for (int i = 0; i < entry.piecesPerSeed + 3; i++) _ecology.CompleteDecompose(coral, 300 + i);
-        Assert.AreEqual(entry.piecesPerSeed, coral.DecomposedPieces, "progress is capped while the maximum lies there");
+        int room = _ecology.StashCapacity(coral.Type) - coral.StashCount;
+        for (int i = 0; i < room; i++) Decompose(coral, "strohhalm");
+        Assert.AreEqual(entry.maxSeeds, coral.SeedCount, "no seed beyond the maximum");
+        Assert.Less(coral.DecomposedPieces, entry.piecesPerSeed, "progress pauses below the next seed");
         Assert.IsFalse(CoralDecomposition.IsSeedDue(coral, entry));
-        Assert.IsFalse(_ecology.AddSeed(coral, Vector3.zero));
-        Tick(0.1f, new[] { coral }, new EcologyTrash[0]);
-        Assert.IsEmpty(_seedsDue);
     }
 
     [Test]
-    public void CollectSeed_GivesOneSeedlingOfTheCoralsType()
+    public void Tick_TurnsProgressSavedAtTheOldCapIntoASeed_OnceThereIsRoom()
     {
-        var coral = Coral(1, CoralType.StaghornCoral, Vector3.zero);
-        coral.Seeds.Add(new Vector3(2f, 0f, 0f));
-        coral.Seeds.Add(new Vector3(-2f, 0f, 0f));
-        PlantedCoral collectedFrom = null;
-        _ecology.OnSeedCollected += (c, p) => collectedFrom = c;
+        CoralEcologyEntry entry = Bubble;
+        var coral = Coral(1, CoralType.BubbleCoral, Vector3.zero);
+        coral.DecomposedPieces = entry.piecesPerSeed;
+        coral.SeedCount = 0;
+        var changed = new List<PlantedCoral>();
+        _ecology.OnHarvestableChanged += changed.Add;
 
-        Assert.IsTrue(_ecology.CollectSeed(coral, new Vector3(-2.1f, 0f, 0f)));
+        Tick(0.1f, new[] { coral }, new EcologyTrash[0]);
 
-        Assert.AreEqual(1, _seedlings.GetCount(CoralType.StaghornCoral));
-        Assert.AreEqual(0, _seedlings.GetCount(CoralType.BubbleCoral));
-        Assert.AreEqual(1, coral.Seeds.Count);
-        Assert.AreEqual(new Vector3(2f, 0f, 0f), coral.Seeds[0]);
-        Assert.AreSame(coral, collectedFrom);
-        Assert.IsFalse(_ecology.CollectSeed(coral, new Vector3(10f, 0f, 0f)), "no seed there");
+        Assert.AreEqual(1, coral.SeedCount);
+        Assert.AreEqual(0, coral.DecomposedPieces);
+        CollectionAssert.AreEqual(new[] { coral }, changed);
+    }
+
+    // ── Harvest ───────────────────────────────────────────────────────────────
+
+    [Test]
+    public void Harvest_PaysStockAndSeedlings_NotTheStatistic_AndEmptiesTheCoral()
+    {
+        var coral = Coral(1, CoralType.BubbleCoral, Vector3.zero);
+        for (int i = 0; i < 3; i++) Decompose(coral, "Strohhalm");
+        Assert.AreEqual(1, coral.SeedCount);
+        int countEvents = 0;
+        _trash.OnTrashCountChanged += (_, __) => countEvents++;
+        CoralHarvest reported = null;
+        _ecology.OnHarvested += h => reported = h;
+
+        CoralHarvest harvest = _ecology.Harvest(coral);
+
+        Assert.AreEqual(3, _trash.GetHeld("strohhalm"), "stock for crafting");
+        Assert.AreEqual(0, _trash.GetCount("strohhalm"), "lifetime statistic stays 'collected by the player'");
+        Assert.AreEqual(0, _trash.TotalCount);
+        Assert.AreEqual(0, countEvents);
+        Assert.AreEqual(1, _seedlings.GetCount(CoralType.BubbleCoral));
+        Assert.AreEqual(0, coral.StashCount);
+        Assert.AreEqual(0, coral.SeedCount);
+        Assert.IsFalse(coral.HasHarvest);
+        Assert.AreSame(harvest, reported);
+        Assert.AreEqual(3, harvest.TrashTotal);
+        Assert.AreEqual(1, harvest.Seeds);
+        Assert.AreEqual(CoralType.BubbleCoral, harvest.Type);
+    }
+
+    [Test]
+    public void Harvest_NothingThere_IsANoOp()
+    {
+        var coral = Coral(1, CoralType.TreeCoral, Vector3.zero);
+        int events = 0;
+        _ecology.OnHarvested += _ => events++;
+        _ecology.OnHarvestableChanged += _ => events++;
+
+        CoralHarvest harvest = _ecology.Harvest(coral);
+
+        Assert.IsTrue(harvest.IsEmpty);
+        Assert.AreEqual(0, events);
+        Assert.AreEqual(0, _trash.TotalHeld);
+        Assert.AreEqual(0, _seedlings.TotalCount);
+        Assert.IsTrue(_ecology.Harvest(null).IsEmpty);
+    }
+
+    [Test]
+    public void Harvest_FullStash_LetsTheCoralDecomposeAgain()
+    {
+        var coral = Coral(1, CoralType.RedCoral, Vector3.zero);
+        int capacity = _ecology.StashCapacity(CoralType.RedCoral);
+        Assert.AreEqual(4, capacity);
+        for (int i = 0; i < capacity; i++) Decompose(coral, "fass");
+        Assert.AreEqual(-1, Decompose(coral, "fass"));
+
+        _ecology.Harvest(coral);
+
+        Assert.AreEqual(capacity, _trash.GetHeld("fass"));
+        Assert.GreaterOrEqual(Decompose(coral, "fass"), 0, "room again");
+        Assert.AreEqual(1, coral.StashCount);
+    }
+
+    [Test]
+    public void HarvestText_ListsTrashAndSeedlings()
+    {
+        var harvest = new CoralHarvest(null, CoralType.BubbleCoral,
+            new[] { new HarvestedTrash("strohhalm", 2), new HarvestedTrash("becher", 1) }, 1);
+
+        string text = CoralHarvestText.Describe(harvest, id => id == "strohhalm" ? "Strohhalm" : null, "Blasenkoralle");
+
+        Assert.AreEqual("Geerntet: 2× Strohhalm, 1× becher, 1× Blasenkoralle-Setzling", text);
+        Assert.AreEqual("Geerntet: 1× Rote Koralle-Setzling",
+            CoralHarvestText.Describe(new CoralHarvest(null, CoralType.RedCoral, null, 1), null, "Rote Koralle"));
+        Assert.AreEqual(string.Empty, CoralHarvestText.Describe(CoralHarvest.Empty, null, "x"));
+    }
+
+    [Test]
+    public void StashCapacity_DefaultsPerType_AndOldAssetsFallBack()
+    {
+        CoralEcologySettings settings = CoralEcologySettings.CreateDefault();
+        Assert.AreEqual(4, settings.StashCapacity(CoralType.RedCoral));
+        Assert.AreEqual(6, settings.StashCapacity(CoralType.BubbleCoral));
+
+        settings.Find(CoralType.RedCoral).stashCapacity = 0;
+        Assert.AreEqual(4, settings.StashCapacity(CoralType.RedCoral), "field missing in an older asset");
+        settings.Find(CoralType.TreeCoral).stashCapacity = 9;
+        Assert.AreEqual(9, settings.StashCapacity(CoralType.TreeCoral), "tuning wins");
+    }
+
+    // ── Harvest glow ──────────────────────────────────────────────────────────
+
+    [Test]
+    public void GlowLevel_FromStashAndSeeds()
+    {
+        var settings = new CoralHarvestGlowSettings();
+
+        Assert.AreEqual(0f, CoralHarvestGlow.Level(0, 6, 0, settings), "nothing to harvest: off");
+        float one = CoralHarvestGlow.Level(1, 6, 0, settings);
+        float three = CoralHarvestGlow.Level(3, 6, 0, settings);
+        Assert.Greater(one, settings.baseLevel - 1e-4f);
+        Assert.Greater(three, one, "grows with the stash");
+        Assert.AreEqual(1f, CoralHarvestGlow.Level(6, 6, 0, settings), "full stash = strongest");
+        Assert.GreaterOrEqual(CoralHarvestGlow.Level(0, 6, 1, settings), settings.seedLevel, "a seed alone is clearly visible");
+        Assert.GreaterOrEqual(CoralHarvestGlow.Level(1, 6, 1, settings), settings.seedLevel);
+        Assert.AreEqual(0f, CoralHarvestGlow.Level(null, 6, settings));
+    }
+
+    [Test]
+    public void GlowLod_UsesTheTrashLocatorHysteresis()
+    {
+        var settings = new CoralHarvestGlowSettings { nearDistance = 6f, farDistance = 50f, distanceHysteresis = 2f };
+
+        Assert.AreEqual(TrashLocatorLod.Near, CoralHarvestGlow.Lod(3f, TrashLocatorLod.Off, settings));
+        Assert.AreEqual(TrashLocatorLod.Mid, CoralHarvestGlow.Lod(20f, TrashLocatorLod.Off, settings));
+        Assert.AreEqual(TrashLocatorLod.Off, CoralHarvestGlow.Lod(60f, TrashLocatorLod.Mid, settings));
+        Assert.AreEqual(TrashLocatorLod.Mid, CoralHarvestGlow.Lod(51f, TrashLocatorLod.Mid, settings), "stays inside the hysteresis");
+        Assert.AreEqual(TrashLocatorLod.Off, CoralHarvestGlow.Lod(49f, TrashLocatorLod.Off, settings), "comes back only clearly inside");
+        Assert.AreEqual(TrashLocatorLod.Near, CoralHarvestGlow.Lod(7f, TrashLocatorLod.Near, settings));
+    }
+
+    [Test]
+    public void GlowEmissionSizeAndTint()
+    {
+        var settings = new CoralHarvestGlowSettings();
+
+        Assert.AreEqual(0f, CoralHarvestGlow.Emission(TrashLocatorLod.Off, 1f, settings));
+        Assert.AreEqual(0f, CoralHarvestGlow.Emission(TrashLocatorLod.Mid, 0f, settings));
+        Assert.Less(CoralHarvestGlow.Emission(TrashLocatorLod.Near, 1f, settings), CoralHarvestGlow.Emission(TrashLocatorLod.Mid, 1f, settings),
+            "subtle up close");
+        Assert.Greater(CoralHarvestGlow.Emission(TrashLocatorLod.Mid, 1f, settings), CoralHarvestGlow.Emission(TrashLocatorLod.Mid, 0.4f, settings));
+        Assert.Greater(CoralHarvestGlow.SizeScale(1f, settings), CoralHarvestGlow.SizeScale(0.4f, settings), "bigger when full");
+        Assert.AreEqual(settings.minSizeScale, CoralHarvestGlow.SizeScale(0f, settings), 1e-5f);
+
+        Color pink = new Color(1f, 0.55f, 0.75f);
+        Color tint = CoralHarvestGlow.Tint(pink, settings);
+        Assert.AreEqual(Color.Lerp(pink, settings.warmTint, settings.warmth).r, tint.r, 1e-5f);
+        Assert.Greater(tint.r, tint.b, "warm, never the turquoise of the trash locator");
+        Assert.AreEqual(1f, tint.a);
     }
 
     [Test]
@@ -278,11 +486,11 @@ public class CoralEconomyTests
     }
 
     [Test]
-    public void PlantedCoral_RoundTripsSeedProgressAndCapsules()
+    public void PlantedCoral_RoundTripsSeedProgressSeedsAndStash()
     {
-        var coral = new PlantedCoral(1, CoralType.TreeCoral, new Vector3(3f, 1f, 4f)) { DecomposedPieces = 2 };
-        coral.Seeds.Add(new Vector3(4f, 1f, 4f));
-        coral.Seeds.Add(new Vector3(2f, 1f, 5f));
+        var coral = new PlantedCoral(1, CoralType.TreeCoral, new Vector3(3f, 1f, 4f)) { DecomposedPieces = 2, SeedCount = 1 };
+        coral.AddToStash("random", 2);
+        coral.AddToStash("Becher");
 
         CoralSaveData saved = coral.ToSave(2, Quaternion.identity);
         var restored = new PlantedCoral(9, saved.type, saved.position);
@@ -291,8 +499,39 @@ public class CoralEconomyTests
         Assert.AreEqual(2, saved.prefabIndex);
         Assert.AreEqual(CoralType.TreeCoral, restored.Type);
         Assert.AreEqual(2, restored.DecomposedPieces);
-        CollectionAssert.AreEqual(coral.Seeds, restored.Seeds);
-        Assert.AreNotSame(coral.Seeds, saved.seeds, "the save holds its own copy");
+        Assert.AreEqual(1, restored.SeedCount);
+        Assert.AreEqual(3, restored.StashCount);
+        Assert.AreEqual(2, restored.Stash["random"]);
+        Assert.AreEqual(1, restored.Stash["becher"]);
+        Assert.IsEmpty(saved.seeds, "no capsule positions any more");
+    }
+
+    [Test]
+    public void Loading_PaysNothingOut_AndAHarvestPaysExactlyOnce()
+    {
+        var seedlings = new CoralSeedlingService(null);
+        var trash = new TrashCollectionService();
+        var ecology = new CoralEcologyService(CoralEcologySettings.CreateDefault(), seedlings, trash);
+        var coral = new PlantedCoral(1, CoralType.BubbleCoral, Vector3.zero) { IsGrown = true, SeedCount = 2 };
+        coral.AddToStash("strohhalm", 3);
+        CoralSaveData beforeHarvest = coral.ToSave(0, Quaternion.identity);
+
+        var loaded = new PlantedCoral(5, CoralType.BubbleCoral, Vector3.zero) { IsGrown = true };
+        loaded.ApplySave(beforeHarvest);
+        loaded.ApplySave(beforeHarvest);
+        Assert.AreEqual(0, trash.TotalHeld, "restoring a coral never pays out");
+        Assert.AreEqual(0, seedlings.TotalCount);
+        Assert.AreEqual(3, loaded.StashCount, "applying twice does not double the stash");
+        Assert.AreEqual(2, loaded.SeedCount);
+
+        ecology.Harvest(loaded);
+        Assert.AreEqual(3, trash.GetHeld("strohhalm"));
+        Assert.AreEqual(2, seedlings.GetCount(CoralType.BubbleCoral));
+        Assert.IsTrue(ecology.Harvest(loaded).IsEmpty, "a second click pays nothing");
+
+        var reloaded = new PlantedCoral(6, CoralType.BubbleCoral, Vector3.zero) { IsGrown = true };
+        reloaded.ApplySave(loaded.ToSave(0, Quaternion.identity));
+        Assert.IsFalse(reloaded.HasHarvest, "a save after the harvest holds nothing to harvest again");
     }
 
     [Test]
@@ -355,16 +594,104 @@ public class CoralEconomyTests
     public void Migration_FromVersion1_AddsEcologyAndDecorFields()
     {
         var old = new SaveGameData { version = 1, lyingTrash = 12, decorStock = null, decorCrafted = null, decorPlaced = null };
-        old.corals.Add(new CoralSaveData { prefabIndex = 0, type = CoralType.BubbleCoral, decomposed = 5, seeds = null });
+        old.corals.Add(new CoralSaveData { prefabIndex = 0, type = CoralType.BubbleCoral, decomposed = 5, seeds = null, stash = null });
 
         Assert.AreEqual(SaveGameMigrations.Result.Migrated, SaveGameMigrations.Migrate(old));
 
         Assert.AreEqual(SaveGameData.CurrentVersion, old.version);
         Assert.AreEqual(-1, old.lyingTrash, "unknown amount → start trash");
         Assert.AreEqual(0, old.corals[0].decomposed);
+        Assert.AreEqual(0, old.corals[0].seedCount);
         Assert.IsNotNull(old.corals[0].seeds);
+        Assert.IsNotNull(old.corals[0].stash);
         Assert.IsNotNull(old.decorStock);
         Assert.IsNotNull(old.decorCrafted);
         Assert.IsNotNull(old.decorPlaced);
+    }
+
+    [Test]
+    public void Migration_FromVersion2_LyingCapsulesBecomeSeedsAtTheCoral_StashEmpty()
+    {
+        var old = new SaveGameData { version = 2, lyingTrash = 9 };
+        old.trashHeld.Add(new CountSaveData("becher", 4));
+        old.corals.Add(new CoralSaveData
+        {
+            prefabIndex = 1, type = CoralType.RandomCoral, decomposed = 2,
+            seeds = new List<Vector3> { new Vector3(1f, 0f, 1f), new Vector3(2f, 0f, 1f) }, stash = null,
+        });
+        old.corals.Add(new CoralSaveData { prefabIndex = 0, type = CoralType.BubbleCoral, seeds = null });
+
+        Assert.AreEqual(SaveGameMigrations.Result.Migrated, SaveGameMigrations.Migrate(old));
+
+        Assert.AreEqual(3, SaveGameData.CurrentVersion);
+        Assert.AreEqual(SaveGameData.CurrentVersion, old.version);
+        Assert.AreEqual(2, old.corals[0].seedCount);
+        Assert.AreEqual(2, old.corals[0].decomposed, "progress stays");
+        Assert.IsEmpty(old.corals[0].seeds);
+        Assert.IsEmpty(old.corals[0].stash);
+        Assert.AreEqual(0, old.corals[1].seedCount);
+        Assert.AreEqual(9, old.lyingTrash, "version 2 already counted the lying trash");
+
+        var coral = new PlantedCoral(1, old.corals[0].type, old.corals[0].position);
+        coral.ApplySave(old.corals[0]);
+        Assert.AreEqual(2, coral.SeedCount);
+        Assert.AreEqual(0, coral.StashCount);
+
+        var trash = new TrashCollectionService();
+        trash.Restore(old);
+        Assert.AreEqual(4, trash.GetHeld("becher"), "the held stock is untouched by the migration");
+        Assert.AreEqual(SaveGameMigrations.Result.UpToDate, SaveGameMigrations.Migrate(old), "migrates once");
+    }
+}
+
+// A harvest is stock for crafting, never quest progress: only trash the player collects counts (TrashRemovalRules).
+public class CoralHarvestQuestTests
+{
+    private sealed class FakeWellness : IWellnessService
+    {
+        public float Score { get; set; } = 1f;
+        public event System.Action<float> OnScoreChanged { add { } remove { } }
+        public void Recalculate(float coralCount, float trashCount) { }
+    }
+
+    private sealed class FakeUnlocks : ICoralUnlockService
+    {
+        public event System.Action<CoralType> OnCoralUnlocked { add { } remove { } }
+        public event System.Action OnUnlocksRestored { add { } remove { } }
+        public IReadOnlyCollection<CoralType> Unlocked => new[] { CoralType.BubbleCoral };
+        public bool IsUnlocked(CoralType coralType) => true;
+        public void Unlock(CoralType coralType) { }
+        public void RestoreUnlocked(IEnumerable<CoralType> unlocked) { }
+    }
+
+    private QuestDefinition _quest;
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (_quest != null) Object.DestroyImmediate(_quest);
+    }
+
+    [Test]
+    public void Harvest_DoesNotAdvanceATrashTypeQuest()
+    {
+        var quests = new QuestService(new FakeUnlocks(), new FakeWellness());
+        _quest = ScriptableObject.CreateInstance<QuestDefinition>();
+        _quest.questId = "harvest_test";
+        _quest.questType = QuestType.TrashTypeCollect;
+        _quest.targetAmount = 2;
+        _quest.trashTag = "strohhalm";
+        quests.RegisterAvailable(_quest, "crab");
+        Assert.IsTrue(quests.StartQuest(_quest));
+
+        var trash = new TrashCollectionService();
+        var ecology = new CoralEcologyService(CoralEcologySettings.CreateDefault(), new CoralSeedlingService(null), trash);
+        var coral = new PlantedCoral(1, CoralType.BubbleCoral, Vector3.zero) { IsGrown = true };
+        coral.AddToStash("strohhalm", 3);
+        ecology.Harvest(coral);
+
+        Assert.AreEqual(3, trash.GetHeld("strohhalm"));
+        Assert.AreEqual(0, quests.GetProgress(_quest), "harvested pieces are no collected pieces");
+        Assert.IsTrue(quests.IsActive(_quest));
     }
 }

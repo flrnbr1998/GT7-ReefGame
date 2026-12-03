@@ -24,6 +24,10 @@ public interface ITrashCollectionService
     bool CanSpend(IReadOnlyList<(string trashId, int amount)> cost);
     bool TrySpend(IReadOnlyList<(string trashId, int amount)> cost);
 
+    // Collected by the player: lifetime statistic and stock (fires OnTrashCountChanged + OnHeldCountChanged).
     void NotifyTrashCollected(string trashId);
+    // Stock only, e.g. harvested from a coral that decomposed it: no statistic, no quest progress
+    // (fires OnHeldCountChanged only). amount <= 0 does nothing.
+    void AddHeld(string trashId, int amount);
     void Reset();
 }

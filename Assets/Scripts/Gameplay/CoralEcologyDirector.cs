@@ -5,26 +5,26 @@ using VContainer.Unity;
 
 // Scene side of the coral ecology: hands the planted corals and the lying trash to ICoralEcologyService on a
 // fixed interval, lets the chosen pieces dissolve (TrashPickupHandler.StartDecompose — never OnTrashCollected),
-// drops seed capsules next to corals that earned one and keeps the capsules in step with the saved seeds.
+// keeps the harvest glow of every coral in step with its stash and seeds (OnHarvestableChanged, no polling) and
+// carries out a harvest when the player clicks a coral (CoralHarvestTarget).
 public sealed class CoralEcologyDirector : IStartable, ITickable, System.IDisposable
 {
-    private const float SeedNoticeRange = 25f;
-    private const float SeedNoticeCooldown = 20f;
+    private const float HarvestNoticeRange = 25f;
+    private const float HarvestNoticeCooldown = 20f;
 
     private readonly ICoralEcologyService _ecology;
     private readonly ICoralRegistry _corals;
     private readonly IHUDService _hud;
     private readonly IFeedbackService _feedback;
     private readonly CoralCatalog _coralCatalog;
+    private readonly TrashCatalog _trashCatalog;
 
     private readonly List<EcologyTrash> _trash = new List<EcologyTrash>();
     private readonly Dictionary<int, TrashPickupHandler> _trashByKey = new Dictionary<int, TrashPickupHandler>();
     private readonly List<DecomposeOrder> _orders = new List<DecomposeOrder>();
-    private readonly List<PlantedCoral> _seedsDue = new List<PlantedCoral>();
-    private readonly Dictionary<PlantedCoral, List<SeedCapsule>> _capsules = new Dictionary<PlantedCoral, List<SeedCapsule>>();
     private float _accumulated;
-    private bool _capsulesDirty = true;
-    private float _nextSeedNotice;
+    private bool _glowDirty = true;
+    private float _nextHarvestNotice;
 
     public CoralEcologyDirector(ICoralEcologyService ecology, ICoralRegistry corals, IHUDService hud,
                                 IFeedbackService feedback, IObjectResolver resolver)
@@ -34,17 +34,29 @@ public sealed class CoralEcologyDirector : IStartable, ITickable, System.IDispos
         _hud = hud;
         _feedback = feedback;
         resolver.TryResolve(out _coralCatalog);
+        resolver.TryResolve(out _trashCatalog);
     }
 
-    public void Start() => _corals.OnCoralsChanged += MarkCapsulesDirty;
+    public void Start()
+    {
+        _corals.OnCoralsChanged += MarkGlowDirty;
+        _ecology.OnHarvestableChanged += HandleHarvestableChanged;
+        CoralHarvestTarget.OnHarvestRequested += HandleHarvestRequested;
+    }
 
-    public void Dispose() => _corals.OnCoralsChanged -= MarkCapsulesDirty;
+    public void Dispose()
+    {
+        _corals.OnCoralsChanged -= MarkGlowDirty;
+        _ecology.OnHarvestableChanged -= HandleHarvestableChanged;
+        CoralHarvestTarget.OnHarvestRequested -= HandleHarvestRequested;
+    }
 
-    private void MarkCapsulesDirty() => _capsulesDirty = true;
+    private void MarkGlowDirty() => _glowDirty = true;
 
     public void Tick()
     {
-        if (_capsulesDirty) SyncCapsules();
+        // New or restored corals (loading a save brings stash and seeds back without any ecology event).
+        if (_glowDirty) RefreshAllGlows();
 
         _accumulated += Time.deltaTime;
         float interval = _ecology.Settings.tickInterval;
@@ -56,11 +68,9 @@ public sealed class CoralEcologyDirector : IStartable, ITickable, System.IDispos
         if (corals.Count == 0) return;
         CollectTrash();
         _orders.Clear();
-        _seedsDue.Clear();
-        _ecology.Tick(deltaTime, corals, _trash, _orders, _seedsDue);
+        _ecology.Tick(deltaTime, corals, _trash, _orders);
 
         foreach (DecomposeOrder order in _orders) StartDecompose(order);
-        foreach (PlantedCoral coral in _seedsDue) DropSeed(coral);
     }
 
     private void CollectTrash()
@@ -89,75 +99,60 @@ public sealed class CoralEcologyDirector : IStartable, ITickable, System.IDispos
             _ecology.CancelDecompose(coral, key);
     }
 
-    // ── Seeds ─────────────────────────────────────────────────────────────────
+    // ── Harvest ───────────────────────────────────────────────────────────────
 
-    private void DropSeed(PlantedCoral coral)
+    private void HandleHarvestRequested(CoralHarvestTarget target)
     {
-        Vector3 position = SeedPosition(coral);
-        if (!_ecology.AddSeed(coral, position)) return;
-        SpawnCapsule(coral, position);
-        NoticeSeed(coral, position);
+        if (target == null) return;
+        CoralHarvest harvest = _ecology.Harvest(target.Coral);
+        // Nothing to harvest: nothing happens, no error sound.
+        if (harvest.IsEmpty) return;
+        _feedback?.PlayPickupFeedback(target.transform.position);
+        _hud?.ShowNotification(CoralHarvestText.Describe(harvest, TrashName, CoralName(harvest.Type)));
     }
 
-    private Vector3 SeedPosition(PlantedCoral coral)
+    private void HandleHarvestableChanged(PlantedCoral coral)
     {
-        CoralEcologySettings settings = _ecology.Settings;
-        float angle = Random.value * Mathf.PI * 2f;
-        float distance = Mathf.Lerp(settings.seedDropRadiusMin, Mathf.Max(settings.seedDropRadiusMin, settings.seedDropRadiusMax), Random.value);
-        Vector3 position = coral.Position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * distance;
-        Terrain terrain = Terrain.activeTerrain;
-        float ground = terrain != null ? terrain.SampleHeight(position) + terrain.GetPosition().y : coral.Position.y;
-        position.y = ground + 0.3f;
-        return position;
+        CoralHarvestTarget target = CoralHarvestTarget.Find(coral);
+        if (target == null) return;
+        bool wasHarvestable = target.GlowLevel > 0f;
+        UpdateGlow(target);
+        if (!wasHarvestable && target.GlowLevel > 0f) NoticeHarvest(coral, target.transform.position);
     }
 
-    private void SpawnCapsule(PlantedCoral coral, Vector3 position)
+    private void RefreshAllGlows()
     {
-        SeedCapsule capsule = SeedCapsule.Create(coral, position, SeedColor(coral.Type), HandleCapsulePicked);
-        if (!_capsules.TryGetValue(coral, out List<SeedCapsule> list)) _capsules[coral] = list = new List<SeedCapsule>();
-        list.Add(capsule);
+        _glowDirty = false;
+        foreach (PlantedCoral coral in _corals.Planted)
+        {
+            CoralHarvestTarget target = CoralHarvestTarget.Find(coral);
+            if (target != null) UpdateGlow(target);
+        }
     }
 
-    private void HandleCapsulePicked(SeedCapsule capsule)
+    private void UpdateGlow(CoralHarvestTarget target)
     {
-        if (_capsules.TryGetValue(capsule.Coral, out List<SeedCapsule> list)) list.Remove(capsule);
-        if (!_ecology.CollectSeed(capsule.Coral, capsule.SeedPosition)) return;
-        _feedback?.PlayPickupFeedback(capsule.transform.position);
-        _hud?.ShowNotification($"Samen eingesammelt: +1 {CoralTypeNames.DisplayName(capsule.Coral.Type, _coralCatalog)}-Setzling");
+        PlantedCoral coral = target.Coral;
+        CoralHarvestGlowSettings settings = _ecology.Settings.harvestGlow ?? new CoralHarvestGlowSettings();
+        float level = CoralHarvestGlow.Level(coral, _ecology.StashCapacity(coral.Type), settings);
+        target.ShowHarvest(level, CoralHarvestGlow.Tint(SeedColor(coral.Type), settings), settings);
     }
 
-    private void NoticeSeed(PlantedCoral coral, Vector3 position)
+    private void NoticeHarvest(PlantedCoral coral, Vector3 position)
     {
-        if (Time.time < _nextSeedNotice) return;
+        if (Time.time < _nextHarvestNotice) return;
         GameObject player = GameObject.FindWithTag("Player");
-        if (player == null || (player.transform.position - position).sqrMagnitude > SeedNoticeRange * SeedNoticeRange) return;
-        _nextSeedNotice = Time.time + SeedNoticeCooldown;
-        _hud?.ShowNotification($"Eine {CoralTypeNames.DisplayName(coral.Type, _coralCatalog)} hat einen Samen gebildet");
+        if (player == null || (player.transform.position - position).sqrMagnitude > HarvestNoticeRange * HarvestNoticeRange) return;
+        _nextHarvestNotice = Time.time + HarvestNoticeCooldown;
+        _hud?.ShowNotification($"Deine {CoralName(coral.Type)} ist bereit zur Ernte");
     }
 
-    // Capsules follow the corals' saved seeds: after loading (Restore) every seed gets its capsule back, capsules
-    // of corals that are gone are removed.
-    private void SyncCapsules()
-    {
-        _capsulesDirty = false;
-        IReadOnlyList<PlantedCoral> corals = _corals.Planted;
-        var alive = new HashSet<PlantedCoral>(corals);
-        var gone = new List<PlantedCoral>();
-        foreach (KeyValuePair<PlantedCoral, List<SeedCapsule>> pair in _capsules)
-        {
-            if (alive.Contains(pair.Key)) continue;
-            foreach (SeedCapsule capsule in pair.Value)
-                if (capsule != null) Object.Destroy(capsule.gameObject);
-            gone.Add(pair.Key);
-        }
-        foreach (PlantedCoral coral in gone) _capsules.Remove(coral);
+    private string CoralName(CoralType type) => CoralTypeNames.DisplayName(type, _coralCatalog);
 
-        foreach (PlantedCoral coral in corals)
-        {
-            _capsules.TryGetValue(coral, out List<SeedCapsule> existing);
-            int have = existing != null ? existing.Count : 0;
-            for (int i = have; i < coral.Seeds.Count; i++) SpawnCapsule(coral, coral.Seeds[i]);
-        }
+    private string TrashName(string trashId)
+    {
+        TrashCatalog.Entry entry = _trashCatalog != null ? _trashCatalog.Find(trashId) : null;
+        return entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : trashId;
     }
 
     private Color SeedColor(CoralType type)

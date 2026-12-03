@@ -24,18 +24,20 @@ public readonly struct DecomposeOrder
 {
     public readonly PlantedCoral Coral;
     public readonly int TrashKey;
+    public readonly string TrashId;
     public readonly float Seconds;
 
-    public DecomposeOrder(PlantedCoral coral, int trashKey, float seconds)
+    public DecomposeOrder(PlantedCoral coral, int trashKey, string trashId, float seconds)
     {
         Coral = coral;
         TrashKey = trashKey;
+        TrashId = trashId;
         Seconds = seconds;
     }
 }
 
-// The rules of decomposition and seeds, without any scene: which piece a coral takes, when a seed is due, how
-// much spawned trash the current carries to grown corals.
+// The rules of decomposition and seeds, without any scene: which piece a coral takes, when a seed is due, when the
+// stash is full, how much spawned trash the current carries to grown corals.
 public static class CoralDecomposition
 {
     // Nearest matching, free piece within the coral's horizontal radius; -1 when there is none.
@@ -61,7 +63,11 @@ public static class CoralDecomposition
     }
 
     public static bool IsSeedDue(PlantedCoral coral, CoralEcologyEntry entry) =>
-        coral != null && entry != null && coral.DecomposedPieces >= entry.piecesPerSeed && coral.Seeds.Count < entry.maxSeeds;
+        coral != null && entry != null && coral.DecomposedPieces >= entry.piecesPerSeed && coral.SeedCount < entry.maxSeeds;
+
+    // A coral only reserves a new piece while its stash has room for it (the piece lands there when dissolved).
+    public static bool HasStashRoom(PlantedCoral coral, int capacity) =>
+        coral != null && !coral.IsStashFull(capacity);
 
     public static float CatchShare(int grownCorals, CoralEcologySettings settings)
     {

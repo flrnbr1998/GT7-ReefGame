@@ -442,7 +442,7 @@ public static class InventoryPanelSetup
         activeQuest.gameObject.AddComponent<LayoutElement>().minHeight = 28f;
         Image progressFill = CreateBar(activeSection, 8f, _theme.progress);
 
-        // Held stock per coral type; planting spends one, crafting at the reefs and seed capsules give more.
+        // Held stock per coral type; planting spends one, crafting at the reefs and harvested coral seeds give more.
         RectTransform seedlingSection = CreateSection(list, "Setzlinge", _theme.text);
         var seedlingList = new GameObject("SeedlingList", typeof(RectTransform));
         seedlingList.transform.SetParent(seedlingSection, false);

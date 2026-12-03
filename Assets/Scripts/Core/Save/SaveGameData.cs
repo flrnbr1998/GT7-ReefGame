@@ -7,7 +7,7 @@ using UnityEngine;
 [Serializable]
 public class SaveGameData
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public int version = CurrentVersion;
     public string slotId = string.Empty;
@@ -82,9 +82,14 @@ public class CoralSaveData
     public CoralType type;
     public Vector3 position;
     public Quaternion rotation = Quaternion.identity;
-    // Decomposed trash towards the next seed and the seed capsules lying next to the coral (version 2).
+    // Decomposed trash towards the next seed (version 2).
     public int decomposed;
+    // Version 2 only: positions of the seed capsules lying next to the coral. Since version 3 seeds stay at the
+    // coral (seedCount); SaveGameMigrations turns these into seeds, newer files leave the list empty.
     public List<Vector3> seeds = new List<Vector3>();
+    // Version 3: seeds at the coral and the decomposed trash it holds for the harvest (trashId + pieces).
+    public int seedCount;
+    public List<CountSaveData> stash = new List<CountSaveData>();
 }
 
 [Serializable]

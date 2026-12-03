@@ -5,20 +5,26 @@ using UnityEngine;
 public sealed class CoralEcologyService : ICoralEcologyService
 {
     private readonly ICoralSeedlingService _seedlings;
+    private readonly ITrashCollectionService _trash;
     // Pieces a coral is dissolving right now — never handed to a second coral.
     private readonly HashSet<int> _reserved = new HashSet<int>();
 
     public CoralEcologySettings Settings { get; }
-    public event Action<PlantedCoral, Vector3> OnSeedCollected;
+    public event Action<PlantedCoral> OnHarvestableChanged;
+    public event Action<CoralHarvest> OnHarvested;
 
-    public CoralEcologyService(CoralEcologySettings settings, ICoralSeedlingService seedlings)
+    public CoralEcologyService(CoralEcologySettings settings, ICoralSeedlingService seedlings,
+                               ITrashCollectionService trash = null)
     {
         Settings = settings ?? CoralEcologySettings.CreateDefault();
         _seedlings = seedlings;
+        _trash = trash;
     }
 
+    public int StashCapacity(CoralType type) => Settings.StashCapacity(type);
+
     public void Tick(float deltaTime, IReadOnlyList<PlantedCoral> corals, IReadOnlyList<EcologyTrash> trash,
-                     List<DecomposeOrder> orders, List<PlantedCoral> seedsDue)
+                     List<DecomposeOrder> orders)
     {
         if (corals == null) return;
         foreach (PlantedCoral coral in corals)
@@ -27,7 +33,8 @@ public sealed class CoralEcologyService : ICoralEcologyService
             CoralEcologyEntry entry = Settings.Find(coral.Type);
             if (entry == null) continue;
 
-            if (CoralDecomposition.IsSeedDue(coral, entry)) seedsDue?.Add(coral);
+            // Progress saved at the old cap (version 2 files) becomes a seed once there is room for it.
+            if (FormSeeds(coral, entry)) OnHarvestableChanged?.Invoke(coral);
 
             // Spread the first searches of many corals (e.g. after loading) over one retry interval.
             if (!coral.EcologyStarted)
@@ -39,70 +46,83 @@ public sealed class CoralEcologyService : ICoralEcologyService
             coral.NextCheckIn -= deltaTime;
             if (coral.NextCheckIn > 0f) continue;
 
+            // Full: paused until harvested; looks again right after (no search while full, so this is cheap).
+            if (!CoralDecomposition.HasStashRoom(coral, StashCapacity(coral.Type)))
+            {
+                coral.NextCheckIn = 0f;
+                continue;
+            }
+
             int target = CoralDecomposition.FindTarget(coral.Position, entry, trash, _reserved);
             if (target < 0)
             {
                 coral.NextCheckIn = Settings.searchRetrySeconds;
                 continue;
             }
-            int key = trash[target].Key;
-            _reserved.Add(key);
-            coral.DecomposingTrashKey = key;
+            EcologyTrash piece = trash[target];
+            _reserved.Add(piece.Key);
+            coral.DecomposingTrashKey = piece.Key;
+            coral.DecomposingTrashId = piece.TrashId;
             coral.NextCheckIn = entry.secondsPerPiece;
-            orders?.Add(new DecomposeOrder(coral, key, Settings.dissolveSeconds));
+            orders?.Add(new DecomposeOrder(coral, piece.Key, piece.TrashId, Settings.dissolveSeconds));
         }
     }
 
-    // At the seed maximum the progress stays full (paused) — the coral keeps cleaning its surroundings.
+    // Only the piece this coral reserved counts. The stash never overflows: a piece is only reserved while there
+    // is room. At the seed maximum the seed progress pauses — the coral keeps cleaning and filling its stash.
     public void CompleteDecompose(PlantedCoral coral, int trashKey)
     {
         _reserved.Remove(trashKey);
-        if (coral == null) return;
-        if (coral.DecomposingTrashKey == trashKey) coral.DecomposingTrashKey = -1;
+        if (coral == null || coral.DecomposingTrashKey != trashKey) return;
+        string trashId = coral.DecomposingTrashId;
+        coral.DecomposingTrashKey = -1;
+        coral.DecomposingTrashId = null;
         CoralEcologyEntry entry = Settings.Find(coral.Type);
         if (entry == null) return;
-        coral.DecomposedPieces = Mathf.Min(coral.DecomposedPieces + 1, entry.piecesPerSeed);
+
+        if (CoralDecomposition.HasStashRoom(coral, StashCapacity(coral.Type))) coral.AddToStash(trashId);
+        if (coral.SeedCount < entry.maxSeeds) coral.DecomposedPieces++;
+        FormSeeds(coral, entry);
+        OnHarvestableChanged?.Invoke(coral);
     }
 
     public void CancelDecompose(PlantedCoral coral, int trashKey)
     {
         _reserved.Remove(trashKey);
-        if (coral != null && coral.DecomposingTrashKey == trashKey) coral.DecomposingTrashKey = -1;
+        if (coral == null || coral.DecomposingTrashKey != trashKey) return;
+        coral.DecomposingTrashKey = -1;
+        coral.DecomposingTrashId = null;
     }
 
-    public bool AddSeed(PlantedCoral coral, Vector3 position)
+    public CoralHarvest Harvest(PlantedCoral coral)
     {
-        CoralEcologyEntry entry = coral != null ? Settings.Find(coral.Type) : null;
-        if (!CoralDecomposition.IsSeedDue(coral, entry)) return false;
-        coral.DecomposedPieces -= entry.piecesPerSeed;
-        coral.Seeds.Add(position);
-        return true;
+        if (coral == null || !coral.HasHarvest) return CoralHarvest.Empty;
+
+        var pieces = new List<HarvestedTrash>(coral.Stash.Count);
+        foreach (KeyValuePair<string, int> pair in coral.Stash)
+            if (pair.Value > 0) pieces.Add(new HarvestedTrash(pair.Key, pair.Value));
+        var harvest = new CoralHarvest(coral, coral.Type, pieces, coral.SeedCount);
+        coral.ClearHarvest();
+
+        foreach (HarvestedTrash piece in pieces) _trash?.AddHeld(piece.TrashId, piece.Amount);
+        if (harvest.Seeds > 0) _seedlings?.Add(coral.Type, harvest.Seeds);
+
+        OnHarvestableChanged?.Invoke(coral);
+        OnHarvested?.Invoke(harvest);
+        return harvest;
     }
 
-    public bool CollectSeed(PlantedCoral coral, Vector3 position)
+    private static bool FormSeeds(PlantedCoral coral, CoralEcologyEntry entry)
     {
-        if (coral == null) return false;
-        int index = NearestSeed(coral, position);
-        if (index < 0) return false;
-        Vector3 seed = coral.Seeds[index];
-        coral.Seeds.RemoveAt(index);
-        _seedlings?.Add(coral.Type, 1);
-        OnSeedCollected?.Invoke(coral, seed);
-        return true;
-    }
-
-    private static int NearestSeed(PlantedCoral coral, Vector3 position)
-    {
-        const float MatchDistanceSqr = 0.25f;
-        int best = -1;
-        float bestSqr = MatchDistanceSqr;
-        for (int i = 0; i < coral.Seeds.Count; i++)
+        bool formed = false;
+        while (CoralDecomposition.IsSeedDue(coral, entry))
         {
-            float sqr = (coral.Seeds[i] - position).sqrMagnitude;
-            if (sqr > bestSqr) continue;
-            bestSqr = sqr;
-            best = i;
+            coral.DecomposedPieces -= entry.piecesPerSeed;
+            coral.SeedCount++;
+            formed = true;
         }
-        return best;
+        if (coral.SeedCount >= entry.maxSeeds)
+            coral.DecomposedPieces = Mathf.Min(coral.DecomposedPieces, entry.piecesPerSeed - 1);
+        return formed;
     }
 }

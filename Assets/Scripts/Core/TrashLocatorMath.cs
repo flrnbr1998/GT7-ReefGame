@@ -6,11 +6,16 @@ public enum TrashLocatorLod { Off, Near, Mid }
 // bounds, emission/brightness per level and water clarity, and the procedural soft dot texture.
 public static class TrashLocatorMath
 {
-    public static TrashLocatorLod Lod(float distance, TrashLocatorLod current, TrashLocatorSettings settings)
+    public static TrashLocatorLod Lod(float distance, TrashLocatorLod current, TrashLocatorSettings settings) =>
+        Lod(distance, current, settings.nearDistance, settings.farDistance, settings.distanceHysteresis);
+
+    // Shared with the coral harvest glow (CoralHarvestGlow.Lod).
+    public static TrashLocatorLod Lod(float distance, TrashLocatorLod current, float nearDistance, float farDistance,
+                                      float hysteresis)
     {
-        float near = Mathf.Max(0f, settings.nearDistance);
-        float far = Mathf.Max(near, settings.farDistance);
-        float h = Mathf.Max(0f, settings.distanceHysteresis);
+        float near = Mathf.Max(0f, nearDistance);
+        float far = Mathf.Max(near, farDistance);
+        float h = Mathf.Max(0f, hysteresis);
 
         // Borders move away from the current level, so it is only left once clearly past them.
         float nearBorder = current == TrashLocatorLod.Near ? near + h

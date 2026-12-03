@@ -79,6 +79,8 @@ public class TerrainSpawner : MonoBehaviour, ICoralSpawnService, ICoralRegistry,
         _sites.Add(new CoralSite(spawnPos, type));
         _planted.Add(planted);
         _prefabIndices.Add(coralIndex);
+        // Left click harvests the coral's stash and seeds once it is grown.
+        CoralHarvestTarget.Attach(obj, planted);
 
         var growth = obj.GetComponent<CoralGrowthBase>();
         growth?.SetColorEffectService(_colorEffect);

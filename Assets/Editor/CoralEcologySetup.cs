@@ -5,7 +5,8 @@ using UnityEngine;
 
 // Riff → Setup Coral Ecology (idempotent):
 //   • Assets/Settings/CoralEcologyConfig.asset with the default sorts/times (an existing asset is kept, entries for
-//     coral types it lacks are added) → GameLifetimeScope._coralEcologyConfig
+//     coral types it lacks are added, a missing/0 stashCapacity gets the type's default, a missing harvest glow
+//     gets the defaults — all other tuning stays) → GameLifetimeScope._coralEcologyConfig
 //   • TerrainSpawner.corals: prefabs without an L-system (CoralGrowthBase) are removed — the Plattenkoralle Variant
 //     is a decor coral now (Riff → Setup Decor Corals); the save stores prefab indices, so only trailing entries
 //     may go without shifting the others, a middle one is reported instead
@@ -49,6 +50,19 @@ public static class CoralEcologySetup
             if (config.settings.Find(entry.coralType) != null) continue;
             config.settings.corals.Add(entry);
             report.Add($"{ConfigPath}: {entry.coralType} added with defaults");
+        }
+        // Unity fills a field missing from the asset with its initializer (6), so "missing" is read from the file.
+        bool stashMissing = !System.IO.File.ReadAllText(ConfigPath).Contains("stashCapacity:");
+        foreach (CoralEcologyEntry entry in config.settings.corals)
+        {
+            if (entry == null || (!stashMissing && entry.stashCapacity > 0)) continue;
+            entry.stashCapacity = CoralEcologySettings.DefaultStashCapacityFor(entry.coralType);
+            report.Add($"{ConfigPath}: {entry.coralType} stashCapacity set to {entry.stashCapacity}");
+        }
+        if (config.settings.harvestGlow == null)
+        {
+            config.settings.harvestGlow = new CoralHarvestGlowSettings();
+            report.Add($"{ConfigPath}: harvest glow added with defaults");
         }
         EditorUtility.SetDirty(config);
         report.Add($"{ConfigPath} kept ({config.settings.corals.Count} coral types)");

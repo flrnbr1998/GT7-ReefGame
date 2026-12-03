@@ -37,6 +37,16 @@ public class TrashCollectionService : ITrashCollectionService, ISaveContributor
         OnHeldCountChanged?.Invoke(id, held);
     }
 
+    public void AddHeld(string trashId, int amount)
+    {
+        if (amount <= 0) return;
+        string key = ExistingKey(_held, Normalize(trashId)) ?? ExistingKey(_counts, Normalize(trashId)) ?? Normalize(trashId);
+        int held = (_held.TryGetValue(key, out int previous) ? previous : 0) + amount;
+        _held[key] = held;
+        TotalHeld += amount;
+        OnHeldCountChanged?.Invoke(key, held);
+    }
+
     public bool CanSpend(IReadOnlyList<(string trashId, int amount)> cost)
     {
         if (cost == null) return true;
@@ -132,6 +142,14 @@ public class TrashCollectionService : ITrashCollectionService, ISaveContributor
         for (int i = 0; i < cost.Count; i++)
             if (cost[i].amount > 0 && TrashId.Matches(Normalize(cost[i].trashId), Normalize(trashId))) total += cost[i].amount;
         return total;
+    }
+
+    // The key a sort is already stored under, so harvested pieces join the collected ones ("Becher" stays "Becher").
+    private static string ExistingKey(Dictionary<string, int> counts, string trashId)
+    {
+        foreach (string key in counts.Keys)
+            if (TrashId.Matches(key, trashId)) return key;
+        return null;
     }
 
     private static int Sum(Dictionary<string, int> counts, string trashId)

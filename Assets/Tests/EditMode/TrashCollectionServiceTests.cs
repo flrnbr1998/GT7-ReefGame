@@ -20,6 +20,44 @@ public class TrashCollectionServiceTests
     }
 
     [Test]
+    public void AddHeld_RaisesOnlyTheStock_NotTheLifetimeStatistic()
+    {
+        _trash.Collect("Becher", 1);
+        var countChanges = new List<string>();
+        var heldChanges = new List<(string, int)>();
+        _trash.OnTrashCountChanged += (id, _) => countChanges.Add(id);
+        _trash.OnHeldCountChanged += (id, held) => heldChanges.Add((id, held));
+
+        _trash.AddHeld("becher", 2);
+        _trash.AddHeld("strohhalm", 3);
+        _trash.AddHeld("strohhalm", 0);
+
+        Assert.AreEqual(3, _trash.GetHeld("becher"));
+        Assert.AreEqual(1, _trash.GetCount("becher"), "harvested pieces are no collected pieces");
+        Assert.AreEqual(0, _trash.GetCount("strohhalm"));
+        Assert.AreEqual(3, _trash.GetHeld("Strohhalm"));
+        Assert.AreEqual(1, _trash.TotalCount);
+        Assert.AreEqual(6, _trash.TotalHeld);
+        Assert.IsEmpty(countChanges);
+        CollectionAssert.AreEqual(new[] { ("Becher", 3), ("strohhalm", 3) }, heldChanges,
+            "joins the key the sort is already stored under; amount 0 fires nothing");
+        Assert.IsTrue(_trash.TrySpend(new[] { ("becher", 3) }), "harvested stock can be spent at the reefs");
+    }
+
+    [Test]
+    public void AddHeld_RoundTripsAsStock()
+    {
+        _trash.AddHeld("fass", 2);
+        var data = new SaveGameData();
+        _trash.Capture(data);
+        var restored = new TrashCollectionService();
+        restored.Restore(data);
+
+        Assert.AreEqual(2, restored.GetHeld("fass"));
+        Assert.AreEqual(0, restored.GetCount("fass"));
+    }
+
+    [Test]
     public void TrySpend_LowersHeldStockButNotTheLifetimeCount()
     {
         _trash.Collect("becher", 3);

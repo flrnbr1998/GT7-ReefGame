@@ -104,7 +104,7 @@ public class GameLifetimeScope : LifetimeScope
         builder.RegisterEntryPoint<PauseMenuController>();
         // Locks the cursor for mouse look while the player can move, frees it for every menu.
         builder.RegisterEntryPoint<CursorLockDirector>();
-        // Grown corals decompose nearby trash and drop seed capsules (CoralEcologyService).
+        // Grown corals decompose nearby trash into their harvest stash; left click on a coral harvests it (CoralEcologyService).
         builder.RegisterEntryPoint<CoralEcologyDirector>();
 
         // MonoBehaviour services (must exist in scene)

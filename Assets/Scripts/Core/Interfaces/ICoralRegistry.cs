@@ -6,7 +6,7 @@ using System.Collections.Generic;
 public interface ICoralRegistry
 {
     IReadOnlyList<CoralSite> Corals { get; }
-    // Same corals with their ecology state (grown, decomposition progress, lying seeds).
+    // Same corals with their ecology state (grown, seed progress, seeds and harvest stash).
     IReadOnlyList<PlantedCoral> Planted { get; }
     event Action OnCoralsChanged;
 }

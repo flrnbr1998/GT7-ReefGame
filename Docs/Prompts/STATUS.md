@@ -124,3 +124,27 @@ Mit geöffneter `Assets/Scenes/Riff.unity`:
 ## Offene Fragen
 1. Balancing (coralValue 3 / trashValue 2, Zersetzungszeiten, Rezeptpreise) nach dem Play-Test nachjustieren?
 2. Deko-Auswahl: 15 Modelle; die Sketchfab-Sets `coral`, `corals`, `fungal-coral` und der Stein sind nicht dabei (mehrteilig/Fels). Weitere gewünscht?
+
+---
+
+# Prompt 13 — Korallen-Ernte: zersetzter Müll wird Crafting-Material (Lauf vom 03.12.2026)
+
+**Status:** im Code umgesetzt und committet (`feat: harvest decomposed trash and seeds at the coral`, nicht gepusht). Details + Entscheidungen: `CLAUDE.md` → „Korallen-Ernte“.
+
+## Geprüft
+- **Kompiliert:** Core, Gameplay, Tests, Infrastructure (Assembly-CSharp-Teil) und Editor offline mit Unitys Roslyn — 0 Fehler.
+- **Tests (Reflection-Runner unter Unitys Mono):** `CoralEcologyTests`, `CoralEconomyTests`, `TrashCollectionServiceTests` 45/45 grün; `CoralHarvestQuestTests` braucht `ScriptableObject` und lief nur im Compile-Check. Gesamt 389 grün, 0 rot, der Rest scheitert nur an nativen Unity-Aufrufen.
+- **Nicht geprüft:** kein Play-Test, Menü nicht ausgeführt.
+
+## Editor-Schritte (Riff.unity offen)
+1. **Riff → Setup Coral Ecology** — ergänzt `stashCapacity` (6, Rote Koralle 4) und `harvestGlow` im vorhandenen `CoralEcologyConfig.asset`, übriges Tuning bleibt.
+2. Szene/Asset speichern, Play-Test: Blasenkoralle zersetzt Strohhalme → Partikel, bei vollem Vorrat Stopp; Linksklick → „Geerntet: …“, HUD-Bestand steigt, Sammlung/Quests unverändert; Speichern/Laden mit Vorrat + Samen.
+
+## Entscheidungen
+- Ernte-Klickfläche = vorhandener Root-BoxCollider der Korallen-Prefabs (3–4 m); eine Koralle ohne Ernte blockiert keinen Müll dahinter.
+- `SeedCapsule` gelöscht, Samen sind ein Zähler an der Koralle; alte Kapseln werden beim Laden (Save v2 → v3) zu Samen.
+- `Harvest` nimmt die `PlantedCoral` statt einer coralId (der Service führt keine eigene Korallenliste).
+
+## Offene Fragen
+1. Partikel-Look/Größe und Kapazität 6/4 nach dem Play-Test nachjustieren?
+2. Karten-Marker für erntbare Korallen (optional, nicht umgesetzt) — gewünscht?
