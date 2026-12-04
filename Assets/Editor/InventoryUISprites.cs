@@ -50,6 +50,12 @@ public static class InventoryUISprites
         theme.categoryRing     = Save("CategoryRing", DrawCategoryRing(64), 0);
         theme.diamondOrnament  = Save("DiamondOrnament", DrawDiamond(32), 0);
         theme.iconExpand       = Save("Icon_Expand", DrawExpand(64), 0);
+        theme.compassBar       = Save("CompassBar", DrawCompassBar(false), new Vector4(CompassBarPoint, 0f, CompassBarPoint, 0f));
+        theme.compassBarFrame  = Save("CompassBarFrame", DrawCompassBar(true), new Vector4(CompassBarPoint, 0f, CompassBarPoint, 0f));
+        theme.compassDot       = Save("CompassDot", DrawCompassDot(32), 0);
+        theme.compassTriangle  = Save("CompassTriangle", DrawCompassTriangle(32), 0);
+        theme.compassQuestActive = Save("CompassQuestActive", DrawCompassQuestActive(64), 0);
+        theme.compassQuestZone = Save("CompassQuestZone", DrawCompassQuestZone(64), 0);
         theme.iconCoral        = theme.iconReef;
         theme.iconQuest        = theme.iconQuestLog;
         theme.caustics         = SaveTexture("Caustics", DrawCaustics(256));
@@ -465,6 +471,86 @@ public static class InventoryUISprites
         return s;
     }
 
+    // ── Compass bar ───────────────────────────────────────────────────────────
+
+    // Pixels of each pointed end; the 9-slice border, so the points never stretch with the bar width.
+    private const int CompassBarPoint = 26;
+
+    // Dark bar with pointed ends (fill) or its brass outline (frame); two sprites so each takes its own tint.
+    private static Surface DrawCompassBar(bool frame)
+    {
+        var s = new Surface(160, 40);
+        Vector2 c = new Vector2(80f, 20f);
+        const float halfLength = 78f, halfHeight = 14f, point = CompassBarPoint - 4f;
+        float norm = Mathf.Sqrt(point * point + halfHeight * halfHeight);
+        Func<Vector2, float> bar = p =>
+        {
+            float dx = Mathf.Abs(p.x - c.x), dy = Mathf.Abs(p.y - c.y);
+            float taper = (dy * point + (dx - halfLength + point) * halfHeight - halfHeight * point) / norm;
+            return Mathf.Max(dy - halfHeight, taper);
+        };
+        if (frame)
+        {
+            s.Paint(p => Mathf.Abs(bar(p)) - 0.8f, White);
+            s.Paint(p => Mathf.Abs(bar(p) + 3f) - 0.4f, Grey(1f, 0.35f));
+        }
+        else
+        {
+            s.Paint(bar, White);
+        }
+        return s;
+    }
+
+    private static Surface DrawCompassDot(int size)
+    {
+        var s = new Surface(size, size);
+        Vector2 c = new Vector2(size * 0.5f, size * 0.5f);
+        s.Paint(p => Circle(p, c, size * 0.45f), Grey(1f, 0.25f));
+        s.Paint(p => Circle(p, c, size * 0.3f), White);
+        return s;
+    }
+
+    // Points up; the view mirrors it for "below".
+    private static Surface DrawCompassTriangle(int size)
+    {
+        var s = new Surface(size, size);
+        float k = size / 32f;
+        Vector2 a = new Vector2(16f, 27f) * k, b = new Vector2(4f, 7f) * k, d = new Vector2(28f, 7f) * k;
+        s.Paint(p => Mathf.Max(Mathf.Max(Edge(p, a, b), Edge(p, b, d)), Edge(p, d, a)), White);
+        return s;
+    }
+
+    // Signed distance to the line through a → b, negative on its left (inside a counter-clockwise triangle).
+    private static float Edge(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = (b - a).normalized;
+        return (p.x - a.x) * ab.y - (p.y - a.y) * ab.x;
+    }
+
+    // A quest runs with this giver: a ring with a small check inside.
+    private static Surface DrawCompassQuestActive(int size)
+    {
+        var s = new Surface(size, size);
+        float k = size / 64f;
+        Vector2 c = new Vector2(32f, 32f) * k;
+        s.Paint(p => Ring(p, c, 24f * k, 5f * k), White);
+        s.Paint(p => Segment(p, new Vector2(21f, 32f) * k, new Vector2(29f, 24f) * k, 5f * k), White);
+        s.Paint(p => Segment(p, new Vector2(29f, 24f) * k, new Vector2(44f, 41f) * k, 5f * k), White);
+        return s;
+    }
+
+    // Target zone of a quest: a hollow rhombus around a solid centre, like a chart waypoint.
+    private static Surface DrawCompassQuestZone(int size)
+    {
+        var s = new Surface(size, size);
+        float k = size / 64f;
+        Vector2 c = new Vector2(32f, 32f) * k;
+        s.Paint(p => Rhombus(p, c, 28f * k, 28f * k), White);
+        s.Erase(p => Rhombus(p, c, 20f * k, 20f * k));
+        s.Paint(p => Circle(p, c, 7f * k), White);
+        return s;
+    }
+
     // ── Accent, bubbles, backgrounds ──────────────────────────────────────────
 
     // Kelp strand hanging from the top edge: a swaying stem that tapers to the tip, blades alternating sides.
@@ -549,13 +635,17 @@ public static class InventoryUISprites
 
     // ── Saving ────────────────────────────────────────────────────────────────
 
-    private static Sprite Save(string name, Surface surface, int border, TextureWrapMode wrap = TextureWrapMode.Clamp)
+    private static Sprite Save(string name, Surface surface, int border, TextureWrapMode wrap = TextureWrapMode.Clamp) =>
+        Save(name, surface, new Vector4(border, border, border, border), wrap);
+
+    // border = left, bottom, right, top (TextureImporter.spriteBorder).
+    private static Sprite Save(string name, Surface surface, Vector4 border, TextureWrapMode wrap = TextureWrapMode.Clamp)
     {
         string path = WritePng(name, surface);
         var importer = (TextureImporter)AssetImporter.GetAtPath(path);
         importer.textureType = TextureImporterType.Sprite;
         importer.spriteImportMode = SpriteImportMode.Single;
-        importer.spriteBorder = new Vector4(border, border, border, border);
+        importer.spriteBorder = border;
         importer.spritePixelsPerUnit = 100f;
         importer.alphaIsTransparency = true;
         importer.mipmapEnabled = false;

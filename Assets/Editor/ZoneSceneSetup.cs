@@ -58,7 +58,7 @@ public static class ZoneSceneSetup
         banner.SetParent(canvas, false);
         // Draw order against dialog and inventory does not matter: the banner is hidden while either is open.
         banner.anchorMin = banner.anchorMax = banner.pivot = new Vector2(0.5f, 1f);
-        banner.anchoredPosition = new Vector2(0f, -theme.zoneBannerTop);
+        banner.anchoredPosition = new Vector2(0f, -theme.ZoneBannerTopBelowCompass); // under the compass bar
         banner.sizeDelta = new Vector2(BannerWidth, theme.zoneBannerTitleFontSize + theme.zoneBannerSubtitleFontSize + 30f);
 
         var group = bannerObject.AddComponent<CanvasGroup>();

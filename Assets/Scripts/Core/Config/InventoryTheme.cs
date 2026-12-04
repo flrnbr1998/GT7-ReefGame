@@ -144,6 +144,83 @@ public class InventoryTheme : ScriptableObject
     public float zoneBannerLetterSpacing = 10f;
     public float zoneBannerDiamondSize   = 22f;
 
+    [Header("Notifications (toast under the compass bar / zone banner)")]
+    public NotificationTiming notificationTiming = new NotificationTiming();
+    public float notificationWidth       = 560f;   // max width; the card shrinks to its text
+    public float notificationMinWidth    = 200f;
+    [Tooltip("Canvas units below the zone banner's slot.")]
+    public float notificationGap         = 14f;
+    public Vector2 notificationPadding   = new Vector2(26f, 14f);
+    public float notificationTitleFontSize  = 24f;
+    public float notificationDetailFontSize = 20f;
+    public float notificationSavedFontSize  = 16f;
+    public float notificationSlideDistance  = 16f;
+    public float notificationDiamondSize    = 16f;
+    public Color notificationBackground  = new Color(1f, 1f, 1f, 0.94f);
+    public Color notificationFrameColor  = new Color32(0xC9, 0xB4, 0x8A, 0xD0);
+    public Color notificationTitleColor  = new Color32(0xF5, 0xEE, 0xDF, 0xFF);
+    public Color notificationDetailColor = new Color32(0xE8, 0xDC, 0xC0, 0xE6);
+    public Color notificationInfoColor    = new Color32(0xC9, 0xB4, 0x8A, 0xFF);
+    public Color notificationQuestColor   = new Color32(0xF2, 0xC2, 0x00, 0xFF);
+    public Color notificationUnlockColor  = new Color32(0xFF, 0x6B, 0x9D, 0xFF);
+    public Color notificationAnimalColor  = new Color32(0x7F, 0xE3, 0xE0, 0xFF);
+    public Color notificationHabitatColor = new Color32(0x9D, 0xE0, 0x7A, 0xFF);
+
+    public Color NotificationAccent(NotificationKind kind)
+    {
+        switch (kind)
+        {
+            case NotificationKind.Quest: return notificationQuestColor;
+            case NotificationKind.Unlock: return notificationUnlockColor;
+            case NotificationKind.Animal: return notificationAnimalColor;
+            case NotificationKind.Habitat: return notificationHabitatColor;
+            default: return notificationInfoColor;
+        }
+    }
+
+    // Top edge of the toast: under the compass bar and the room the zone banner takes, so the two never overlap.
+    public float NotificationTop =>
+        ZoneBannerTopBelowCompass + zoneBannerTitleFontSize + zoneBannerSubtitleFontSize + 30f + notificationGap;
+
+    [Header("Compass bar (Riff → Setup Compass Bar; sprites from Generate Inventory UI Sprites)")]
+    public Sprite compassBar;
+    public Sprite compassBarFrame;
+    public Sprite compassDot;
+    public Sprite compassTriangle;
+    public Sprite compassQuestActive;
+    public Sprite compassQuestZone;
+    [Tooltip("Width of the bar as a fraction of the screen width.")]
+    [Range(0.2f, 0.8f)] public float compassWidth = 0.4f;
+    [Tooltip("Canvas units at 1920×1080 from the top edge to the bar.")]
+    public float compassTop              = 12f;
+    public float compassHeight           = 34f;
+    [Tooltip("Room under the bar for pushed-down markers, names and the distance; the zone banner starts below it.")]
+    public float compassLabelArea        = 46f;
+    public Color compassBarColor         = new Color32(0x06, 0x20, 0x2E, 0xC8);
+    public Color compassFrameColor       = new Color32(0xC9, 0xB4, 0x8A, 0xD0);
+    public Color compassTickColor        = new Color32(0xE8, 0xDC, 0xC0, 0x8C);
+    public Color compassLetterColor      = new Color32(0xF5, 0xEE, 0xDF, 0xFF);
+    public Color compassMinorLetterColor = new Color32(0xE8, 0xDC, 0xC0, 0xB3);
+    public Color compassNorthColor       = new Color32(0xF2, 0xC2, 0x00, 0xFF);
+    public Color compassCenterColor      = new Color32(0xF2, 0xC2, 0x00, 0xE6);
+    public Color compassTrashColor       = new Color32(0x7F, 0xE3, 0xE0, 0xFF);
+    public Color compassQuestGiverColor  = new Color32(0xF2, 0xC2, 0x00, 0xFF);
+    public Color compassQuestActiveColor = new Color32(0xE8, 0xDC, 0xC0, 0xFF);
+    public Color compassLabelColor       = new Color32(0xF5, 0xEE, 0xDF, 0xF0);
+    public Color compassDistanceColor    = new Color32(0xE8, 0xDC, 0xC0, 0xCC);
+    public float compassLetterFontSize      = 20f;
+    public float compassMinorLetterFontSize = 14f;
+    public float compassLabelFontSize       = 13f;
+    public float compassMarkerSize       = 20f;
+    public float compassTrashSize        = 9f;
+    public float compassTickHeight       = 6f;
+    public float compassLongTickHeight   = 11f;
+    [Tooltip("Pixels a marker moves down per overlap row.")]
+    public float compassRowOffset        = 12f;
+
+    // Where the zone banner may start so it never covers the compass bar and its labels.
+    public float ZoneBannerTopBelowCompass => Mathf.Max(zoneBannerTop, compassTop + compassHeight + compassLabelArea + 8f);
+
     [Header("Map window (pop-out sea chart)")]
     [Tooltip("Width / height of the window as a fraction of the screen.")]
     public Vector2 mapWindowSize      = new Vector2(0.85f, 0.85f);
@@ -170,11 +247,51 @@ public class InventoryTheme : ScriptableObject
     [Tooltip("Canvas units at 1920×1080.")]
     public float tradeWindowWidth    = 920f;
     public float tradeRowHeight      = 84f;
+    [Tooltip("The crafting window never gets taller / wider than this share of the canvas; the list scrolls.")]
+    public float tradeMaxHeightFraction = 0.9f;
+    public float tradeMaxWidthFraction  = 0.95f;
     public float tradeIconSize       = 48f;
     public float tradeArrowFontSize  = 34f;
     public float tradeTitleFontSize  = 34f;
     [Tooltip("Coral ring: seedling count under each preview; slots with 0 seedlings are tinted with this.")]
     public Color seedlingEmptyTint   = new Color(0.35f, 0.42f, 0.48f, 1f);
+
+    [Header("Decor build mode HUD (built at runtime by DecorBuildHudView)")]
+    [Tooltip("Canvas units at 1920×1080 between the HUD and the screen edges.")]
+    public float decorBuildMargin          = 32f;
+    [Tooltip("Tint of panelGradient behind the bottom bar (without the sprite: deepBottom).")]
+    public Color decorBuildBarTint         = new Color(1f, 1f, 1f, 0.94f);
+    public Color decorBuildBarLine         = new Color32(0xC9, 0xB4, 0x8A, 0xE6);
+    public float decorBuildBarLineHeight   = 2f;
+    public float decorBuildBarPadding      = 14f;
+    public Color decorBuildPlaqueColor     = new Color32(0x06, 0x20, 0x2E, 0xE0);
+    public float decorBuildTitleFontSize   = 34f;
+    public float decorBuildModeFontSize    = 20f;
+    public Color decorBuildModeColor       = new Color32(0xE8, 0xDC, 0xC0, 0xE6);
+    public float decorBuildNameFontSize    = 28f;
+    public float decorBuildDetailFontSize  = 18f;
+    [Min(1)] public int decorBuildHintColumns = 4;
+    public float decorBuildHintRowHeight   = 30f;
+    public float decorBuildHintFontSize    = 17f;
+    public float decorBuildKeyFontSize     = 15f;
+    public float decorBuildKeyHeight       = 26f;
+    public float decorBuildSlotSize        = 76f;
+    public float decorBuildSlotSpacing     = 14f;
+    [Range(1f, 1.4f)] public float decorBuildSelectedScale = 1.15f;
+    [Tooltip("Frame of the selected piece (Stencil yellow).")]
+    public Color decorBuildSelectedColor   = new Color32(0xF2, 0xC2, 0x00, 0xFF);
+    [Tooltip("Icon tint of pieces with nothing in stock.")]
+    public Color decorBuildUnavailableTint = new Color(0.42f, 0.48f, 0.54f, 0.55f);
+    public float decorBuildCategoryWidth   = 300f;
+    public float decorBuildCategoryFontSize = 20f;
+    public float decorBuildArrowSize       = 16f;
+    public Color decorBuildArrowColor      = new Color32(0xC9, 0xB4, 0x8A, 0xFF);
+    [Tooltip("Strip opacity in the edit sub-mode (the strip only matters while placing).")]
+    [Range(0f, 1f)] public float decorBuildEditStripAlpha = 0.4f;
+    public float decorBuildStatusFontSize  = 24f;
+    [Tooltip("How long a status line stays before it fades (setting the same text again restarts the time).")]
+    public float decorBuildStatusSeconds   = 2.5f;
+    [Range(0.05f, 1f)] public float decorBuildFadeSeconds = 0.25f;
 
     [Header("Ambience")]
     public bool causticsEnabled = true;
