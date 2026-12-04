@@ -49,6 +49,7 @@ public class QuestService : IQuestService, ISaveContributor
         _wellness = wellness;
         _seedlings = seedlings;
         _wellness.OnScoreChanged += HandleScoreChanged;
+        _unlocks.OnUnlocksRestored += ReconcileUnlocks;
     }
 
     // Where restored quest ids are looked up (QuestCatalog); without it, quests come back lazily via their givers.
@@ -194,7 +195,22 @@ public class QuestService : IQuestService, ISaveContributor
             }
         }
         RebuildActiveList();
+        ReconcileUnlocks();
         foreach (QuestLogEntry entry in _entries) OnQuestRegistered?.Invoke(entry);
+    }
+
+    // A save from before a quest's reward changed (or a restore order where the unlock set loads after the quests)
+    // can hold a completed story quest whose coral is still locked: pay the unlock only, never seedlings again.
+    private void ReconcileUnlocks()
+    {
+        foreach (QuestLogEntry entry in _entries)
+            if (entry.Status == QuestStatus.Completed && entry.Quest.origin == QuestOrigin.Story)
+                UnlockReward(entry.Quest);
+    }
+
+    private void UnlockReward(QuestDefinition quest)
+    {
+        if (quest.rewardUnlock != CoralType.BubbleCoral) _unlocks.Unlock(quest.rewardUnlock);
     }
 
     private QuestLogEntry RestorePending(QuestDefinition quest)
@@ -203,6 +219,7 @@ public class QuestService : IQuestService, ISaveContributor
             !_pending.TryGetValue(quest.questId, out QuestSaveData saved)) return null;
         _pending.Remove(quest.questId);
         QuestLogEntry entry = Apply(quest, saved);
+        if (entry.Status == QuestStatus.Completed && quest.origin == QuestOrigin.Story) UnlockReward(quest);
         RebuildActiveList();
         OnQuestRegistered?.Invoke(entry);
         return entry;
@@ -286,7 +303,7 @@ public class QuestService : IQuestService, ISaveContributor
         bool typeMatches = quest.questType == QuestType.TrashZoneClear
             || (quest.questType == QuestType.TrashTypeCollect && TrashId.Matches(trashId, quest.trashTag));
         if (!typeMatches) return false;
-        return !quest.HasZone || string.Equals(quest.zoneId, zoneId, StringComparison.OrdinalIgnoreCase);
+        return QuestZoneFilter.Matches(quest.zoneId, zoneId);
     }
 
     private void HandleScoreChanged(float score)
@@ -330,8 +347,7 @@ public class QuestService : IQuestService, ISaveContributor
         _active.Remove(active);
         RebuildActiveList();
 
-        if (quest.rewardUnlock != CoralType.BubbleCoral)
-            _unlocks.Unlock(quest.rewardUnlock);
+        UnlockReward(quest);
         if (quest.rewardSeedlingAmount > 0)
             _seedlings?.Add(quest.rewardSeedlingType, quest.rewardSeedlingAmount);
 

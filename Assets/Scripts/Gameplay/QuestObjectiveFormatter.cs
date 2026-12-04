@@ -96,6 +96,8 @@ public class QuestObjectiveFormatter
     private string ZoneName(QuestDefinition quest)
     {
         if (!quest.HasZone) return string.Empty;
+        string geology = QuestZoneFilter.GeologyName(quest.zoneId);
+        if (geology != null) return geology;
         IReefZone zone = _zones?.GetZone(quest.zoneId);
         return zone != null ? zone.DisplayName : quest.zoneId;
     }

@@ -125,12 +125,13 @@ public static class DialogContentSetup
         else report.Add($"{dialogPath} kept");
     }
 
-    // Zones are listed largest first, so the first match is the biggest zone of that geology.
+    // Every zone of the geology counts (a single zone is too small to hold 6 pieces of trash); without a baked zone of
+    // that geology the quest counts everywhere.
     private static string ZoneFor(StoryQuestSpec spec, ReefZoneMap map)
     {
         if (!spec.ZoneGeology.HasValue || map == null || map.zones == null) return string.Empty;
         foreach (ReefZoneDefinition zone in map.zones)
-            if (zone.geology == spec.ZoneGeology.Value) return zone.zoneId;
+            if (zone.geology == spec.ZoneGeology.Value) return QuestZoneFilter.ForGeology(spec.ZoneGeology.Value);
         return string.Empty;
     }
 

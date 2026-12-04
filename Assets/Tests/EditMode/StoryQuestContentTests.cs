@@ -21,7 +21,7 @@ public class StoryQuestContentTests
     [TestCase(CoralType.RandomCoral, AnimalType.Crab, 0)]
     [TestCase(CoralType.TreeCoral, AnimalType.Turtle, 0)]
     [TestCase(CoralType.StaghornCoral, AnimalType.Turtle, 2)]
-    [TestCase(CoralType.RedCoral, AnimalType.MantaRay, 2)]
+    [TestCase(CoralType.RedCoral, AnimalType.Turtle, 1)]
     public void UnlockQuests_SitWhereTheDesignSaysSo(CoralType type, AnimalType giver, int index)
     {
         StoryQuestSpec quest = StoryQuestContent.QuestsUnlocking(type).Single();

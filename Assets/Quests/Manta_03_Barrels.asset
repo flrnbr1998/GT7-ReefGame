@@ -22,7 +22,7 @@ MonoBehaviour:
   coralType: 0
   zoneId: 
   wellnessThreshold: 1.3
-  rewardUnlock: 4
+  rewardUnlock: 0
   rewardSeedlingType: 4
   rewardSeedlingAmount: 2
-  rewardText: Rote Koralle freigeschaltet + 2 Setzlinge
+  rewardText: 2 Rote-Koralle-Setzlinge

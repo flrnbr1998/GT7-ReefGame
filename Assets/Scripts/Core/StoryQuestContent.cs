@@ -84,15 +84,15 @@ public static class StoryQuestContent
                 DisplayText = "Strohhalme verfangen sich im Seegras. Sammle 4 Strohhalme.",
                 Type = QuestType.TrashTypeCollect, Target = 4, TrashId = "strohhalm",
                 Unlock = CoralType.TreeCoral, SeedlingType = CoralType.TreeCoral, SeedlingAmount = 3,
-                RewardText = "Baumkoralle freigeschaltet + 3 Setzlinge",
+                RewardText = "Tischkoralle freigeschaltet + 3 Setzlinge",
             },
             new StoryQuestSpec
             {
                 QuestId = "turtle_02", AssetName = "Turtle_02_TreeCorals",
-                DisplayText = "Pflanze 3 Baumkorallen – in ihren Ästen finden Jungfische Schutz.",
+                DisplayText = "Pflanze 3 Tischkorallen – in ihrem Schatten ruhen Jungfische.",
                 Type = QuestType.CoralPlant, Target = 3, AnyCoralType = false, CoralType = CoralType.TreeCoral,
-                SeedlingType = CoralType.BubbleCoral, SeedlingAmount = 4,
-                RewardText = "4 Blasenkoralle-Setzlinge",
+                Unlock = CoralType.RedCoral, SeedlingType = CoralType.RedCoral, SeedlingAmount = 2,
+                RewardText = "Rote Koralle freigeschaltet + 2 Setzlinge",
             },
             new StoryQuestSpec
             {
@@ -128,15 +128,15 @@ public static class StoryQuestContent
                 DisplayText = "Pflanze 5 Korallen, gleich welcher Art.",
                 Type = QuestType.CoralPlant, Target = 5,
                 SeedlingType = CoralType.TreeCoral, SeedlingAmount = 3,
-                RewardText = "3 Baumkoralle-Setzlinge",
+                RewardText = "3 Tischkoralle-Setzlinge",
             },
             new StoryQuestSpec
             {
                 QuestId = "manta_03", AssetName = "Manta_03_Barrels",
                 DisplayText = "Die schweren Fässer vergiften den Grund. Sammle 3 Fässer.",
                 Type = QuestType.TrashTypeCollect, Target = 3, TrashId = "fass",
-                Unlock = CoralType.RedCoral, SeedlingType = CoralType.RedCoral, SeedlingAmount = 2,
-                RewardText = "Rote Koralle freigeschaltet + 2 Setzlinge",
+                SeedlingType = CoralType.RedCoral, SeedlingAmount = 2,
+                RewardText = "2 Rote-Koralle-Setzlinge",
             },
         },
     };

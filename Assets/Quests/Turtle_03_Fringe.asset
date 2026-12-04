@@ -20,7 +20,7 @@ MonoBehaviour:
   trashTag: 
   anyCoralType: 1
   coralType: 0
-  zoneId: fringe_c
+  zoneId: "fringe_*"
   wellnessThreshold: 1.3
   rewardUnlock: 3
   rewardSeedlingType: 3
