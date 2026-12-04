@@ -1,0 +1,134 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e87ad2ea38cc0b14b99cbc1e03755bb8, type: 3}
+  m_Name: HabitatSpeciesCatalog
+  m_EditorClassIdentifier: 
+  entries:
+  - species: 0
+    displayName: Clownfisch
+    prefab: {fileID: 3520558530928557317, guid: f7476c1509e9e4e41b9699078a0eb7dd, type: 3}
+    alternatePrefab: {fileID: 0}
+    alternatePrefabChance: 0
+    icon: {fileID: 21300000, guid: 6f0af16dccdf0044f94f0cbe691049fb, type: 3}
+    movementStyle: 0
+    groupSizeMin: 3
+    groupSizeMax: 4
+    targetLength: 0.25
+    sizeVariance: 0.295
+    homeRadius: 3
+    minHeightAboveGround: 4.5
+    maxHeightAboveGround: 12.02
+    swimSpeed: 1
+    swimClip: Swim
+    glowIntensity: 0
+  - species: 1
+    displayName: Gelber Doktorfisch
+    prefab: {fileID: 8116488243676936632, guid: b2bb2d599f806a24e8c52faa2c780b5e, type: 3}
+    alternatePrefab: {fileID: 0}
+    alternatePrefabChance: 0
+    icon: {fileID: 21300000, guid: 67c7f9c4ac76a1b40813af6cd6096950, type: 3}
+    movementStyle: 1
+    groupSizeMin: 6
+    groupSizeMax: 10
+    targetLength: 0.35
+    sizeVariance: 0.164
+    homeRadius: 10.02
+    minHeightAboveGround: 4.55
+    maxHeightAboveGround: 15.4
+    swimSpeed: 1.4
+    swimClip: Swim
+    glowIntensity: 0
+  - species: 2
+    displayName: Sonnenbarsch
+    prefab: {fileID: 2592395697268102659, guid: 50650839dc530ef45aa4513f6abfd197, type: 3}
+    alternatePrefab: {fileID: 0}
+    alternatePrefabChance: 0
+    icon: {fileID: 21300000, guid: 94d70cfa34b58cf458f2254ce66e1536, type: 3}
+    movementStyle: 1
+    groupSizeMin: 8
+    groupSizeMax: 12
+    targetLength: 0.3
+    sizeVariance: 0.1
+    homeRadius: 11.03
+    minHeightAboveGround: 5.22
+    maxHeightAboveGround: 16.95
+    swimSpeed: 1.3
+    swimClip: Swim Cycle
+    glowIntensity: 0
+  - species: 3
+    displayName: Leuchtkalmar
+    prefab: {fileID: 7144663264605617825, guid: 1bf83c6cb7526c14db371f521c603d75, type: 3}
+    alternatePrefab: {fileID: 2252738773957543059, guid: 4bd2136b4a966fd44a82b6b1d40a587c, type: 3}
+    alternatePrefabChance: 0.5
+    icon: {fileID: 21300000, guid: 1f2a5f8491aa8c847b99691f608b05c9, type: 3}
+    movementStyle: 4
+    groupSizeMin: 4
+    groupSizeMax: 6
+    targetLength: 0.2
+    sizeVariance: 0.1
+    homeRadius: 24.56
+    minHeightAboveGround: 6.06
+    maxHeightAboveGround: 25.42
+    swimSpeed: 0.5
+    swimClip: Swim
+    glowIntensity: 2
+  - species: 4
+    displayName: Riffmanta
+    prefab: {fileID: 3176064494586655003, guid: 01a2fef2922311f46b491232180dee3e, type: 3}
+    alternatePrefab: {fileID: 0}
+    alternatePrefabChance: 0
+    icon: {fileID: 21300000, guid: c55c844db7689a941b7b5ff3ed43c9a5, type: 3}
+    movementStyle: 2
+    groupSizeMin: 1
+    groupSizeMax: 1
+    targetLength: 4
+    sizeVariance: 0.1
+    homeRadius: 24.98
+    minHeightAboveGround: 7.1
+    maxHeightAboveGround: 22.24
+    swimSpeed: 2
+    swimClip: Swim
+    glowIntensity: 0
+  - species: 5
+    displayName: Hammerhai
+    prefab: {fileID: 3684032862747256486, guid: a98fee3de79b90c4c9f8e3f3993b9ef1, type: 3}
+    alternatePrefab: {fileID: 0}
+    alternatePrefabChance: 0
+    icon: {fileID: 21300000, guid: 8411f742894b1e748a5c2423748661b0, type: 3}
+    movementStyle: 3
+    groupSizeMin: 2
+    groupSizeMax: 2
+    targetLength: 3.5
+    sizeVariance: 0.1
+    homeRadius: 30.78
+    minHeightAboveGround: 8
+    maxHeightAboveGround: 30.68
+    swimSpeed: 2.5
+    swimClip: Swim
+    glowIntensity: 0
+  - species: 6
+    displayName: Myllokunmingia
+    prefab: {fileID: 6186090400838290126, guid: 7d6ec4278d3f9b542bc0bc4f864ce6ab, type: 3}
+    alternatePrefab: {fileID: 0}
+    alternatePrefabChance: 0
+    icon: {fileID: 21300000, guid: 004dcc27e6f3f3b41b5e7a065e78c3bb, type: 3}
+    movementStyle: 1
+    groupSizeMin: 3
+    groupSizeMax: 5
+    targetLength: 0.3
+    sizeVariance: 0.1
+    homeRadius: 6
+    minHeightAboveGround: 6
+    maxHeightAboveGround: 17.67
+    swimSpeed: 0.9
+    swimClip: Swim
+    glowIntensity: 0

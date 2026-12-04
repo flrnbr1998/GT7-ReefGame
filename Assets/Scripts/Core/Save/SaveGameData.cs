@@ -7,7 +7,7 @@ using UnityEngine;
 [Serializable]
 public class SaveGameData
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     public int version = CurrentVersion;
     public string slotId = string.Empty;
@@ -35,6 +35,10 @@ public class SaveGameData
     public List<CountSaveData> decorStock = new List<CountSaveData>();
     public List<CountSaveData> decorCrafted = new List<CountSaveData>();
     public List<DecorSaveData> decorPlaced = new List<DecorSaveData>();
+
+    // Version 4: habitat species seen so far and how often each moved in (collection). The habitats themselves are
+    // not stored — they follow from decorPlaced.
+    public List<HabitatSpeciesSaveData> habitatSpecies = new List<HabitatSpeciesSaveData>();
 }
 
 [Serializable]
@@ -99,6 +103,21 @@ public class DecorSaveData
     public Vector3 position;
     public Quaternion rotation = Quaternion.identity;
     public float scale = 1f;
+}
+
+// A discovered habitat species (an entry exists only once it moved in at least once).
+[Serializable]
+public class HabitatSpeciesSaveData
+{
+    public HabitatSpecies species;
+    public int timesMovedIn;
+
+    public HabitatSpeciesSaveData() { }
+    public HabitatSpeciesSaveData(HabitatSpecies species, int timesMovedIn)
+    {
+        this.species = species;
+        this.timesMovedIn = timesMovedIn;
+    }
 }
 
 [Serializable]

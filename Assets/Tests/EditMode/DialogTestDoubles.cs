@@ -7,7 +7,7 @@ internal sealed class DialogFakeWellness : IWellnessService
 {
     public float Score { get; set; } = 1f;
     public event Action<float> OnScoreChanged { add { } remove { } }
-    public void Recalculate(float coralCount, float trashCount) { }
+    public void Recalculate(float coralCount, float trashCount, float habitatBonus) { }
 }
 
 internal sealed class DialogFakeUnlocks : ICoralUnlockService

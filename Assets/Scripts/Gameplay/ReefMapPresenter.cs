@@ -10,10 +10,12 @@ using UnityEngine;
 public sealed class ReefMapPresenter : IDisposable
 {
     private static readonly AnimalType[] AllAnimals = (AnimalType[])Enum.GetValues(typeof(AnimalType));
+    private static readonly HabitatSpecies[] AllSpecies = (HabitatSpecies[])Enum.GetValues(typeof(HabitatSpecies));
 
     // Cluster radii in map canvas units, the same units as the marker sizes in ReefMapPanel.
     private const float CoralClusterRadius = 26f;
     private const float TrashClusterRadius = 34f;
+    private const float HabitatClusterRadius = 30f;
     private const int MaxCountLabel = 99;
 
     private static readonly string[] CoralCountLabels = BuildCountLabels("×");
@@ -28,23 +30,34 @@ public sealed class ReefMapPresenter : IDisposable
     private readonly QuestObjectiveFormatter _formatter;
     private readonly Transform _player;
     private readonly ReefMapProjection _projection;
+    private readonly IWorldMarkerSource _sites;
+    private readonly IHabitatService _habitats;
+    private readonly HabitatSpeciesCatalog _speciesCatalog;
 
     private readonly List<MapMarker> _markers = new List<MapMarker>();
     private readonly List<MapMarker> _coralMarkers = new List<MapMarker>();
+    private readonly List<MapMarker> _habitatMarkers = new List<MapMarker>();
+    private readonly List<CompassMarker> _givers = new List<CompassMarker>();
     private readonly List<Vector2> _points = new List<Vector2>();
     private readonly List<MapCluster> _clusters = new List<MapCluster>();
     private readonly MapMarkerClusterer _clusterer = new MapMarkerClusterer();
     private readonly StringBuilder _notes = new StringBuilder();
-    private readonly bool[] _layerVisible = { true, false, true }; // indexed by MapLayer: corals on, trash off, zones on
+    // Indexed by MapLayer: corals on, trash off, zones on, habitats on.
+    private readonly bool[] _layerVisible = { true, false, true, true };
     private bool _visible;
     private bool _notesDirty = true;
     private bool _coralsDirty = true;
+    private bool _habitatsDirty = true;
     private Vector2 _clusteredMapSize;
 
     public ReefMapPresenter(ReefMapPanel view, IQuestService quests, IAnimalSpawnService animals, ICoralRegistry corals,
         IReefZoneService zones, IInputService input, QuestObjectiveFormatter formatter, Transform player,
-        ReefMapProjection projection)
+        ReefMapProjection projection, IWorldMarkerSource sites, IHabitatService habitats = null,
+        HabitatSpeciesCatalog speciesCatalog = null)
     {
+        _sites = sites;
+        _habitats = habitats;
+        _speciesCatalog = speciesCatalog;
         _quests = quests;
         _animals = animals;
         _corals = corals;
@@ -60,6 +73,12 @@ public sealed class ReefMapPresenter : IDisposable
         _quests.OnQuestCompleted += HandleQuestChanged;
         _quests.OnQuestWithdrawn += HandleQuestChanged;
         if (_corals != null) _corals.OnCoralsChanged += HandleCoralsChanged;
+        if (_habitats != null)
+        {
+            _habitats.OnHabitatInhabited += HandleHabitatInhabited;
+            _habitats.OnHabitatVacated += HandleHabitatChanged;
+            _habitats.OnHabitatMoved += HandleHabitatChanged;
+        }
         if (_zones != null)
         {
             _zones.OnPlayerZoneChanged += HandlePlayerZoneChanged;
@@ -76,6 +95,12 @@ public sealed class ReefMapPresenter : IDisposable
         _quests.OnQuestCompleted -= HandleQuestChanged;
         _quests.OnQuestWithdrawn -= HandleQuestChanged;
         if (_corals != null) _corals.OnCoralsChanged -= HandleCoralsChanged;
+        if (_habitats != null)
+        {
+            _habitats.OnHabitatInhabited -= HandleHabitatInhabited;
+            _habitats.OnHabitatVacated -= HandleHabitatChanged;
+            _habitats.OnHabitatMoved -= HandleHabitatChanged;
+        }
         if (_zones != null)
         {
             _zones.OnPlayerZoneChanged -= HandlePlayerZoneChanged;
@@ -96,7 +121,7 @@ public sealed class ReefMapPresenter : IDisposable
     private void Attach(ReefMapPanel view)
     {
         _view = view;
-        _view.OnMapScaleChanged += HandleCoralsChanged;
+        _view.OnMapScaleChanged += HandleMapScaleChanged;
         _view.OnLayerToggleRequested += ToggleLayer;
 
         _view.SetAspectRatio(_projection.Aspect);
@@ -105,12 +130,13 @@ public sealed class ReefMapPresenter : IDisposable
         _view.SetVisible(_visible);
         _notesDirty = true;
         _coralsDirty = true;
+        _habitatsDirty = true;
     }
 
     private void Detach()
     {
         if (_view == null) return;
-        _view.OnMapScaleChanged -= HandleCoralsChanged;
+        _view.OnMapScaleChanged -= HandleMapScaleChanged;
         _view.OnLayerToggleRequested -= ToggleLayer;
         _view.SetVisible(false);
         _view = null;
@@ -125,6 +151,7 @@ public sealed class ReefMapPresenter : IDisposable
 
         _notesDirty = true;
         _coralsDirty = true; // dropped corals are only pruned on read, so re-read once per opening
+        _habitatsDirty = true;
         Tick();
     }
 
@@ -136,13 +163,14 @@ public sealed class ReefMapPresenter : IDisposable
 
         if (_input != null && _input.IsMapTrashLayerToggleTriggered()) ToggleLayer(MapLayer.Trash);
         if (_input != null && _input.IsMapZoneLayerToggleTriggered()) ToggleLayer(MapLayer.Zones);
+        if (_input != null && _input.IsMapHabitatLayerToggleTriggered()) ToggleLayer(MapLayer.Habitats);
 
         if (_player != null)
             _view.SetPlayerPosition(_projection.WorldToMap(_player.position),
                 ReefMapProjection.HeadingToMapRotation(_player.eulerAngles.y));
 
         // Clustering works in on-screen map pixels; a view that was just laid out (window opened) re-clusters.
-        if (_view.MapSize != _clusteredMapSize) _coralsDirty = true;
+        if (_view.MapSize != _clusteredMapSize) _coralsDirty = _habitatsDirty = true;
 
         CollectMarkers();
         _view.SetMarkers(_markers);
@@ -187,15 +215,21 @@ public sealed class ReefMapPresenter : IDisposable
             _markers.AddRange(_coralMarkers);
         }
 
+        if (_layerVisible[(int)MapLayer.Habitats])
+        {
+            if (_habitatsDirty) RebuildHabitatMarkers();
+            _markers.AddRange(_habitatMarkers);
+        }
+
         if (_layerVisible[(int)MapLayer.Trash]) AddTrashClusters();
 
-        foreach (QuestNpcHandler npc in QuestNpcHandler.Active)
-            _markers.Add(MapMarker.QuestGiver(_projection.WorldToMap(npc.transform.position), HasAvailableQuest(npc.GiverName)));
-
-        // Courier animals with an offer waiting for the player are highlighted wherever they swim.
-        foreach (AnimalQuestGiver courier in AnimalQuestGiver.Active)
-            if (courier.HasPendingOffer)
-                _markers.Add(MapMarker.QuestGiver(_projection.WorldToMap(courier.Position), true));
+        // Story NPCs always, couriers while they carry an offer; highlighted = a quest waits there (one rule for
+        // map and compass: QuestGiverMarkerRules via the shared IWorldMarkerSource).
+        _givers.Clear();
+        _sites?.CollectQuestGivers(_givers);
+        foreach (CompassMarker giver in _givers)
+            _markers.Add(MapMarker.QuestGiver(_projection.WorldToMap(giver.WorldPosition),
+                giver.giverState == QuestGiverMarkerState.Available));
 
         foreach (AnimalType animal in AllAnimals)
             if (_animals.TryGetPosition(animal, out Vector3 position))
@@ -216,6 +250,30 @@ public sealed class ReefMapPresenter : IDisposable
         _clusterer.Cluster(_points, _view.MapSize, CoralClusterRadius, _clusters);
         foreach (MapCluster cluster in _clusters)
             _coralMarkers.Add(MapMarker.Coral(cluster.position, cluster.count, CountLabel(CoralCountLabels, cluster.count)));
+    }
+
+    // Inhabited habitats, clustered per species so each cluster keeps its species icon; rebuilt only on habitat
+    // events or a new map size (like the corals).
+    private void RebuildHabitatMarkers()
+    {
+        _habitatsDirty = false;
+        _habitatMarkers.Clear();
+        if (_habitats == null) return;
+
+        _clusteredMapSize = _view.MapSize;
+        foreach (HabitatSpecies species in AllSpecies)
+        {
+            _points.Clear();
+            foreach (Habitat habitat in _habitats.Habitats)
+                if (habitat.Species == species) _points.Add(_projection.WorldToMap(habitat.Center));
+            if (_points.Count == 0) continue;
+
+            Sprite icon = _speciesCatalog != null ? _speciesCatalog.Find(species)?.icon : null;
+            _clusterer.Cluster(_points, _view.MapSize, HabitatClusterRadius, _clusters);
+            foreach (MapCluster cluster in _clusters)
+                _habitatMarkers.Add(MapMarker.Habitat(cluster.position, species, icon, cluster.count,
+                    CountLabel(CoralCountLabels, cluster.count)));
+        }
     }
 
     private void AddTrashClusters()
@@ -241,24 +299,13 @@ public sealed class ReefMapPresenter : IDisposable
         return labels;
     }
 
-    private bool IsQuestTarget(IReefZone zone)
-    {
-        foreach (QuestDefinition quest in _quests.ActiveQuests)
-            if (quest.HasZone && string.Equals(quest.zoneId, zone.ZoneId, StringComparison.OrdinalIgnoreCase)) return true;
-        return false;
-    }
-
-    private bool HasAvailableQuest(string giverId)
-    {
-        foreach (QuestLogEntry entry in _quests.Entries)
-            if (entry.Status == QuestStatus.Available && entry.GiverId == giverId) return true;
-        return false;
-    }
+    private bool IsQuestTarget(IReefZone zone) => QuestGiverMarkerRules.IsQuestTargetZone(_quests.ActiveQuests, zone.ZoneId);
 
     private string BuildNotes()
     {
         _notes.Clear();
         AppendPlayerZone();
+        AppendHabitats();
         int questStart = _notes.Length;
 
         foreach (QuestDefinition quest in _quests.ActiveQuests)
@@ -291,6 +338,23 @@ public sealed class ReefMapPresenter : IDisposable
         if (zone == null) return;
         _notes.Append("<b>").Append(zone.DisplayName).Append("</b>: ")
               .Append(ReefZoneCleanliness.Describe(zone.CleanlinessLevel)).Append('\n');
+    }
+
+    // "3 Lebensräume bewohnt" under the zone line; nothing while none is inhabited.
+    private void AppendHabitats()
+    {
+        string line = HabitatText.InhabitedCount(_habitats != null ? _habitats.Habitats.Count : 0);
+        if (line.Length > 0) _notes.Append(line).Append('\n');
+    }
+
+    private void HandleMapScaleChanged() => _coralsDirty = _habitatsDirty = true;
+
+    private void HandleHabitatInhabited(Habitat habitat, bool restored) => HandleHabitatChanged(habitat);
+
+    private void HandleHabitatChanged(Habitat habitat)
+    {
+        _habitatsDirty = true;
+        _notesDirty = true;
     }
 
     private void HandleQuestRegistered(QuestLogEntry entry) => _notesDirty = true;

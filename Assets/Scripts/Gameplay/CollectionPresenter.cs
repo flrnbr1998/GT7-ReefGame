@@ -7,6 +7,7 @@ using System.Globalization;
 public sealed class CollectionPresenter : IDisposable
 {
     private static readonly CoralType[] AllCoralTypes = (CoralType[])Enum.GetValues(typeof(CoralType));
+    private static readonly HabitatSpecies[] AllSpecies = (HabitatSpecies[])Enum.GetValues(typeof(HabitatSpecies));
     private static readonly CompareInfo NameComparer = CultureInfo.InvariantCulture.CompareInfo;
 
     private readonly ICollectionView _view;
@@ -17,6 +18,8 @@ public sealed class CollectionPresenter : IDisposable
     private readonly IDecorCoralService _decor;
     private readonly DecorCoralCatalog _decorCatalog;
     private readonly CoralEcologySettings _ecology;
+    private readonly IHabitatService _habitats;
+    private readonly HabitatSpeciesCatalog _speciesCatalog;
 
     private readonly List<CollectionSlot> _slots = new List<CollectionSlot>();
     private readonly List<string> _listedTrashIds = new List<string>();
@@ -28,8 +31,11 @@ public sealed class CollectionPresenter : IDisposable
 
     public CollectionPresenter(ICollectionView view, ITrashCollectionService trash, ICoralCollectionService corals,
         TrashCatalog trashCatalog, CoralCatalog coralCatalog,
-        IDecorCoralService decor = null, DecorCoralCatalog decorCatalog = null, CoralEcologySettings ecology = null)
+        IDecorCoralService decor = null, DecorCoralCatalog decorCatalog = null, CoralEcologySettings ecology = null,
+        IHabitatService habitats = null, HabitatSpeciesCatalog speciesCatalog = null)
     {
+        _habitats = habitats;
+        _speciesCatalog = speciesCatalog;
         _ecology = ecology;
         _view = view;
         _trash = trash;
@@ -42,6 +48,11 @@ public sealed class CollectionPresenter : IDisposable
         _trash.OnTrashCountChanged += HandleTrashCountChanged;
         _corals.OnCoralCountChanged += HandleCoralCountChanged;
         if (_decor != null) _decor.OnDecorCountChanged += HandleDecorCountChanged;
+        if (_habitats != null)
+        {
+            _habitats.OnHabitatInhabited += HandleHabitatInhabited;
+            _habitats.OnSpeciesDiscovered += HandleSpeciesDiscovered;
+        }
         _view.OnCategorySelected += SelectCategory;
         _view.SetCategory(Category);
     }
@@ -51,6 +62,11 @@ public sealed class CollectionPresenter : IDisposable
         _trash.OnTrashCountChanged -= HandleTrashCountChanged;
         _corals.OnCoralCountChanged -= HandleCoralCountChanged;
         if (_decor != null) _decor.OnDecorCountChanged -= HandleDecorCountChanged;
+        if (_habitats != null)
+        {
+            _habitats.OnHabitatInhabited -= HandleHabitatInhabited;
+            _habitats.OnSpeciesDiscovered -= HandleSpeciesDiscovered;
+        }
         _view.OnCategorySelected -= SelectCategory;
     }
 
@@ -74,6 +90,10 @@ public sealed class CollectionPresenter : IDisposable
 
     private void HandleDecorCountChanged(string id, int count) => MarkDirty();
 
+    private void HandleHabitatInhabited(Habitat habitat, bool restored) => MarkDirty();
+
+    private void HandleSpeciesDiscovered(HabitatSpecies species) => MarkDirty();
+
     private void MarkDirty()
     {
         _dirty = true;
@@ -87,6 +107,7 @@ public sealed class CollectionPresenter : IDisposable
         if (Shows(CollectionCategory.Trash)) AddTrashSlots();
         if (Shows(CollectionCategory.Coral)) AddCoralSlots();
         if (Shows(CollectionCategory.Decor)) AddDecorSlots();
+        if (Shows(CollectionCategory.Residents)) AddResidentSlots();
         _slots.Sort(CompareSlots);
 
         int discovered = 0, collected = 0;
@@ -157,6 +178,24 @@ public sealed class CollectionPresenter : IDisposable
             if (entry == null || string.IsNullOrWhiteSpace(entry.id)) continue;
             string name = string.IsNullOrEmpty(entry.displayName) ? entry.id : entry.displayName;
             _slots.Add(new CollectionSlot(CollectionCategory.Decor, name, entry.icon, _decor.GetCrafted(entry.id)));
+        }
+    }
+
+    // One slot per species; count = real move-ins. The recipe is the tooltip note even for undiscovered species,
+    // so finding them is trying things out, not guessing.
+    private void AddResidentSlots()
+    {
+        if (_habitats == null) return;
+        Func<string, string> displayName = _decorCatalog != null ? (Func<string, string>)_decorCatalog.DisplayName : null;
+        foreach (HabitatSpecies species in AllSpecies)
+        {
+            HabitatSpeciesCatalog.Entry entry = _speciesCatalog != null ? _speciesCatalog.Find(species) : null;
+            string name = entry != null && !string.IsNullOrEmpty(entry.displayName)
+                ? entry.displayName
+                : HabitatSpeciesNames.DisplayName(species);
+            string note = HabitatText.RecipeHint(_habitats.Settings?.Find(species), displayName);
+            _slots.Add(new CollectionSlot(CollectionCategory.Residents, name, entry?.icon, _habitats.TimesMovedIn(species),
+                note, _habitats.IsDiscovered(species)));
         }
     }
 

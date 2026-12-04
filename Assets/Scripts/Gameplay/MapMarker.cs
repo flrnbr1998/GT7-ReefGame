@@ -1,10 +1,10 @@
 using UnityEngine;
 
-// Declaration order is drawing order: zone and landmark names lie lowest, moving markers on top.
-public enum MapMarkerKind { Zone, Landmark, TradeStation, Coral, TrashCluster, QuestGiver, Animal }
+// Append only. Markers are drawn in list order (ReefMapPresenter adds names first, moving markers last).
+public enum MapMarkerKind { Zone, Landmark, TradeStation, Coral, TrashCluster, QuestGiver, Animal, Habitat }
 
 // Map layers the player can switch on and off in the legend. Append only: the legend stores the index.
-public enum MapLayer { Corals, Trash, Zones }
+public enum MapLayer { Corals, Trash, Zones, Habitats }
 
 public struct MapMarker
 {
@@ -17,6 +17,8 @@ public struct MapMarker
     public int count;
     public string label;
     public Color tint;
+    // Habitat: the species' icon (HabitatSpeciesCatalog); without one the panel draws the coral glyph in tint.
+    public Sprite icon;
 
     public static MapMarker QuestGiver(Vector2 position, bool hasAvailableQuest) =>
         new MapMarker { kind = MapMarkerKind.QuestGiver, position = position, highlighted = hasAvailableQuest, count = 1 };
@@ -37,6 +39,10 @@ public struct MapMarker
 
     public static MapMarker Coral(Vector2 position, int count, string countLabel) =>
         new MapMarker { kind = MapMarkerKind.Coral, position = position, count = count, label = countLabel };
+
+    public static MapMarker Habitat(Vector2 position, HabitatSpecies species, Sprite icon, int count, string countLabel) =>
+        new MapMarker { kind = MapMarkerKind.Habitat, position = position, icon = icon, count = count, label = countLabel,
+                        tint = HabitatSpeciesColors.Of(species) };
 
     public static MapMarker TrashCluster(Vector2 position, int count, string countLabel) =>
         new MapMarker { kind = MapMarkerKind.TrashCluster, position = position, count = count, label = countLabel };

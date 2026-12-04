@@ -32,6 +32,35 @@ public static class IconFraming
         return true;
     }
 
+    public static bool IsBlank(Color32[] pixels, byte threshold)
+    {
+        if (pixels == null) return true;
+        for (int i = 0; i < pixels.Length; i++)
+            if (pixels[i].a > threshold) return false;
+        return true;
+    }
+
+    // Opaque geometry on two backgrounds: where the colour does not change, the pixel is covered.
+    // Colour comes from the black render (coverage-weighted), so it is divided by coverage again.
+    public static Color32[] RecoverAlpha(Color32[] onBlack, Color32[] onWhite)
+    {
+        var result = new Color32[onBlack.Length];
+        for (int i = 0; i < onBlack.Length; i++)
+        {
+            Color32 b = onBlack[i], w = onWhite[i];
+            int diff = Mathf.Max(w.r - b.r, Mathf.Max(w.g - b.g, w.b - b.b));
+            float coverage = Mathf.Clamp01(1f - diff / 255f);
+            if (coverage <= 0.01f)
+            {
+                result[i] = new Color32(0, 0, 0, 0);
+                continue;
+            }
+            result[i] = new Color(
+                Mathf.Clamp01(b.r / 255f / coverage), Mathf.Clamp01(b.g / 255f / coverage), Mathf.Clamp01(b.b / 255f / coverage), coverage);
+        }
+        return result;
+    }
+
     // margin is the share of the side left empty on each edge; the square may reach past the image.
     public static Rect SquareAround(RectInt content, float margin)
     {

@@ -39,6 +39,8 @@ public class ReefMapPanel : MonoBehaviour
     [SerializeField] private float _animalSize = 40f;
     [SerializeField] private float _coralSize = 20f;
     [SerializeField] private float _trashSiteSize = 28f;
+    [Tooltip("Inhabited decor habitat: the species icon from the HabitatSpeciesCatalog.")]
+    [SerializeField] private float _habitatSize = 30f;
     [SerializeField] private float _highlightScale = 1.35f;
 
     [Header("Labels")]
@@ -145,6 +147,11 @@ public class ReefMapPanel : MonoBehaviour
                 break;
             case MapMarkerKind.TrashCluster:
                 (sprite, color, size) = (_trashSiteSprite, Theme.mapTrashInk, _trashSiteSize * ClusterGrowth(marker.count));
+                break;
+            case MapMarkerKind.Habitat:
+                (sprite, color, size) = marker.icon != null
+                    ? (marker.icon, Color.white, _habitatSize * ClusterGrowth(marker.count))
+                    : (_coralSprite, marker.tint, _coralSize * 1.3f * ClusterGrowth(marker.count));
                 break;
             case MapMarkerKind.TradeStation:
                 (sprite, color, size) = (_tradeSprite, Theme.mapInkDark, _tradeSize);

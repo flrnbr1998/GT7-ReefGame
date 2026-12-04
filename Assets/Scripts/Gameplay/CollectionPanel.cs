@@ -142,7 +142,7 @@ public class CollectionPanel : MonoBehaviour, ICollectionView
             // The planning note ("zersetzt: …") is shown even before the first coral of the type is planted.
             bool hasNote = !string.IsNullOrEmpty(data.Note);
             _tooltipDetail.gameObject.SetActive(data.Discovered || hasNote);
-            string detail = data.Discovered
+            string detail = data.Discovered && data.Count > 0
                 ? $"{data.Count}× {CollectionCategoryLabels.CountCaption(data.Category)} · {CollectionCategoryLabels.Name(data.Category)}"
                 : string.Empty;
             if (hasNote) detail = string.IsNullOrEmpty(detail) ? data.Note : detail + "\n" + data.Note;

@@ -11,16 +11,20 @@ public readonly struct CollectionSlot
     public readonly int Count;
     // Extra tooltip line, e.g. "zersetzt: Strohhalm · 14 m" for corals; empty for most slots.
     public readonly string Note;
+    public readonly bool Discovered;
 
-    public CollectionSlot(CollectionCategory category, string displayName, Sprite icon, int count, string note = null)
+    // discovered: null = collected at least once; habitat residents pass their own (a species can come back with a
+    // save before its first counted move-in).
+    public CollectionSlot(CollectionCategory category, string displayName, Sprite icon, int count, string note = null,
+                          bool? discovered = null)
     {
         Note = note ?? string.Empty;
+        Discovered = discovered ?? count > 0;
         Category = category;
         DisplayName = displayName;
         Icon = icon;
         Count = count;
     }
 
-    public bool Discovered => Count > 0;
     public string TooltipTitle => Discovered ? DisplayName : UndiscoveredTitle;
 }

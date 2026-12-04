@@ -8,7 +8,7 @@ public class ReefStateServiceTests
     {
         public float Score { get; set; } = 1f;
         public event Action<float> OnScoreChanged;
-        public void Recalculate(float coralCount, float trashCount) { }
+        public void Recalculate(float coralCount, float trashCount, float habitatBonus) { }
 
         public void Set(float score)
         {

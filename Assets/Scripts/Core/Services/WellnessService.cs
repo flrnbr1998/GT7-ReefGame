@@ -13,12 +13,12 @@ public class WellnessService : IWellnessService, ISaveContributor
         _config = config;
     }
 
-    // RiffGameLoop calls this whenever corals or lying trash change; an empty reef without trash is a plain 1.0.
-    public void Recalculate(float coralCount, float trashCount)
+    // RiffGameLoop calls this whenever corals, lying trash or the habitat bonus change; an empty reef without trash is a plain 1.0.
+    public void Recalculate(float coralCount, float trashCount, float habitatBonus)
     {
         float coralValue = _config != null ? _config.coralValue : WellnessBalance.DefaultCoralValue;
         float trashValue = _config != null ? _config.trashValue : WellnessBalance.DefaultTrashValue;
-        float newScore = WellnessBalance.Compute(coralCount, trashCount, coralValue, trashValue);
+        float newScore = WellnessBalance.Compute(coralCount, trashCount, coralValue, trashValue, habitatBonus);
         if (Mathf.Approximately(newScore, Score)) return;
         Score = newScore;
         OnScoreChanged?.Invoke(Score);

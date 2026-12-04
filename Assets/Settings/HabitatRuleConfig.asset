@@ -1,0 +1,194 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5486add916d760d46bd0df8d2da886e1, type: 3}
+  m_Name: HabitatRuleConfig
+  m_EditorClassIdentifier: 
+  revision: 1
+  settings:
+    recipes:
+    - species: 2
+      anchor:
+        kind: 0
+        decorIds: []
+        category: 
+        nounSingular: 
+        nounPlural: 
+      requirements:
+      - match:
+          kind: 0
+          decorIds: []
+          category: 
+          nounSingular: 
+          nounPlural: 
+        minCount: 2
+      minDistinctIds: 0
+      requiredCategories: []
+      radius: 8
+      minReefState: 0
+      moveInSeconds: 20
+      wellnessBonus: 0.01
+    - species: 0
+      anchor:
+        kind: 1
+        decorIds:
+        - gehirnkoralle
+        category: 
+        nounSingular: Gehirnkoralle
+        nounPlural: Gehirnkorallen
+      requirements:
+      - match:
+          kind: 1
+          decorIds:
+          - schwamm_lang
+          - schwamm_kurz
+          category: 
+          nounSingular: Schwamm
+          nounPlural: "Schw\xE4mme"
+        minCount: 1
+      minDistinctIds: 0
+      requiredCategories: []
+      radius: 6
+      minReefState: 0
+      moveInSeconds: 20
+      wellnessBonus: 0.02
+    - species: 1
+      anchor:
+        kind: 2
+        decorIds: []
+        category: Steinkorallen
+        nounSingular: 
+        nounPlural: 
+      requirements:
+      - match:
+          kind: 2
+          decorIds: []
+          category: Steinkorallen
+          nounSingular: 
+          nounPlural: 
+        minCount: 3
+      minDistinctIds: 0
+      requiredCategories: []
+      radius: 10
+      minReefState: 0
+      moveInSeconds: 30
+      wellnessBonus: 0.02
+    - species: 3
+      anchor:
+        kind: 1
+        decorIds:
+        - elfenbeinbusch
+        category: 
+        nounSingular: Elfenbeinbusch
+        nounPlural: "Elfenbeinb\xFCsche"
+      requirements:
+      - match:
+          kind: 2
+          decorIds: []
+          category: Weichkorallen
+          nounSingular: 
+          nounPlural: 
+        minCount: 2
+      minDistinctIds: 0
+      requiredCategories: []
+      radius: 8
+      minReefState: 0
+      moveInSeconds: 30
+      wellnessBonus: 0.03
+    - species: 4
+      anchor:
+        kind: 1
+        decorIds:
+        - plattenkoralle
+        category: 
+        nounSingular: Plattenkoralle
+        nounPlural: Plattenkorallen
+      requirements:
+      - match:
+          kind: 2
+          decorIds: []
+          category: Weichkorallen
+          nounSingular: 
+          nounPlural: 
+        minCount: 4
+      minDistinctIds: 0
+      requiredCategories: []
+      radius: 15
+      minReefState: 1
+      moveInSeconds: 60
+      wellnessBonus: 0.04
+    - species: 5
+      anchor:
+        kind: 0
+        decorIds: []
+        category: 
+        nounSingular: 
+        nounPlural: 
+      requirements:
+      - match:
+          kind: 0
+          decorIds: []
+          category: 
+          nounSingular: 
+          nounPlural: 
+        minCount: 8
+      minDistinctIds: 0
+      requiredCategories:
+      - Weichkorallen
+      - Steinkorallen
+      - "Schw\xE4mme & F\xE4cher"
+      radius: 20
+      minReefState: 2
+      moveInSeconds: 90
+      wellnessBonus: 0.05
+    - species: 6
+      anchor:
+        kind: 1
+        decorIds:
+        - pilzkoralle
+        category: 
+        nounSingular: Pilzkoralle
+        nounPlural: Pilzkorallen
+      requirements:
+      - match:
+          kind: 0
+          decorIds: []
+          category: 
+          nounSingular: 
+          nounPlural: 
+        minCount: 10
+      - match:
+          kind: 1
+          decorIds:
+          - euphyllia_klein
+          category: 
+          nounSingular: Kleine Euphyllia
+          nounPlural: Kleine Euphyllien
+        minCount: 1
+      - match:
+          kind: 1
+          decorIds:
+          - euphyllia_spitze
+          category: 
+          nounSingular: Euphyllia-Spitze
+          nounPlural: Euphyllia-Spitzen
+        minCount: 1
+      minDistinctIds: 6
+      requiredCategories: []
+      radius: 15
+      minReefState: 2
+      moveInSeconds: 300
+      wellnessBonus: 0.05
+    moveOutSeconds: 15
+    maxHabitatsPerSpecies: 4
+    maxResidents: 80
+    maxHabitatBonus: 0.15
+    evaluateInterval: 0.5

@@ -14,6 +14,10 @@ public class PlayerStatsPanel : MonoBehaviour
     [SerializeField] private RectTransform _seedlingListParent;
     [Tooltip("Decor corals in stock (crafted, not yet placed). Built by Riff → Setup Inventory Panel.")]
     [SerializeField] private RectTransform _decorListParent;
+    [Tooltip("Inhabited decor habitats per species. Built by Riff → Setup Inventory Panel.")]
+    [SerializeField] private RectTransform _habitatListParent;
+    [Tooltip("\"+0,05 Wellness\" — the capped bonus of all inhabited habitats.")]
+    [SerializeField] private TMP_Text _habitatBonusLabel;
     [SerializeField] private TMP_FontAsset _font;
     [SerializeField] private InventoryTheme _theme;
 
@@ -29,6 +33,8 @@ public class PlayerStatsPanel : MonoBehaviour
     private readonly Dictionary<string, CountRow> _trashRows = new Dictionary<string, CountRow>();
     private readonly Dictionary<CoralType, CountRow> _seedlingRows = new Dictionary<CoralType, CountRow>();
     private readonly Dictionary<string, CountRow> _decorRows = new Dictionary<string, CountRow>();
+    private readonly Dictionary<HabitatSpecies, CountRow> _habitatRows = new Dictionary<HabitatSpecies, CountRow>();
+    private readonly Dictionary<HabitatSpecies, int> _habitatCounts = new Dictionary<HabitatSpecies, int>();
 
     public void BuildTrashList(TrashCatalog catalog)
     {
@@ -68,6 +74,38 @@ public class PlayerStatsPanel : MonoBehaviour
             string displayName = string.IsNullOrEmpty(entry.displayName) ? entry.id : entry.displayName;
             _decorRows.Add(key, BuildRow(_decorListParent, $"Decor_{key}", entry.icon, displayName));
         }
+    }
+
+    // One row per species (group name, icon from the catalog — without it no icon).
+    public void BuildHabitatList(HabitatSpeciesCatalog catalog)
+    {
+        if (_habitatListParent == null) return;
+        foreach (HabitatSpecies species in System.Enum.GetValues(typeof(HabitatSpecies)))
+        {
+            if (_habitatRows.ContainsKey(species)) continue;
+            HabitatSpeciesCatalog.Entry entry = catalog != null ? catalog.Find(species) : null;
+            _habitatRows.Add(species, BuildRow(_habitatListParent, $"Habitat_{species}", entry?.icon,
+                HabitatSpeciesNames.GroupName(species)));
+        }
+    }
+
+    // Inhabited habitats per species (including those about to leave).
+    public void SetHabitats(IReadOnlyList<Habitat> habitats)
+    {
+        _habitatCounts.Clear();
+        if (habitats != null)
+            foreach (Habitat habitat in habitats)
+                if (habitat != null)
+                    _habitatCounts[habitat.Species] = (_habitatCounts.TryGetValue(habitat.Species, out int n) ? n : 0) + 1;
+        foreach (KeyValuePair<HabitatSpecies, CountRow> row in _habitatRows)
+            ShowCount(row.Value, _habitatCounts.TryGetValue(row.Key, out int count) ? count : 0);
+    }
+
+    public void SetHabitatBonus(float bonus)
+    {
+        if (_habitatBonusLabel == null) return;
+        _habitatBonusLabel.text = HabitatText.Bonus(bonus);
+        _habitatBonusLabel.color = bonus > 0f ? Theme.accent : Theme.inactive;
     }
 
     public void SetDecorCount(string id, int count)
@@ -157,6 +195,7 @@ public class PlayerStatsPanel : MonoBehaviour
         iconObject.transform.SetParent(rowObject.transform, false);
         var icon = iconObject.AddComponent<Image>();
         icon.sprite = iconSprite;
+        icon.enabled = iconSprite != null;
         icon.preserveAspect = true;
         icon.raycastTarget = false;
         var iconLayout = iconObject.AddComponent<LayoutElement>();

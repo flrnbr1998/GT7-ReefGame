@@ -72,4 +72,40 @@ public class IconFramingTests
         Assert.AreEqual(255, edge.r);
         Assert.AreEqual(0, edge.g);
     }
+
+    [Test]
+    public void IsBlank_TrueForAlphaZeroAndTinyAlpha_FalseWithContent()
+    {
+        Assert.IsTrue(IconFraming.IsBlank(new Color32[64], IconFraming.DefaultAlphaThreshold));
+        Assert.IsTrue(IconFraming.IsBlank(Image(8, 8, new RectInt(1, 1, 3, 3), new Color32(9, 9, 9, 8)), IconFraming.DefaultAlphaThreshold));
+        Assert.IsFalse(IconFraming.IsBlank(Image(8, 8, new RectInt(1, 1, 3, 3), Red), IconFraming.DefaultAlphaThreshold));
+        Assert.IsTrue(IconFraming.IsBlank(null, IconFraming.DefaultAlphaThreshold));
+    }
+
+    [Test]
+    public void TryFindAlphaBounds_AllAlphaZero_FindsNothing()
+    {
+        Assert.IsFalse(IconFraming.TryFindAlphaBounds(new Color32[16 * 16], 16, 16, IconFraming.DefaultAlphaThreshold, out _));
+    }
+
+    [Test]
+    public void RecoverAlpha_GeometryWithAlphaZero_BecomesOpaqueBackgroundStaysClear()
+    {
+        var onBlack = new Color32[4];
+        var onWhite = new Color32[4];
+        onBlack[0] = new Color32(200, 100, 50, 0);
+        onWhite[0] = new Color32(200, 100, 50, 0);
+        onBlack[1] = new Color32(0, 0, 0, 0);
+        onWhite[1] = new Color32(255, 255, 255, 0);
+        onBlack[2] = new Color32(100, 50, 25, 0);
+        onWhite[2] = new Color32(228, 178, 153, 0);
+
+        Color32[] result = IconFraming.RecoverAlpha(onBlack, onWhite);
+
+        Assert.AreEqual(255, result[0].a);
+        Assert.AreEqual(200, result[0].r);
+        Assert.AreEqual(0, result[1].a);
+        Assert.That(result[2].a, Is.InRange(120, 135));
+        Assert.IsFalse(IconFraming.IsBlank(result, IconFraming.DefaultAlphaThreshold));
+    }
 }

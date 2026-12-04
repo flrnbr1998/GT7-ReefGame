@@ -8,6 +8,8 @@ using VContainer.Unity;
 // coral will decompose (CoralDecomposition.FindCoralFor — the same reach rule as the decomposition itself).
 // The view stays on until H is pressed again; while movement is locked (inventory, dialog, crafting, pause) it is
 // only hidden and comes back afterwards. Rings are pooled and rebuilt only when their coral or its state changes.
+// Decor habitats get a ring of their recipe radius around the anchor in the species colour: solid = inhabited,
+// dashed = residents are about to move in (pending), fainter = about to leave.
 public sealed class PlanningViewController : ITickable, System.IDisposable
 {
     private sealed class RingSlot
@@ -17,10 +19,25 @@ public sealed class PlanningViewController : ITickable, System.IDisposable
         public bool Grown;
     }
 
+    private sealed class HabitatRing
+    {
+        public GroundRingView View;
+        public int HabitatId = -1;
+        public Vector3 Anchor;
+        public float Radius;
+        public int State;
+    }
+
+    private const int HabitatInhabited = 0;
+    private const int HabitatPending = 1;
+    private const int HabitatLeaving = 2;
+
     private readonly IInputService _input;
     private readonly ICoralRegistry _corals;
     private readonly CoralEcologySettings _settings;
     private readonly IHUDService _hud;
+    private readonly IHabitatService _habitats;
+    private readonly List<HabitatRing> _habitatRings = new List<HabitatRing>();
 
     private readonly List<RingSlot> _rings = new List<RingSlot>();
     private readonly List<GroundRingView> _trashMarks = new List<GroundRingView>();
@@ -43,13 +60,34 @@ public sealed class PlanningViewController : ITickable, System.IDisposable
         _corals = corals;
         _settings = settings ?? CoralEcologySettings.CreateDefault();
         resolver.TryResolve(out _hud);
+        resolver.TryResolve(out _habitats);
         _corals.OnCoralsChanged += MarkDirty;
+        if (_habitats != null)
+        {
+            _habitats.OnPendingChanged += MarkDirty;
+            _habitats.OnHabitatInhabited += HandleHabitatInhabited;
+            _habitats.OnHabitatVacated += HandleHabitatChanged;
+            _habitats.OnHabitatMoved += HandleHabitatChanged;
+        }
     }
+
+    private void HandleHabitatInhabited(Habitat habitat, bool restored) => MarkDirty();
+
+    private void HandleHabitatChanged(Habitat habitat) => MarkDirty();
 
     public void Dispose()
     {
         _corals.OnCoralsChanged -= MarkDirty;
+        if (_habitats != null)
+        {
+            _habitats.OnPendingChanged -= MarkDirty;
+            _habitats.OnHabitatInhabited -= HandleHabitatInhabited;
+            _habitats.OnHabitatVacated -= HandleHabitatChanged;
+            _habitats.OnHabitatMoved -= HandleHabitatChanged;
+        }
         foreach (RingSlot ring in _rings) ring.View.Destroy();
+        foreach (HabitatRing ring in _habitatRings) ring.View.Destroy();
+        _habitatRings.Clear();
         foreach (GroundRingView mark in _trashMarks) mark.Destroy();
         _rings.Clear();
         _trashMarks.Clear();
@@ -97,6 +135,49 @@ public sealed class PlanningViewController : ITickable, System.IDisposable
         CoralPlanning.SelectRings(viewer, _corals.Planted, planning, _shown, _selected);
         UpdateRings(planning, ground);
         UpdateTrashMarks(planning, viewer, ground);
+        UpdateHabitatRings(planning, viewer, ground);
+    }
+
+    // Few habitats (≤ maxHabitatsPerSpecies per species + pending ones), so a linear pass per refresh; a ring is
+    // rebuilt only when its habitat, anchor, radius or state changed.
+    private void UpdateHabitatRings(CoralPlanningSettings planning, Vector3 viewer, System.Func<float, float, float> ground)
+    {
+        int used = 0;
+        if (_habitats != null)
+        {
+            foreach (Habitat habitat in _habitats.Habitats)
+                ShowHabitatRing(habitat, habitat.IsLeaving ? HabitatLeaving : HabitatInhabited, ref used, planning, viewer, ground);
+            foreach (Habitat habitat in _habitats.Pending)
+                ShowHabitatRing(habitat, HabitatPending, ref used, planning, viewer, ground);
+        }
+        for (int i = used; i < _habitatRings.Count; i++)
+        {
+            _habitatRings[i].HabitatId = -1;
+            _habitatRings[i].View.Hide();
+        }
+    }
+
+    private void ShowHabitatRing(Habitat habitat, int state, ref int used, CoralPlanningSettings planning, Vector3 viewer,
+                                 System.Func<float, float, float> ground)
+    {
+        if (habitat == null || habitat.Radius <= 0f) return;
+        if (CoralPlanning.HorizontalDistance(viewer, habitat.AnchorPosition) > planning.ringDistance + habitat.Radius) return;
+        if (used >= _habitatRings.Count)
+            _habitatRings.Add(new HabitatRing { View = new GroundRingView("HabitatRadiusRing", _root) });
+        HabitatRing ring = _habitatRings[used++];
+        if (ring.HabitatId == habitat.Id && ring.Anchor == habitat.AnchorPosition &&
+            Mathf.Approximately(ring.Radius, habitat.Radius) && ring.State == state && ring.View.Visible) return;
+
+        ring.HabitatId = habitat.Id;
+        ring.Anchor = habitat.AnchorPosition;
+        ring.Radius = habitat.Radius;
+        ring.State = state;
+        float alpha = state == HabitatInhabited ? planning.ringAlpha
+            : state == HabitatPending ? Mathf.Max(planning.growingAlpha, planning.ringAlpha * 0.7f)
+            : planning.growingAlpha;
+        ring.View.Show(habitat.AnchorPosition, habitat.Radius, CoralPlanning.SegmentCount(habitat.Radius, planning), ground,
+            planning.groundOffset, HabitatSpeciesColors.Of(habitat.Species, alpha), planning.lineWidth,
+            state == HabitatPending, planning.dashLength);
     }
 
     private void UpdateRings(CoralPlanningSettings planning, System.Func<float, float, float> ground)
@@ -194,6 +275,11 @@ public sealed class PlanningViewController : ITickable, System.IDisposable
             ring.View.Hide();
         }
         foreach (GroundRingView mark in _trashMarks) mark.Hide();
+        foreach (HabitatRing ring in _habitatRings)
+        {
+            ring.HabitatId = -1;
+            ring.View.Hide();
+        }
     }
 
     public static Color RingColor(CoralEcologyEntry entry, float alpha)

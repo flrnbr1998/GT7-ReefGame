@@ -454,6 +454,14 @@ public static class InventoryPanelSetup
         decorList.transform.SetParent(decorSection, false);
         AddVertical(decorList, 2f);
 
+        // Decor gardens with residents (HabitatService): inhabited habitats per species + the capped wellness bonus.
+        RectTransform habitatSection = CreateSection(list, "Lebensräume", _theme.text);
+        TMP_Text habitatBonus = CreateValueRow(habitatSection, _theme.iconReef, "Wellness-Bonus");
+        habitatBonus.text = HabitatText.Bonus(0f);
+        var habitatList = new GameObject("HabitatList", typeof(RectTransform));
+        habitatList.transform.SetParent(habitatSection, false);
+        AddVertical(habitatList, 2f);
+
         // Lifetime statistic; the HUD strip shows the held stock the reef trade spends.
         RectTransform trashSection = CreateSection(list, "Müll gesammelt", _theme.text);
         var trashList = new GameObject("TrashList", typeof(RectTransform));
@@ -469,6 +477,8 @@ public static class InventoryPanelSetup
         serialized.FindProperty("_trashListParent").objectReferenceValue = trashList.transform;
         serialized.FindProperty("_seedlingListParent").objectReferenceValue = seedlingList.transform;
         serialized.FindProperty("_decorListParent").objectReferenceValue = decorList.transform;
+        serialized.FindProperty("_habitatListParent").objectReferenceValue = habitatList.transform;
+        serialized.FindProperty("_habitatBonusLabel").objectReferenceValue = habitatBonus;
         serialized.FindProperty("_font").objectReferenceValue = _font;
         serialized.FindProperty("_theme").objectReferenceValue = _theme;
         serialized.ApplyModifiedProperties();
@@ -593,6 +603,7 @@ public static class InventoryPanelSetup
         CollectionCategory.Trash => _theme.iconCategoryTrash,
         CollectionCategory.Coral => _theme.iconCoral,
         CollectionCategory.Decor => DecorCategoryIcon(),
+        CollectionCategory.Residents => ResidentsCategoryIcon(),
         _                        => _theme.iconCollection,
     };
 
@@ -604,6 +615,18 @@ public static class InventoryPanelSetup
             foreach (DecorCoralCatalog.Entry entry in catalog.entries)
                 if (entry != null && entry.icon != null) return entry.icon;
         return _theme.iconCoral;
+    }
+
+    // No dedicated glyph: the clownfish icon (Riff → Setup Habitat Animals), else any species icon, else the reef glyph.
+    private static Sprite ResidentsCategoryIcon()
+    {
+        var catalog = AssetDatabase.LoadAssetAtPath<HabitatSpeciesCatalog>(HabitatAnimalSetup.CatalogPath);
+        if (catalog == null || catalog.entries == null) return _theme.iconReef;
+        Sprite clownfish = catalog.Find(HabitatSpecies.Clownfish)?.icon;
+        if (clownfish != null) return clownfish;
+        foreach (HabitatSpeciesCatalog.Entry entry in catalog.entries)
+            if (entry != null && entry.icon != null) return entry.icon;
+        return _theme.iconReef;
     }
 
     // ◇ TITLE ◇ · "Sorten entdeckt x / y" and "Gesammelt n" · pearl string.
@@ -1289,6 +1312,11 @@ public static class InventoryPanelSetup
         ReefMapLegend.LayerEntry coralEntry = CreateLayerRow(list, MapLayer.Corals, "Korallen", glyphs.Or(glyphs.coral), _theme.mapCoralInk, null);
         ReefMapLegend.LayerEntry trashEntry = CreateLayerRow(list, MapLayer.Trash, "Müll", glyphs.Or(glyphs.trash), _theme.mapTrashInk, "M");
         ReefMapLegend.LayerEntry zoneEntry = CreateLayerRow(list, MapLayer.Zones, "Zonen", glyphs.Or(glyphs.zone), _theme.mapZoneInk, "Z");
+        Sprite habitatGlyph = ResidentsCategoryIcon();
+        ReefMapLegend.LayerEntry habitatEntry = habitatGlyph != null && habitatGlyph != _theme.iconReef
+            ? CreateLayerRow(list, MapLayer.Habitats, "Lebensräume", habitatGlyph, Color.white, "L")
+            : CreateLayerRow(list, MapLayer.Habitats, "Lebensräume", glyphs.Or(glyphs.coral),
+                HabitatSpeciesColors.Of(HabitatSpecies.Clownfish), "L");
 
         CreateFilterHeader(list, "Symbole");
         CreateLegendRow(list, "Spieler", glyphs.Or(glyphs.player), Color.white, null, out _);
@@ -1299,7 +1327,7 @@ public static class InventoryPanelSetup
         var legend = page.gameObject.AddComponent<ReefMapLegend>();
         var serialized = new SerializedObject(legend);
         SerializedProperty layers = serialized.FindProperty("_layers");
-        ReefMapLegend.LayerEntry[] entries = { coralEntry, trashEntry, zoneEntry };
+        ReefMapLegend.LayerEntry[] entries = { coralEntry, trashEntry, zoneEntry, habitatEntry };
         layers.arraySize = entries.Length;
         for (int i = 0; i < entries.Length; i++)
         {
@@ -1450,50 +1478,7 @@ public static class InventoryPanelSetup
     // Vertical ScrollRect with a top-anchored content rect; the caller adds the content's layout.
     private static (ScrollRect, RectTransform) CreateScrollView(RectTransform parent, Vector2 anchorMin, Vector2 anchorMax, Vector4 padding)
     {
-        RectTransform scrollRect = CreateRect("ScrollView", parent, anchorMin, anchorMax, padding);
-        RectTransform viewport = CreateRect("Viewport", scrollRect, Vector2.zero, Vector2.one, new Vector4(0f, 0f, 14f, 0f));
-        // Transparent but raycastable, so the mouse wheel reaches the ScrollRect anywhere over the list.
-        AddImage(viewport.gameObject, null, new Color(0f, 0f, 0f, 0f), Image.Type.Simple).raycastTarget = true;
-        viewport.gameObject.AddComponent<RectMask2D>();
-
-        var contentObject = new GameObject("Content", typeof(RectTransform));
-        contentObject.transform.SetParent(viewport, false);
-        var content = (RectTransform)contentObject.transform;
-        content.anchorMin = new Vector2(0f, 1f);
-        content.anchorMax = new Vector2(1f, 1f);
-        content.pivot = new Vector2(0.5f, 1f);
-        content.offsetMin = content.offsetMax = Vector2.zero;
-
-        Scrollbar scrollbar = CreateScrollbar(scrollRect);
-        var scroll = scrollRect.gameObject.AddComponent<ScrollRect>();
-        scroll.content = content;
-        scroll.viewport = viewport;
-        scroll.horizontal = false;
-        scroll.vertical = true;
-        scroll.movementType = ScrollRect.MovementType.Clamped;
-        scroll.scrollSensitivity = 30f;
-        scroll.verticalScrollbar = scrollbar;
-        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
-        return (scroll, content);
-    }
-
-    private static Scrollbar CreateScrollbar(RectTransform scrollView)
-    {
-        RectTransform barRect = CreateRect("Scrollbar", scrollView, new Vector2(1f, 0f), new Vector2(1f, 1f), Vector4.zero);
-        barRect.offsetMin = new Vector2(-6f, 0f);
-        barRect.offsetMax = Vector2.zero;
-        AddImage(barRect.gameObject, _theme.card9, _theme.track, Image.Type.Sliced).raycastTarget = true;
-
-        RectTransform slidingArea = CreateRect("SlidingArea", barRect, Vector2.zero, Vector2.one, Vector4.zero);
-        RectTransform handleRect = CreateRect("Handle", slidingArea, Vector2.zero, Vector2.one, Vector4.zero);
-        Image handle = AddImage(handleRect.gameObject, _theme.card9, _theme.brass, Image.Type.Sliced);
-        handle.raycastTarget = true;
-
-        var scrollbar = barRect.gameObject.AddComponent<Scrollbar>();
-        scrollbar.handleRect = handleRect;
-        scrollbar.targetGraphic = handle;
-        scrollbar.direction = Scrollbar.Direction.BottomToTop;
-        return scrollbar;
+        return EditorScrollView.Create(parent, _theme, anchorMin, anchorMax, padding);
     }
 
     // Section: TITLE in capitals with letter spacing, a pearl-string rule underneath, then its rows.

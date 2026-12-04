@@ -12,6 +12,7 @@ public static class SaveGameMigrations
         if (data.version < 1) MigrateFrom0(data);
         if (data.version < 2) MigrateFrom1(data);
         if (data.version < 3) MigrateFrom2(data);
+        if (data.version < 4) MigrateFrom3(data);
         data.version = SaveGameData.CurrentVersion;
         return Result.Migrated;
     }
@@ -64,5 +65,13 @@ public static class SaveGameMigrations
             coral.seeds = new System.Collections.Generic.List<UnityEngine.Vector3>();
             coral.stash = new System.Collections.Generic.List<CountSaveData>();
         }
+    }
+
+    // Version 3 = before habitats: no species discovered yet. Placed decor that already fulfils a recipe is inhabited
+    // at once after loading (habitats are derived, not stored).
+    private static void MigrateFrom3(SaveGameData data)
+    {
+        data.decorPlaced ??= new System.Collections.Generic.List<DecorSaveData>();
+        data.habitatSpecies = new System.Collections.Generic.List<HabitatSpeciesSaveData>();
     }
 }

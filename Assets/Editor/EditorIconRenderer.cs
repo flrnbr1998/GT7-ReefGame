@@ -66,16 +66,25 @@ public static class EditorIconRenderer
             AddLight(previewScene, rotation, 1.2f);
             AddLight(previewScene, Quaternion.Euler(-30f, 160f, 0f), 0.5f);
 
-            camera.Render();
-
-            RenderTexture.active = renderTexture;
             rendered = new Texture2D(renderSize, renderSize, TextureFormat.RGBA32, false);
-            rendered.ReadPixels(new Rect(0, 0, renderSize, renderSize), 0, 0);
-            rendered.Apply();
+            Color32[] Capture(Color background)
+            {
+                camera.backgroundColor = background;
+                camera.Render();
+                RenderTexture.active = renderTexture;
+                rendered.ReadPixels(new Rect(0, 0, renderSize, renderSize), 0, 0);
+                rendered.Apply();
+                return rendered.GetPixels32();
+            }
+
+            Color32[] pixels = Capture(new Color(0f, 0f, 0f, 0f));
+            // Alpha-test shaders may write the texture's alpha (0) into the target; the geometry is still there,
+            // so coverage is recovered from the colour difference between a black and a white background.
+            if (IconFraming.IsBlank(pixels, IconFraming.DefaultAlphaThreshold))
+                pixels = IconFraming.RecoverAlpha(pixels, Capture(new Color(1f, 1f, 1f, 0f)));
             camera.targetTexture = null;
 
             // The bounds box is still loose for thin or diagonal shapes; the final crop uses the rendered pixels.
-            Color32[] pixels = rendered.GetPixels32();
             Rect crop = IconFraming.TryFindAlphaBounds(pixels, renderSize, renderSize, IconFraming.DefaultAlphaThreshold, out RectInt content)
                 ? IconFraming.SquareAround(content, Margin)
                 : new Rect(0f, 0f, renderSize, renderSize);
@@ -113,7 +122,12 @@ public static class EditorIconRenderer
     private static void HideNonMeshParts(GameObject instance)
     {
         foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
+        {
             if (!IsVisibleMesh(renderer)) renderer.enabled = false;
+            // Skinned animals carry animation-derived local bounds that do not match the bind pose shown here;
+            // the stale box gets them frustum-culled, so the camera must use the real, updated bounds.
+            else if (renderer is SkinnedMeshRenderer skinned) skinned.updateWhenOffscreen = true;
+        }
         foreach (Light light in instance.GetComponentsInChildren<Light>(true))
             light.enabled = false;
     }
@@ -152,11 +166,29 @@ public static class EditorIconRenderer
         foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>())
         {
             if (!IsVisibleMesh(renderer)) continue;
-            if (found) bounds.Encapsulate(renderer.bounds);
-            else bounds = renderer.bounds;
+            Bounds part = PartBounds(renderer);
+            if (found) bounds.Encapsulate(part);
+            else bounds = part;
             found = true;
         }
         return bounds;
+    }
+
+    // Skinned bounds are not valid before the first update; the mesh box is (and equals renderer.bounds for static meshes).
+    private static Bounds PartBounds(Renderer renderer)
+    {
+        Mesh mesh = renderer is SkinnedMeshRenderer skinned ? skinned.sharedMesh : renderer.GetComponent<MeshFilter>().sharedMesh;
+        Matrix4x4 matrix = renderer.transform.localToWorldMatrix;
+        Vector3 min = mesh.bounds.min, max = mesh.bounds.max;
+        Bounds result = default;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 corner = matrix.MultiplyPoint3x4(new Vector3(
+                (i & 1) == 0 ? min.x : max.x, (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z));
+            if (i == 0) result = new Bounds(corner, Vector3.zero);
+            else result.Encapsulate(corner);
+        }
+        return result;
     }
 
     // Extent of the bounds box on the camera plane, relative to bounds.center.

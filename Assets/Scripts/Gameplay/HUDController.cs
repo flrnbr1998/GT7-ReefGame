@@ -11,7 +11,9 @@ public class HUDController : MonoBehaviour, IHUDService
     [SerializeField] private Slider wellnessSlider;
     [SerializeField] private Text wellnessLabel;
 
-    [Header("Animal Return")]
+    [Header("Notifications")]
+    [Tooltip("Themed toast (Riff → Setup Notifications). Without it the legacy label below is the fallback.")]
+    [SerializeField] private NotificationToast notificationToast;
     [SerializeField] private Text animalReturnLabel;
     [SerializeField] private float notificationSeconds = 3f;
 
@@ -65,6 +67,8 @@ public class HUDController : MonoBehaviour, IHUDService
     [Inject] private IObjectResolver _resolver;
     [Inject] private IPlayerProfile _profile;
     [Inject] private IPlayTimeService _playTime;
+    [Inject] private IWorldMarkerSource _markerSource;
+    [Inject] private IHabitatService _habitats;
 
     public bool IsVisible { get; private set; }
     public bool HoldsEscape => _mapWindow != null && _mapWindow.HoldsEscape;
@@ -84,9 +88,12 @@ public class HUDController : MonoBehaviour, IHUDService
     private int _questsCompleted;
     private Text _savedLabel;
     private Coroutine _savedHint;
+    private NotificationPresenter _notifications;
 
     private void Start()
     {
+        if (notificationToast != null)
+            _notifications = new NotificationPresenter(notificationToast, InventoryTheme.OrDefault(theme).notificationTiming);
         if (endScreenPanel != null) endScreenPanel.SetActive(false);
         if (animalReturnLabel != null) animalReturnLabel.gameObject.SetActive(false);
 
@@ -106,6 +113,9 @@ public class HUDController : MonoBehaviour, IHUDService
         _coralCollection.OnCoralCountChanged += HandleCoralCountChanged;
         _seedlings.OnSeedlingsChanged += HandleSeedlingsChanged;
         _decor.OnDecorCountChanged += HandleDecorCountChanged;
+        _habitats.OnHabitatInhabited += HandleHabitatInhabited;
+        _habitats.OnHabitatVacated += HandleHabitatChanged;
+        _habitats.OnWellnessBonusChanged += HandleHabitatBonusChanged;
         if (tabBar != null) tabBar.OnTabClicked += ShowTab;
         if (footer != null) footer.OnCloseClicked += HandleCloseClicked;
 
@@ -130,6 +140,9 @@ public class HUDController : MonoBehaviour, IHUDService
         _coralCollection.OnCoralCountChanged -= HandleCoralCountChanged;
         _seedlings.OnSeedlingsChanged -= HandleSeedlingsChanged;
         _decor.OnDecorCountChanged -= HandleDecorCountChanged;
+        _habitats.OnHabitatInhabited -= HandleHabitatInhabited;
+        _habitats.OnHabitatVacated -= HandleHabitatChanged;
+        _habitats.OnWellnessBonusChanged -= HandleHabitatBonusChanged;
         if (tabBar != null) tabBar.OnTabClicked -= ShowTab;
         if (footer != null) footer.OnCloseClicked -= HandleCloseClicked;
 
@@ -153,6 +166,8 @@ public class HUDController : MonoBehaviour, IHUDService
             ShowTab(step.inventoryTabStep > 0 ? tabBar.Next() : tabBar.Previous());
         if (IsVisible && footer != null) footer.SetSessionTime((float)_playTime.PlayTimeSeconds);
         _mapPresenter?.Tick();
+        // Dialog and trade menu cover the screen: the toast waits and shows afterwards (see NotificationPresenter).
+        _notifications?.Tick(Time.unscaledDeltaTime, _dialogs.IsActive || _trade.IsOpen);
     }
 
     // Opening needs free movement: dialogs and the trade menu lock it and release it one frame after closing,
@@ -164,8 +179,15 @@ public class HUDController : MonoBehaviour, IHUDService
 
     public void Toggle() => SetInventoryVisible(!IsVisible);
 
-    public void ShowNotification(string message)
+    public void ShowNotification(string message) => ShowNotification(message, NotificationKind.Info);
+
+    public void ShowNotification(string message, NotificationKind kind)
     {
+        if (_notifications != null)
+        {
+            _notifications.Enqueue(message, kind);
+            return;
+        }
         if (animalReturnLabel == null) return;
         if (_notification != null) StopCoroutine(_notification);
         _notification = StartCoroutine(ShowNotificationRoutine(message));
@@ -173,6 +195,11 @@ public class HUDController : MonoBehaviour, IHUDService
 
     public void ShowSavedHint()
     {
+        if (_notifications != null)
+        {
+            _notifications.ShowSaved();
+            return;
+        }
         Text label = SavedLabel();
         if (label == null) return;
         if (_savedHint != null) StopCoroutine(_savedHint);
@@ -255,6 +282,7 @@ public class HUDController : MonoBehaviour, IHUDService
         _resolver.TryResolve(out TrashCatalog trashCatalog);
         _resolver.TryResolve(out CoralCatalog coralCatalog);
         _resolver.TryResolve(out DecorCoralCatalog decorCatalog);
+        _resolver.TryResolve(out HabitatSpeciesCatalog speciesCatalog);
         _coralCatalog = coralCatalog;
         ShowCharacter();
         _questFormatter = new QuestObjectiveFormatter(trashCatalog, coralCatalog, wellnessIcon,
@@ -266,12 +294,15 @@ public class HUDController : MonoBehaviour, IHUDService
             playerStatsPanel.BuildSeedlingList(coralCatalog);
         if (playerStatsPanel != null && decorCatalog != null)
             playerStatsPanel.BuildDecorList(decorCatalog);
+        if (playerStatsPanel != null)
+            playerStatsPanel.BuildHabitatList(speciesCatalog);
 
-        InitializeMap();
+        InitializeMap(speciesCatalog);
         if (collectionPanel != null)
             _collectionPresenter = new CollectionPresenter(collectionPanel, _trashCollection, _coralCollection,
                 trashCatalog, coralCatalog, _decor, decorCatalog,
-                _resolver != null && _resolver.TryResolve(out CoralEcologySettings ecology) ? ecology : null);
+                _resolver != null && _resolver.TryResolve(out CoralEcologySettings ecology) ? ecology : null,
+                _habitats, speciesCatalog);
 
         if (tabBar != null) tabBar.Show(InventoryTab.Overview);
         UpdatePageVisibility();
@@ -285,7 +316,7 @@ public class HUDController : MonoBehaviour, IHUDService
         UpdatePageVisibility();
     }
 
-    private void InitializeMap()
+    private void InitializeMap(HabitatSpeciesCatalog speciesCatalog)
     {
         if (reefMapPanel == null) return;
 
@@ -297,7 +328,7 @@ public class HUDController : MonoBehaviour, IHUDService
         if (mapTerrain == null) mapTerrain = Terrain.activeTerrain;
 
         _mapPresenter = new ReefMapPresenter(reefMapPanel, _quests, _animals, _coralRegistry, _zones, _input,
-            _questFormatter, mapPlayer, ReefMapProjection.FromTerrain(mapTerrain));
+            _questFormatter, mapPlayer, ReefMapProjection.FromTerrain(mapTerrain), _markerSource, _habitats, speciesCatalog);
 
         if (reefMapWindow == null) return;
         _mapWindow = new ReefMapWindowPresenter(reefMapWindow, reefMapPanel, _mapPresenter, _input,
@@ -333,7 +364,22 @@ public class HUDController : MonoBehaviour, IHUDService
         if (_resolver.TryResolve(out DecorCoralCatalog decorCatalog) && decorCatalog.entries != null)
             foreach (DecorCoralCatalog.Entry entry in decorCatalog.entries)
                 if (entry != null) playerStatsPanel.SetDecorCount(entry.id, _decor.GetCount(entry.id));
+        RefreshHabitatStats();
     }
+
+    // Habitats that come back with a save were inhabited in the build callback, before Start: read, not only listened.
+    private void RefreshHabitatStats()
+    {
+        if (playerStatsPanel == null) return;
+        playerStatsPanel.SetHabitats(_habitats.Habitats);
+        playerStatsPanel.SetHabitatBonus(_habitats.WellnessBonus);
+    }
+
+    private void HandleHabitatInhabited(Habitat habitat, bool restored) => RefreshHabitatStats();
+
+    private void HandleHabitatChanged(Habitat habitat) => RefreshHabitatStats();
+
+    private void HandleHabitatBonusChanged(float bonus) => RefreshHabitatStats();
 
     // The overview lists the lifetime statistic ("Müll gesammelt"); the HUD strip shows the held stock.
     private void RefreshTrashStats()
@@ -393,7 +439,7 @@ public class HUDController : MonoBehaviour, IHUDService
     private void HandleAnimalSpawned(AnimalType type)
     {
         if (reefStatusPanel != null) reefStatusPanel.SetAnimalActive(type, true);
-        ShowNotification($"{AnimalTypeNames.DisplayName(type)} ist zurückgekehrt!");
+        ShowNotification($"{AnimalTypeNames.DisplayName(type)} ist zurückgekehrt!", NotificationKind.Animal);
     }
 
     private void HandleAnimalDespawned(AnimalType type)
@@ -479,7 +525,7 @@ public class HUDController : MonoBehaviour, IHUDService
 
     private void HandleCoralUnlocked(CoralType type)
     {
-        ShowNotification($"Neue Koralle freigeschaltet: {CoralTypeNames.DisplayName(type, _coralCatalog)}");
+        ShowNotification($"Neue Koralle freigeschaltet\n{CoralTypeNames.DisplayName(type, _coralCatalog)}", NotificationKind.Unlock);
         if (playerStatsPanel != null) playerStatsPanel.SetCoralsUnlocked(CountUnlockedCorals(), CoralTypeCount);
     }
 

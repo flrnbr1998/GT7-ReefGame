@@ -12,6 +12,7 @@ public class RiffGameLoop : MonoBehaviour
     [Inject] private ITrashSpawnService _trash;
     [Inject] private IAudioService _audio;
     [Inject] private IColorEffectService _colorEffect;
+    [Inject] private IHabitatService _habitats;
 
     private float _trashTimer;
     private bool _bleaching;
@@ -37,6 +38,7 @@ public class RiffGameLoop : MonoBehaviour
         _wellness.OnScoreChanged += OnScoreChanged;
         TrashPickupHandler.OnActiveChanged += MarkScoreDirty;
         if (_coralRegistry != null) _coralRegistry.OnCoralsChanged += MarkScoreDirty;
+        if (_habitats != null) _habitats.OnWellnessBonusChanged += MarkBonusDirty;
         StartCoroutine(FactLoop());
     }
 
@@ -44,10 +46,13 @@ public class RiffGameLoop : MonoBehaviour
     {
         TrashPickupHandler.OnActiveChanged -= MarkScoreDirty;
         if (_coralRegistry != null) _coralRegistry.OnCoralsChanged -= MarkScoreDirty;
+        if (_habitats != null) _habitats.OnWellnessBonusChanged -= MarkBonusDirty;
         if (_wellness != null) _wellness.OnScoreChanged -= OnScoreChanged;
     }
 
     private void MarkScoreDirty() => _scoreDirty = true;
+
+    private void MarkBonusDirty(float bonus) => _scoreDirty = true;
 
     private void Update()
     {
@@ -60,11 +65,11 @@ public class RiffGameLoop : MonoBehaviour
             _trash.SpawnTrash();
         }
 
-        // The one place the score is recalculated; decor corals never reach it.
+        // The one place the score is recalculated; decor reaches it only through the capped habitat bonus.
         if (_scoreDirty)
         {
             _scoreDirty = false;
-            _wellness.Recalculate(_corals.GetScore(), _trash.GetScore());
+            _wellness.Recalculate(_corals.GetScore(), _trash.GetScore(), _habitats != null ? _habitats.WellnessBonus : 0f);
         }
     }
 

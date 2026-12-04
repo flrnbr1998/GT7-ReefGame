@@ -5,5 +5,6 @@ public interface IWellnessService
     float Score { get; }
     event Action<float> OnScoreChanged;
 
-    void Recalculate(float coralCount, float trashCount);
+    // habitatBonus: IHabitatService.WellnessBonus (already capped).
+    void Recalculate(float coralCount, float trashCount, float habitatBonus);
 }
