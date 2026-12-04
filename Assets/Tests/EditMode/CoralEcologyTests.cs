@@ -470,12 +470,12 @@ public class CoralEconomyTests
     public void WellnessBalance_StoryThresholdsNeedTheDocumentedCorals()
     {
         float coral = WellnessBalance.DefaultCoralValue, trash = WellnessBalance.DefaultTrashValue;
-        Assert.AreEqual(0.5f, WellnessBalance.Compute(0, 25, coral, trash), 1e-5f, "25 start trash");
+        Assert.AreEqual(0.5f, WellnessBalance.Compute(0, 25, coral, trash, 0f), 1e-5f, "25 start trash");
         Assert.AreEqual(14, WellnessBalance.CoralsNeeded(ReefStateThresholds.Recovering, 10, coral, trash));
         Assert.AreEqual(20, WellnessBalance.CoralsNeeded(1.4f, 10, coral, trash));
         Assert.AreEqual(27, WellnessBalance.CoralsNeeded(ReefStateThresholds.Restored, 10, coral, trash));
         Assert.AreEqual(0, WellnessBalance.CoralsNeeded(1f, 0, coral, trash));
-        Assert.AreEqual(2f, WellnessBalance.Compute(500, 0, coral, trash), "clamped");
+        Assert.AreEqual(2f, WellnessBalance.Compute(500, 0, coral, trash, 0f), "clamped");
     }
 
     [Test]
@@ -580,14 +580,12 @@ public class CoralEconomyTests
     }
 
     [Test]
-    public void DecorPlacementMath_ClampsSizeAndTilt()
+    public void DecorPlacementMath_ClampsSize()
     {
         Assert.AreEqual(0.5f, DecorPlacementMath.ClampScale(0.1f, 0.5f, 2f), 1e-5f);
         Assert.AreEqual(2f, DecorPlacementMath.ClampScale(9f, 0.5f, 2f), 1e-5f);
         Assert.AreEqual(2f, DecorPlacementMath.StepScale(1.9f, 1f, 10f, 0.5f, 2f), 1e-5f);
-        Assert.AreEqual(1f * DecorPlacementMath.ScaleFactorPerSecond, DecorPlacementMath.StepScale(1f, 1f, 1f, 0.5f, 2f), 1e-4f);
-        Assert.AreEqual(DecorPlacementMath.MaxTilt, DecorPlacementMath.ClampTilt(90f), 1e-5f);
-        Assert.AreEqual(10f, DecorPlacementMath.WrapYaw(370f), 1e-4f);
+        Assert.AreEqual(1f * DecorPlacementMath.ScaleFactorPerSecond, DecorPlacementMath.StepScale(1f, 1f, 1f, 0.5f, 10f), 1e-4f);
     }
 
     [Test]
@@ -623,7 +621,7 @@ public class CoralEconomyTests
 
         Assert.AreEqual(SaveGameMigrations.Result.Migrated, SaveGameMigrations.Migrate(old));
 
-        Assert.AreEqual(3, SaveGameData.CurrentVersion);
+        Assert.AreEqual(4, SaveGameData.CurrentVersion);
         Assert.AreEqual(SaveGameData.CurrentVersion, old.version);
         Assert.AreEqual(2, old.corals[0].seedCount);
         Assert.AreEqual(2, old.corals[0].decomposed, "progress stays");
@@ -651,7 +649,7 @@ public class CoralHarvestQuestTests
     {
         public float Score { get; set; } = 1f;
         public event System.Action<float> OnScoreChanged { add { } remove { } }
-        public void Recalculate(float coralCount, float trashCount) { }
+        public void Recalculate(float coralCount, float trashCount, float habitatBonus) { }
     }
 
     private sealed class FakeUnlocks : ICoralUnlockService

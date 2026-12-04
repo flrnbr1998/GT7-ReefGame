@@ -18,7 +18,7 @@ internal sealed class TradeFakeWellness : IWellnessService
     }
 
     public event Action<float> OnScoreChanged;
-    public void Recalculate(float coralCount, float trashCount) { }
+    public void Recalculate(float coralCount, float trashCount, float habitatBonus) { }
 }
 
 internal sealed class TradeFakeUnlocks : ICoralUnlockService
@@ -66,6 +66,7 @@ internal sealed class FakeTradeInput : IInputService
     public bool IsInteractTriggered() => false;
     public bool IsMapTrashLayerToggleTriggered() => false;
     public bool IsMapZoneLayerToggleTriggered() => false;
+    public bool IsMapHabitatLayerToggleTriggered() => false;
     public bool IsMapWindowToggleTriggered() => false;
     public bool IsMapWindowCloseTriggered() => false;
     public bool IsDialogAdvanceTriggered() => false;
@@ -79,14 +80,8 @@ internal sealed class FakeTradeInput : IInputService
     public bool IsPauseTriggered() => false;
     public bool IsPauseCloseTriggered() => false;
     public bool IsPlaceTriggered() => false;
-    public bool IsDecorModeToggleTriggered() => false;
-    public int GetDecorSelectionNumber() => -1;
-    public int GetDecorCycle() => 0;
-    public float GetDecorRotateAxis() => 0f;
-    public float GetDecorTiltAxis() => 0f;
-    public float GetDecorScaleAxis() => 0f;
-    public bool IsDecorAlignToggleTriggered() => false;
-    public bool IsDecorTakeBackTriggered() => false;
+    public bool IsDecorBuildToggleTriggered() => false;
+    public DecorBuildInput GetDecorBuildInput() => default;
     public bool IsPlanningViewToggleTriggered() => false;
     public int GetMenuVertical(bool allowLetters) => 0;
     public int GetMenuHorizontal() => 0;

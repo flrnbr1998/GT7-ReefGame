@@ -2,15 +2,20 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-// Forwards uGUI pointer events of one menu element to plain actions, so the view can wire them up in code.
-public class MenuPointerTarget : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler, IDragHandler, IScrollHandler
+// Forwards uGUI pointer events of one UI element to plain actions, so a view can wire them up in code (main menu,
+// decor build strip).
+public class MenuPointerTarget : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler,
+    IDragHandler, IScrollHandler
 {
     public Action Entered;
+    public Action Exited;
     public Action Clicked;
     public Action<Vector2> Dragged;
     public Action<float> Scrolled;
 
     public void OnPointerEnter(PointerEventData eventData) => Entered?.Invoke();
+
+    public void OnPointerExit(PointerEventData eventData) => Exited?.Invoke();
 
     public void OnPointerClick(PointerEventData eventData)
     {

@@ -48,6 +48,7 @@ internal sealed class FakeMenuInput : IInputService
     public bool IsInteractTriggered() => false;
     public bool IsMapTrashLayerToggleTriggered() => false;
     public bool IsMapZoneLayerToggleTriggered() => false;
+    public bool IsMapHabitatLayerToggleTriggered() => false;
     public bool IsMapWindowToggleTriggered() => false;
     public bool IsMapWindowCloseTriggered() => false;
     public bool IsDialogAdvanceTriggered() => false;
@@ -61,14 +62,8 @@ internal sealed class FakeMenuInput : IInputService
     public bool IsPauseTriggered() => false;
     public bool IsPauseCloseTriggered() => false;
     public bool IsPlaceTriggered() => false;
-    public bool IsDecorModeToggleTriggered() => false;
-    public int GetDecorSelectionNumber() => -1;
-    public int GetDecorCycle() => 0;
-    public float GetDecorRotateAxis() => 0f;
-    public float GetDecorTiltAxis() => 0f;
-    public float GetDecorScaleAxis() => 0f;
-    public bool IsDecorAlignToggleTriggered() => false;
-    public bool IsDecorTakeBackTriggered() => false;
+    public bool IsDecorBuildToggleTriggered() => false;
+    public DecorBuildInput GetDecorBuildInput() => default;
     public bool IsPlanningViewToggleTriggered() => false;
 }
 

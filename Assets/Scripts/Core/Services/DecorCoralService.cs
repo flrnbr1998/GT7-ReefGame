@@ -16,6 +16,7 @@ public sealed class DecorCoralService : IDecorCoralService, ISaveContributor
     public event Action<string, int> OnDecorCountChanged;
     public event Action<DecorPlacement> OnDecorPlaced;
     public event Action<DecorPlacement> OnDecorRemoved;
+    public event Action<DecorPlacement> OnDecorMoved;
     public event Action OnPlacementsRestored;
 
     public int GetCount(string id) => _stock.TryGetValue(DecorId.Normalize(id), out int count) ? count : 0;
@@ -48,6 +49,16 @@ public sealed class DecorCoralService : IDecorCoralService, ISaveContributor
         SetStock(placement.Id, GetCount(placement.Id) + 1);
         OnDecorRemoved?.Invoke(placement);
         return true;
+    }
+
+    public DecorPlacement Move(DecorPlacement placement, Vector3 position, Quaternion rotation, float scale)
+    {
+        int index = placement != null ? _placements.IndexOf(placement) : -1;
+        if (index < 0) return null;
+        var moved = new DecorPlacement(placement.Handle, placement.Id, position, rotation, Mathf.Max(0.05f, scale));
+        _placements[index] = moved;
+        OnDecorMoved?.Invoke(moved);
+        return moved;
     }
 
     public DecorPlacement Find(int handle)

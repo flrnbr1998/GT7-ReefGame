@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
 
-// Mirrors IDecorCoralService.Placements into scene objects: placed, taken back and restored from a save.
+// Mirrors IDecorCoralService.Placements into scene objects: placed, moved, taken back and restored from a save.
+// The build mode hides the one it carries (SetHidden).
 // Created by GameLifetimeScope at runtime (no scene setup step).
 public class DecorGardenView : MonoBehaviour
 {
@@ -20,6 +21,7 @@ public class DecorGardenView : MonoBehaviour
         _resolver?.TryResolve(out _catalog);
         _decor.OnDecorPlaced += Spawn;
         _decor.OnDecorRemoved += Despawn;
+        _decor.OnDecorMoved += Move;
         _decor.OnPlacementsRestored += Rebuild;
         _started = true;
         Rebuild();
@@ -30,6 +32,7 @@ public class DecorGardenView : MonoBehaviour
         if (!_started) return;
         _decor.OnDecorPlaced -= Spawn;
         _decor.OnDecorRemoved -= Despawn;
+        _decor.OnDecorMoved -= Move;
         _decor.OnPlacementsRestored -= Rebuild;
     }
 
@@ -66,6 +69,20 @@ public class DecorGardenView : MonoBehaviour
         if (!_objects.TryGetValue(placement.Handle, out GameObject placed)) return;
         _objects.Remove(placement.Handle);
         if (placed != null) Destroy(placed);
+    }
+
+    private void Move(DecorPlacement placement)
+    {
+        if (!_objects.TryGetValue(placement.Handle, out GameObject placed) || placed == null) return;
+        GameObject prefab = _catalog != null ? _catalog.Find(placement.Id)?.prefab : null;
+        placed.transform.SetPositionAndRotation(placement.Position, placement.Rotation);
+        if (prefab != null) placed.transform.localScale = prefab.transform.localScale * placement.Scale;
+        placed.SetActive(true);
+    }
+
+    public void SetHidden(int handle, bool hidden)
+    {
+        if (_objects.TryGetValue(handle, out GameObject placed) && placed != null) placed.SetActive(!hidden);
     }
 
     // Decor blocks nothing (player, camera, animals, trash) but stays findable for taking it back: every collider

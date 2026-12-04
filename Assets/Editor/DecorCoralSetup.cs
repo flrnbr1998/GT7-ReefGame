@@ -29,25 +29,31 @@ public static class DecorCoralSetup
         public string path;
         // Largest side after normalising, in metres (decor scale 1×).
         public float size;
+        // Group in the build mode's strip; set on catalog entries whose category is still empty.
+        public string category;
     }
+
+    private const string Stony = DecorCoralCatalog.StonyCorals;
+    private const string Soft = DecorCoralCatalog.SoftCorals;
+    private const string Sponges = DecorCoralCatalog.SpongesAndFans;
 
     private static readonly Source[] _sources =
     {
-        new Source { id = "pilzkoralle", displayName = "Pilzkoralle", size = 0.9f, path = "Assets/Art/CustomModels/Korallen/Pilzkoralle/Pilz_Koralle.fbx" },
-        new Source { id = "euphyllia_klein", displayName = "Kleine Euphyllia", size = 0.7f, path = "Assets/Art/CustomModels/Korallen/Euphylia_small/Euphylia_small_new.fbx" },
-        new Source { id = "euphyllia_spitze", displayName = "Euphyllia-Spitze", size = 0.9f, path = "Assets/Art/CustomModels/Korallen/Euphylia_tip/Euphylia_tip.fbx" },
-        new Source { id = "schwamm_lang", displayName = "Langer Schwamm", size = 1.5f, path = "Assets/Art/CustomModels/Korallen/Long_Sponge/Long_Sponge.fbx" },
-        new Source { id = "schwamm_kurz", displayName = "Kurzer Schwamm", size = 0.9f, path = "Assets/Art/CustomModels/Korallen/Short_Sponge/Short_sponge.fbx" },
-        new Source { id = "seefaecher", displayName = "Seefächer", size = 1.6f, path = "Assets/Art/CustomModels/Korallen/Seefächer/Seefächer.fbx" },
-        new Source { id = "gehirnkoralle", displayName = "Gehirnkoralle", size = 1.0f, path = "Assets/Art/CustomModels/Korallen/gehirnkoralle/gehirnkoralle.fbx" },
-        new Source { id = "plattenkoralle", displayName = "Plattenkoralle", size = 1.4f, path = "Assets/Art/CustomModels/Plattenkoralle/Plattenkoralle.fbx" },
-        new Source { id = "elfenbeinbusch", displayName = "Elfenbeinbusch", size = 1.2f, path = "Assets/Art/CustomModels/Korallen/Sketchfab/reed-coral/source/coral Ivory Bush.fbx" },
-        new Source { id = "weichkoralle_1", displayName = "Weichkoralle I", size = 1.1f, path = SoftCoralSet + "/textures/coral01.prefab" },
-        new Source { id = "weichkoralle_2", displayName = "Weichkoralle II", size = 1.2f, path = SoftCoralSet + "/textures/coral10.prefab" },
-        new Source { id = "weichkoralle_3", displayName = "Weichkoralle III", size = 1.0f, path = SoftCoralSet + "/textures/coral14.prefab" },
-        new Source { id = "weichkoralle_4", displayName = "Weichkoralle IV", size = 1.2f, path = SoftCoralSet + "/textures/coral20.prefab" },
-        new Source { id = "weichkoralle_5", displayName = "Weichkoralle V", size = 1.3f, path = SoftCoralSet + "/textures/coral25.prefab" },
-        new Source { id = "weichkoralle_6", displayName = "Weichkoralle VI", size = 1.1f, path = SoftCoralSet + "/textures/coral28.prefab" },
+        new Source { id = "pilzkoralle", category = Stony, displayName = "Pilzkoralle", size = 0.9f, path = "Assets/Art/CustomModels/Korallen/Pilzkoralle/Pilz_Koralle.fbx" },
+        new Source { id = "euphyllia_klein", category = Stony, displayName = "Kleine Euphyllia", size = 0.7f, path = "Assets/Art/CustomModels/Korallen/Euphylia_small/Euphylia_small_new.fbx" },
+        new Source { id = "euphyllia_spitze", category = Stony, displayName = "Euphyllia-Spitze", size = 0.9f, path = "Assets/Art/CustomModels/Korallen/Euphylia_tip/Euphylia_tip.fbx" },
+        new Source { id = "schwamm_lang", category = Sponges, displayName = "Langer Schwamm", size = 1.5f, path = "Assets/Art/CustomModels/Korallen/Long_Sponge/Long_Sponge.fbx" },
+        new Source { id = "schwamm_kurz", category = Sponges, displayName = "Kurzer Schwamm", size = 0.9f, path = "Assets/Art/CustomModels/Korallen/Short_Sponge/Short_sponge.fbx" },
+        new Source { id = "seefaecher", category = Sponges, displayName = "Seefächer", size = 1.6f, path = "Assets/Art/CustomModels/Korallen/Seefächer/Seefächer.fbx" },
+        new Source { id = "gehirnkoralle", category = Stony, displayName = "Gehirnkoralle", size = 1.0f, path = "Assets/Art/CustomModels/Korallen/gehirnkoralle/gehirnkoralle.fbx" },
+        new Source { id = "plattenkoralle", category = Stony, displayName = "Plattenkoralle", size = 1.4f, path = "Assets/Art/CustomModels/Plattenkoralle/Plattenkoralle.fbx" },
+        new Source { id = "elfenbeinbusch", category = Stony, displayName = "Elfenbeinbusch", size = 1.2f, path = "Assets/Art/CustomModels/Korallen/Sketchfab/reed-coral/source/coral Ivory Bush.fbx" },
+        new Source { id = "weichkoralle_1", category = Soft, displayName = "Weichkoralle I", size = 1.1f, path = SoftCoralSet + "/textures/coral01.prefab" },
+        new Source { id = "weichkoralle_2", category = Soft, displayName = "Weichkoralle II", size = 1.2f, path = SoftCoralSet + "/textures/coral10.prefab" },
+        new Source { id = "weichkoralle_3", category = Soft, displayName = "Weichkoralle III", size = 1.0f, path = SoftCoralSet + "/textures/coral14.prefab" },
+        new Source { id = "weichkoralle_4", category = Soft, displayName = "Weichkoralle IV", size = 1.2f, path = SoftCoralSet + "/textures/coral20.prefab" },
+        new Source { id = "weichkoralle_5", category = Soft, displayName = "Weichkoralle V", size = 1.3f, path = SoftCoralSet + "/textures/coral25.prefab" },
+        new Source { id = "weichkoralle_6", category = Soft, displayName = "Weichkoralle VI", size = 1.1f, path = SoftCoralSet + "/textures/coral28.prefab" },
     };
 
     public static IEnumerable<string> DefaultIds
@@ -81,6 +87,8 @@ public static class DecorCoralSetup
             Upsert(catalog, source, prefab, icon, report);
             ready++;
         }
+        // Entries whose source is missing on this machine still get their category.
+        foreach (Source source in _sources) AssignCategory(catalog.Find(source.id), source, report);
         EditorUtility.SetDirty(catalog);
         AssetDatabase.SaveAssets();
 
@@ -255,8 +263,21 @@ public static class DecorCoralSetup
             report.Add($"catalog: {source.id} added");
         }
         if (string.IsNullOrEmpty(entry.displayName)) entry.displayName = source.displayName;
+        AssignCategory(entry, source, report);
         entry.prefab = prefab;
         if (entry.icon == null) entry.icon = icon;
+        if (Mathf.Approximately(entry.maxScale, DecorPlacementMath.LegacyMaxScale))
+        {
+            entry.maxScale = DecorPlacementMath.DefaultMaxScale;
+            report.Add($"catalog: {source.id} max size {DecorPlacementMath.LegacyMaxScale}× → {DecorPlacementMath.DefaultMaxScale}×");
+        }
+    }
+
+    private static void AssignCategory(DecorCoralCatalog.Entry entry, Source source, List<string> report)
+    {
+        if (entry == null || !string.IsNullOrWhiteSpace(entry.category) || string.IsNullOrEmpty(source.category)) return;
+        entry.category = source.category;
+        report.Add($"catalog: {source.id} → category {source.category}");
     }
 
     private static string AssignToScope(DecorCoralCatalog catalog)

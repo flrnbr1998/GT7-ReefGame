@@ -18,26 +18,17 @@ public interface IInputService
     // Mouse wheel steps for the follow camera's zoom (positive = towards the screen); zero while movement is disabled.
     float GetCameraZoom();
 
-    // Right click: plant the selected coral (ring open) or place the selected decor (decor mode); gated with movement.
+    // Right click: plant the selected coral (ring open); gated with movement.
     bool IsPlaceTriggered();
 
-    // Decor placement, all gated with movement; the decor handler reads them only while its mode is on.
-    // B: decor mode on / off.
-    bool IsDecorModeToggleTriggered();
-    // 0-based index for the number keys 1–9, -1 when none was pressed.
-    int GetDecorSelectionNumber();
-    // G = next, Shift+G = previous, 0 = none.
-    int GetDecorCycle();
-    // R held = +1 (clockwise), Shift+R = -1.
-    float GetDecorRotateAxis();
-    // T held = +1 (tilt forward), Shift+T = -1.
-    float GetDecorTiltAxis();
-    // + held = bigger, - held = smaller (main keyboard and numpad).
-    float GetDecorScaleAxis();
-    // N: align to the ground normal on / off.
-    bool IsDecorAlignToggleTriggered();
-    // F: take the decor under the crosshair back into the stock.
-    bool IsDecorTakeBackTriggered();
+    // Decor build mode. The mode locks movement, so none of these are gated with it; the mode's controller reads
+    // them, the rest only while the mode is open.
+    // B: open (only taken while movement is free, DecorBuildState decides) / close.
+    bool IsDecorBuildToggleTriggered();
+    // All keys of the open mode (DecorBuildInput); mouse look and zoom only while the cursor is locked (Shift +
+    // wheel steps the piece instead of zooming).
+    DecorBuildInput GetDecorBuildInput();
+
     // H: planning view (radius rings around corals, trash marked for its coral) on/off; gated with movement.
     bool IsPlanningViewToggleTriggered();
 
@@ -49,6 +40,8 @@ public interface IInputService
     bool IsInteractTriggered();
     bool IsMapTrashLayerToggleTriggered();
     bool IsMapZoneLayerToggleTriggered();
+    // L on the map: decor habitats layer on/off.
+    bool IsMapHabitatLayerToggleTriggered();
     // V on the map tab of the open inventory: opens / closes the pop-out map window.
     bool IsMapWindowToggleTriggered();
     // Escape while the pop-out map window is open.
