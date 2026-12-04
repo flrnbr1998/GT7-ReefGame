@@ -52,7 +52,7 @@ public sealed class QuestCourierDispatcher : IStartable, ITickable, IDisposable
     private void HandleAssigned(QuestOffer offer, IQuestCourier courier)
     {
         _quests.AssignGiver(offer.Quest, courier.DisplayName);
-        _hud.ShowNotification($"{courier.DisplayName} möchte mit dir sprechen");
+        _hud.ShowNotification($"{courier.DisplayName} möchte mit dir sprechen", NotificationKind.Animal);
     }
 
     private void HandleWithdrawn(QuestOffer offer)
@@ -61,7 +61,7 @@ public sealed class QuestCourierDispatcher : IStartable, ITickable, IDisposable
         if (offer.WithdrawReason != OfferWithdrawReason.Expired) return;
         _hud.ShowNotification(courier != null
             ? $"{courier.DisplayName} ist weitergezogen – das Angebot ist verfallen."
-            : "Ein Aufgaben-Angebot ist verfallen.");
+            : "Ein Aufgaben-Angebot ist verfallen.", NotificationKind.Quest);
     }
 
     private void HandleCompleted(QuestOffer offer)
@@ -71,13 +71,13 @@ public sealed class QuestCourierDispatcher : IStartable, ITickable, IDisposable
         {
             _hud.ShowNotification(string.IsNullOrEmpty(offer.RewardText)
                 ? "Aufgabe erledigt!"
-                : $"Aufgabe erledigt: {offer.RewardText} erhalten");
+                : $"Aufgabe erledigt\n{offer.RewardText} erhalten", NotificationKind.Quest);
             return;
         }
 
         string line = courier.ThanksLine(offer);
         if (IsNear(courier) && courier.Say(line)) return;
-        _hud.ShowNotification($"{courier.DisplayName}: {line}");
+        _hud.ShowNotification($"{courier.DisplayName}\n{line}", NotificationKind.Animal);
     }
 
     private bool IsNear(IQuestCourier courier)

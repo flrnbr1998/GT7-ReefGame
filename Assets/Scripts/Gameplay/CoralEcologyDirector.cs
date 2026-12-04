@@ -157,7 +157,7 @@ public sealed class CoralEcologyDirector : IStartable, ITickable, System.IDispos
         GameObject player = GameObject.FindWithTag("Player");
         if (player == null || (player.transform.position - position).sqrMagnitude > HarvestNoticeRange * HarvestNoticeRange) return;
         _nextHarvestNotice = Time.time + HarvestNoticeCooldown;
-        _hud?.ShowNotification($"Deine {CoralName(coral.Type)} ist bereit zur Ernte");
+        _hud?.ShowNotification($"Deine {CoralName(coral.Type)} ist bereit zur Ernte", NotificationKind.Habitat);
     }
 
     private string CoralName(CoralType type) => CoralTypeNames.DisplayName(type, _coralCatalog);

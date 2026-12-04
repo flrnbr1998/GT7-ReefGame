@@ -85,7 +85,7 @@ public class ReefTradeController : MonoBehaviour
         if (offer.IsDecor)
         {
             string decor = _decorCatalog != null ? _decorCatalog.DisplayName(offer.rewardDecorId) : offer.rewardDecorId;
-            _hud?.ShowNotification($"{offer.rewardAmount}× {decor} gecraftet – B öffnet den Deko-Modus");
+            _hud?.ShowNotification($"{offer.rewardAmount}× {decor} gecraftet – B öffnet den Deko-Bau-Modus");
         }
         else
         {

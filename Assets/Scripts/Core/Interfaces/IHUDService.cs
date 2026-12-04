@@ -8,7 +8,9 @@ public interface IHUDService
     event Action<bool> OnVisibilityChanged;
 
     void Toggle();
+    // Shown as Info. A line break in the message splits a headline from a detail line.
     void ShowNotification(string message);
+    void ShowNotification(string message, NotificationKind kind);
     // Small, unobtrusive "saved" hint in a corner; does not replace a running notification.
     void ShowSavedHint();
 }
