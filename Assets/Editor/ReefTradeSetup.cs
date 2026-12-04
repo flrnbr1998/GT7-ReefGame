@@ -55,7 +55,7 @@ public static class ReefTradeSetup
         new ReefDefaults
         {
             objectName = "Riff_blau", assetName = "ReefTrade_Blau", stationId = "reef_blue",
-            tagline = "Schweres Metall – Fässer und Tische werden zu Baumkorallen",
+            tagline = "Schweres Metall – Fässer und Tische werden zu Tischkorallen",
             offers = new[]
             {
                 Offer("blue_bubble_barrel", CoralType.BubbleCoral, 2, Cost("fass", 1)),
@@ -348,14 +348,20 @@ public static class ReefTradeSetup
 
         PearlLine(window, theme);
 
-        var rowsObject = new GameObject("Offers", typeof(RectTransform));
-        rowsObject.transform.SetParent(window, false);
-        var rows = rowsObject.AddComponent<VerticalLayoutGroup>();
+        var listObject = new GameObject("OfferList", typeof(RectTransform));
+        listObject.transform.SetParent(window, false);
+        var listRect = (RectTransform)listObject.transform;
+        var listLayout = listObject.AddComponent<LayoutElement>();
+        listLayout.minHeight = listLayout.preferredHeight = theme.tradeRowHeight;
+        (ScrollRect scroll, RectTransform rowsContent) = EditorScrollView.Create(listRect, theme, Vector2.zero, Vector2.one, Vector4.zero);
+        rowsContent.name = "Offers";
+        var rows = rowsContent.gameObject.AddComponent<VerticalLayoutGroup>();
         rows.spacing = 8f;
         rows.childControlWidth = true;
         rows.childControlHeight = true;
         rows.childForceExpandWidth = true;
         rows.childForceExpandHeight = false;
+        rowsContent.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         PearlLine(window, theme);
         RectTransform hints = Row("KeyHints", window, 8f, TextAnchor.MiddleCenter);
@@ -376,7 +382,11 @@ public static class ReefTradeSetup
         serialized.FindProperty("_group").objectReferenceValue = group;
         serialized.FindProperty("_title").objectReferenceValue = title;
         serialized.FindProperty("_tagline").objectReferenceValue = tagline;
-        serialized.FindProperty("_rowParent").objectReferenceValue = rowsObject.transform;
+        serialized.FindProperty("_rowParent").objectReferenceValue = rowsContent;
+        serialized.FindProperty("_scroll").objectReferenceValue = scroll;
+        serialized.FindProperty("_listLayout").objectReferenceValue = listLayout;
+        serialized.FindProperty("_window").objectReferenceValue = window;
+        serialized.FindProperty("_area").objectReferenceValue = root;
         serialized.FindProperty("_closeButton").objectReferenceValue = close;
         serialized.ApplyModifiedPropertiesWithoutUndo();
         return panel;

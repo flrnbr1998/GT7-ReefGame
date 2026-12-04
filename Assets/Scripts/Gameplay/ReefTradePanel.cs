@@ -16,6 +16,11 @@ public class ReefTradePanel : MonoBehaviour, IReefTradeView
     [SerializeField] private RectTransform _rowParent;
     [SerializeField] private Button _closeButton;
     [SerializeField, Min(0.01f)] private float _fadeSeconds = 0.15f;
+    [Header("Fit to screen (optional — without them the window grows with its rows)")]
+    [SerializeField] private ScrollRect _scroll;
+    [SerializeField] private LayoutElement _listLayout;
+    [SerializeField] private RectTransform _window;
+    [SerializeField] private RectTransform _area;
 
     public event Action<int> OnOfferHovered;
     public event Action<int> OnTradeClicked;
@@ -24,6 +29,9 @@ public class ReefTradePanel : MonoBehaviour, IReefTradeView
     private readonly List<ReefTradeOfferView> _rows = new List<ReefTradeOfferView>();
     private float _targetAlpha;
     private int _selected = -1;
+    private int _hoveredIndex = -1;
+    private bool _revealPending;
+    private Vector2 _fittedAreaSize;
 
     private InventoryTheme Theme => InventoryTheme.OrDefault(_theme);
 
@@ -47,6 +55,7 @@ public class ReefTradePanel : MonoBehaviour, IReefTradeView
     // Unscaled: the menu also fades while the end screen has paused the game.
     private void Update()
     {
+        if (_area != null && _area.rect.size != _fittedAreaSize) Fit();
         if (_group == null || Mathf.Approximately(_group.alpha, _targetAlpha)) return;
         _group.alpha = Mathf.MoveTowards(_group.alpha, _targetAlpha, Time.unscaledDeltaTime / _fadeSeconds);
     }
@@ -62,6 +71,9 @@ public class ReefTradePanel : MonoBehaviour, IReefTradeView
     public void SetTitle(string title, string tagline)
     {
         if (_title != null) _title.text = title;
+        _hoveredIndex = -1;
+        _revealPending = true;
+        if (_scroll != null) _scroll.verticalNormalizedPosition = 1f;
         if (_tagline == null) return;
         _tagline.text = tagline;
         _tagline.gameObject.SetActive(!string.IsNullOrEmpty(tagline));
@@ -78,12 +90,50 @@ public class ReefTradePanel : MonoBehaviour, IReefTradeView
         }
         for (int i = offers.Count; i < _rows.Count; i++)
             if (_rows[i].gameObject.activeSelf) _rows[i].gameObject.SetActive(false);
+        Fit();
     }
 
     public void SetSelectedOffer(int index)
     {
         _selected = index;
         for (int i = 0; i < _rows.Count; i++) _rows[i].SetSelected(i == index);
+
+        // Hover must never scroll: the list would slide under the mouse and the next row would be hovered.
+        bool fromHover = index == _hoveredIndex && !_revealPending;
+        _hoveredIndex = -1;
+        if (fromHover) return;
+        _revealPending = false;
+        RevealRow(index);
+    }
+
+    private void RevealRow(int index)
+    {
+        if (_scroll == null || _rowParent == null || index < 0 || index >= _rows.Count) return;
+        RectTransform row = (RectTransform)_rows[index].transform;
+        if (!row.gameObject.activeSelf) return;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_rowParent);
+        float viewport = _scroll.viewport != null ? _scroll.viewport.rect.height : _scroll.GetComponent<RectTransform>().rect.height;
+        float content = _rowParent.rect.height;
+        float rowTop = -(row.localPosition.y + row.rect.yMax);
+        float offset = TradeWindowFit.ScrollToShow(_rowParent.anchoredPosition.y, rowTop, row.rect.height, viewport, content);
+        _rowParent.anchoredPosition = new Vector2(_rowParent.anchoredPosition.x, offset);
+    }
+
+    private void Fit()
+    {
+        if (_area == null || _window == null || _listLayout == null || _rowParent == null) return;
+        InventoryTheme theme = Theme;
+        _fittedAreaSize = _area.rect.size;
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_rowParent);
+        float content = LayoutUtility.GetPreferredHeight(_rowParent);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_window);
+        float chrome = LayoutUtility.GetPreferredHeight(_window) - _listLayout.preferredHeight;
+        float list = TradeWindowFit.ListHeight(content, _area.rect.height, chrome, theme.tradeMaxHeightFraction, theme.tradeRowHeight);
+        _listLayout.preferredHeight = _listLayout.minHeight = list;
+        _window.sizeDelta = new Vector2(
+            TradeWindowFit.WindowWidth(theme.tradeWindowWidth, _area.rect.width, theme.tradeMaxWidthFraction), _window.sizeDelta.y);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_window);
     }
 
     private ReefTradeOfferView CreateRow()
@@ -105,7 +155,11 @@ public class ReefTradePanel : MonoBehaviour, IReefTradeView
         _group.blocksRaycasts = alpha > 0f;
     }
 
-    private void HandleHovered(int index) => OnOfferHovered?.Invoke(index);
+    private void HandleHovered(int index)
+    {
+        _hoveredIndex = index;
+        OnOfferHovered?.Invoke(index);
+    }
     private void HandleTradeClicked(int index) => OnTradeClicked?.Invoke(index);
     private void HandleCloseClicked() => OnCloseClicked?.Invoke();
 }

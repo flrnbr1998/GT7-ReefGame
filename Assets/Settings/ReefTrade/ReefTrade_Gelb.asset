@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: ReefTrade_Gelb
   m_EditorClassIdentifier: 
   stationId: reef_yellow
-  tagline: "G\xFCnstiger Einstieg \u2013 Plastik gegen Setzlinge"
+  tagline: "G\xFCnstiger Einstieg \u2013 Plastik wird zu Blasenkorallen"
   offers:
   - offerId: yellow_bubble_cups
     inputs:
     - trashId: becher
       amount: 2
+    rewardKind: 0
     rewardType: 0
+    rewardDecorId: 
     rewardAmount: 1
     conditions: []
     stockPerSession: 0
@@ -27,8 +29,24 @@ MonoBehaviour:
     inputs:
     - trashId: strohhalm
       amount: 3
+    rewardKind: 0
     rewardType: 0
+    rewardDecorId: 
     rewardAmount: 1
+    conditions: []
+    stockPerSession: 0
+  - offerId: yellow_bubble_bundle
+    inputs:
+    - trashId: becher
+      amount: 2
+    - trashId: strohhalm
+      amount: 2
+    - trashId: random
+      amount: 1
+    rewardKind: 0
+    rewardType: 0
+    rewardDecorId: 
+    rewardAmount: 3
     conditions: []
     stockPerSession: 0
   - offerId: yellow_random
@@ -36,11 +54,50 @@ MonoBehaviour:
     - trashId: becher
       amount: 2
     - trashId: strohhalm
-      amount: 2
+      amount: 1
+    rewardKind: 0
     rewardType: 1
+    rewardDecorId: 
+    rewardAmount: 1
+    conditions: []
+    stockPerSession: 0
+  - offerId: yellow_decor_mushroom
+    inputs:
+    - trashId: stuhl
+      amount: 1
+    - trashId: becher
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: pilzkoralle
+    rewardAmount: 1
+    conditions: []
+    stockPerSession: 0
+  - offerId: yellow_decor_euphyllia
+    inputs:
+    - trashId: strohhalm
+      amount: 2
+    - trashId: random
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: euphyllia_klein
+    rewardAmount: 1
+    conditions: []
+    stockPerSession: 0
+  - offerId: yellow_decor_soft
+    inputs:
+    - trashId: becher
+      amount: 3
+    - trashId: stuhl
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: weichkoralle_4
     rewardAmount: 1
     conditions:
-    - type: 0
-      coralType: 1
+    - type: 2
+      coralType: 0
       wellness: 1.6
+      reefState: 2
     stockPerSession: 0

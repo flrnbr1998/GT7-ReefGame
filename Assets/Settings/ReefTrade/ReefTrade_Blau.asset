@@ -13,37 +13,99 @@ MonoBehaviour:
   m_Name: ReefTrade_Blau
   m_EditorClassIdentifier: 
   stationId: reef_blue
-  tagline: "Schweres Metall \u2013 F\xE4sser gegen Baumkorallen"
+  tagline: "Schweres Metall \u2013 F\xE4sser und Tische werden zu Tischkorallen"
   offers:
   - offerId: blue_bubble_barrel
     inputs:
     - trashId: fass
       amount: 1
+    rewardKind: 0
     rewardType: 0
+    rewardDecorId: 
     rewardAmount: 2
     conditions: []
     stockPerSession: 0
   - offerId: blue_tree
     inputs:
     - trashId: fass
+      amount: 1
+    - trashId: random
       amount: 2
+    rewardKind: 0
     rewardType: 2
+    rewardDecorId: 
     rewardAmount: 1
-    conditions:
-    - type: 0
-      coralType: 2
-      wellness: 1.6
+    conditions: []
     stockPerSession: 0
   - offerId: blue_tree_bundle
     inputs:
     - trashId: fass
-      amount: 3
-    - trashId: random
       amount: 2
+    - trashId: tisch
+      amount: 1
+    rewardKind: 0
     rewardType: 2
+    rewardDecorId: 
     rewardAmount: 3
+    conditions: []
+    stockPerSession: 0
+  - offerId: blue_decor_sponge
+    inputs:
+    - trashId: fass
+      amount: 1
+    - trashId: becher
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: schwamm_kurz
+    rewardAmount: 1
+    conditions: []
+    stockPerSession: 0
+  - offerId: blue_decor_plate
+    inputs:
+    - trashId: tisch
+      amount: 1
+    - trashId: fass
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: plattenkoralle
+    rewardAmount: 1
     conditions:
-    - type: 0
-      coralType: 2
+    - type: 2
+      coralType: 0
       wellness: 1.6
+      reefState: 1
+    stockPerSession: 0
+  - offerId: blue_decor_fan
+    inputs:
+    - trashId: absperrung
+      amount: 1
+    - trashId: strohhalm
+      amount: 2
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: seefaecher
+    rewardAmount: 1
+    conditions:
+    - type: 2
+      coralType: 0
+      wellness: 1.6
+      reefState: 1
+    stockPerSession: 0
+  - offerId: blue_decor_soft
+    inputs:
+    - trashId: fass
+      amount: 2
+    - trashId: tisch
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: weichkoralle_5
+    rewardAmount: 1
+    conditions:
+    - type: 2
+      coralType: 0
+      wellness: 1.6
+      reefState: 2
     stockPerSession: 0
