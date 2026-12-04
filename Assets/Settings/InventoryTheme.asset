@@ -162,6 +162,61 @@ MonoBehaviour:
   zoneBannerSubtitleFontSize: 20
   zoneBannerLetterSpacing: 10
   zoneBannerDiamondSize: 22
+  notificationTiming:
+    fadeInSeconds: 0.25
+    fadeOutSeconds: 0.45
+    minHoldSeconds: 2.5
+    maxHoldSeconds: 7
+    secondsPerCharacter: 0.05
+    savedHintSeconds: 1.5
+  notificationWidth: 560
+  notificationMinWidth: 200
+  notificationGap: 14
+  notificationPadding: {x: 26, y: 14}
+  notificationTitleFontSize: 24
+  notificationDetailFontSize: 20
+  notificationSavedFontSize: 16
+  notificationSlideDistance: 16
+  notificationDiamondSize: 16
+  notificationBackground: {r: 1, g: 1, b: 1, a: 0.94}
+  notificationFrameColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.8156863}
+  notificationTitleColor: {r: 0.9607843, g: 0.93333334, b: 0.8745098, a: 1}
+  notificationDetailColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.9019608}
+  notificationInfoColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 1}
+  notificationQuestColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  notificationUnlockColor: {r: 1, g: 0.41960785, b: 0.6156863, a: 1}
+  notificationAnimalColor: {r: 0.49803922, g: 0.8901961, b: 0.8784314, a: 1}
+  notificationHabitatColor: {r: 0.6156863, g: 0.8784314, b: 0.47843137, a: 1}
+  compassBar: {fileID: 21300000, guid: 66cbce6e87ef87f47b5e55d82cfbf0d7, type: 3}
+  compassBarFrame: {fileID: 21300000, guid: 9752e1efe3b3ad9479cd28f29420476a, type: 3}
+  compassDot: {fileID: 21300000, guid: 10f03140c80efab4a96bf74259f7548e, type: 3}
+  compassTriangle: {fileID: 21300000, guid: 1af8968a737bb4242be657500578558d, type: 3}
+  compassQuestActive: {fileID: 21300000, guid: 19bf8121ab5e9234381fe01179dec3f2, type: 3}
+  compassQuestZone: {fileID: 21300000, guid: 8f64cdc13e6d74845a40334328bb32fb, type: 3}
+  compassWidth: 0.4
+  compassTop: 12
+  compassHeight: 34
+  compassLabelArea: 46
+  compassBarColor: {r: 0.023529412, g: 0.1254902, b: 0.18039216, a: 0.78431374}
+  compassFrameColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.8156863}
+  compassTickColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.54901963}
+  compassLetterColor: {r: 0.9607843, g: 0.93333334, b: 0.8745098, a: 1}
+  compassMinorLetterColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.7019608}
+  compassNorthColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  compassCenterColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 0.9019608}
+  compassTrashColor: {r: 0.49803922, g: 0.8901961, b: 0.8784314, a: 1}
+  compassQuestGiverColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  compassQuestActiveColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 1}
+  compassLabelColor: {r: 0.9607843, g: 0.93333334, b: 0.8745098, a: 0.9411765}
+  compassDistanceColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.8}
+  compassLetterFontSize: 20
+  compassMinorLetterFontSize: 14
+  compassLabelFontSize: 13
+  compassMarkerSize: 20
+  compassTrashSize: 9
+  compassTickHeight: 6
+  compassLongTickHeight: 11
+  compassRowOffset: 12
   mapWindowSize: {x: 0.85, y: 0.85}
   mapWindowSidebarWidth: 0.26
   mapWindowBackdrop: {r: 0.003921569, g: 0.039215688, b: 0.0627451, a: 0.72156864}
@@ -182,6 +237,35 @@ MonoBehaviour:
   tradeArrowFontSize: 34
   tradeTitleFontSize: 34
   seedlingEmptyTint: {r: 0.35, g: 0.42, b: 0.48, a: 1}
+  decorBuildMargin: 32
+  decorBuildBarTint: {r: 1, g: 1, b: 1, a: 0.94}
+  decorBuildBarLine: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.9019608}
+  decorBuildBarLineHeight: 2
+  decorBuildBarPadding: 14
+  decorBuildPlaqueColor: {r: 0.023529412, g: 0.1254902, b: 0.18039216, a: 0.8784314}
+  decorBuildTitleFontSize: 34
+  decorBuildModeFontSize: 20
+  decorBuildModeColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.9019608}
+  decorBuildNameFontSize: 28
+  decorBuildDetailFontSize: 18
+  decorBuildHintColumns: 4
+  decorBuildHintRowHeight: 30
+  decorBuildHintFontSize: 17
+  decorBuildKeyFontSize: 15
+  decorBuildKeyHeight: 26
+  decorBuildSlotSize: 76
+  decorBuildSlotSpacing: 14
+  decorBuildSelectedScale: 1.15
+  decorBuildSelectedColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  decorBuildUnavailableTint: {r: 0.42, g: 0.48, b: 0.54, a: 0.55}
+  decorBuildCategoryWidth: 300
+  decorBuildCategoryFontSize: 20
+  decorBuildArrowSize: 16
+  decorBuildArrowColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 1}
+  decorBuildEditStripAlpha: 0.4
+  decorBuildStatusFontSize: 24
+  decorBuildStatusSeconds: 2.5
+  decorBuildFadeSeconds: 0.25
   causticsEnabled: 1
   causticsAlpha: 0.07
   causticsSpeed: {x: 0.012, y: 0.007}
