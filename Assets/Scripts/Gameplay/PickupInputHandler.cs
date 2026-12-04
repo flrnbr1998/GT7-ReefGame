@@ -13,17 +13,6 @@ public class PickupInputHandler : MonoBehaviour
     {
         if (!_input.IsPickupTriggered()) return;
 
-        Ray ray = _input.GetPointerRay();
-        if (ray.direction == Vector3.zero) return;
-
-        RaycastHit[] hits = Physics.RaycastAll(ray, 200f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-        foreach (RaycastHit hit in hits)
-        {
-            IPickupTarget target = hit.collider.GetComponentInParent<IPickupTarget>();
-            if (target == null || !target.CanBePickedUp) continue;
-            target.PickUp();
-            break;
-        }
+        if (PickupTargeting.TryFind(_input.GetPointerRay(), out IPickupTarget target)) target.PickUp();
     }
 }

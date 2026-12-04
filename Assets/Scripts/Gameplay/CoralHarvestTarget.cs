@@ -17,6 +17,8 @@ public class CoralHarvestTarget : MonoBehaviour, IPickupTarget
 
     public static event Action<CoralHarvestTarget> OnHarvestRequested;
 
+    private const string HitboxName = "HarvestHitbox";
+
     private CoralHarvestGlowEffect _glow;
 
     public PlantedCoral Coral { get; private set; }
@@ -42,7 +44,32 @@ public class CoralHarvestTarget : MonoBehaviour, IPickupTarget
             box.center = new Vector3(0f, 1.5f, 0f);
             box.size = new Vector3(3f, 3f, 3f);
         }
+
+        var growth = coralObject.GetComponent<CoralGrowthBase>();
+        if (growth == null || growth.IsGrown) target.FitHitbox();
+        else growth.OnGrown += target.FitHitbox;
         return target;
+    }
+
+    // Trigger box around the grown shape (the root box is fixed and sits half in the ground for some prefabs). One
+    // child per coral, reused on every call; triggers block neither player, camera nor animals.
+    public void FitHitbox()
+    {
+        if (!PlayerAvatarFactory.TryLocalMeshBounds(transform, new[] { transform }, true, out Bounds mesh)) return;
+        Bounds fit = CoralHitbox.Fit(mesh);
+
+        Transform child = transform.Find(HitboxName);
+        if (child == null)
+        {
+            child = new GameObject(HitboxName).transform;
+            child.SetParent(transform, false);
+        }
+        child.gameObject.layer = gameObject.layer;
+        var box = child.GetComponent<BoxCollider>();
+        if (box == null) box = child.gameObject.AddComponent<BoxCollider>();
+        box.isTrigger = true;
+        box.center = fit.center;
+        box.size = fit.size;
     }
 
     private void Bind(PlantedCoral coral)

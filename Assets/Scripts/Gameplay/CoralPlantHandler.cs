@@ -18,9 +18,9 @@ public class CoralPlantHandler : MonoBehaviour
 
     public static event System.Action<CoralType> OnCoralPlanted;
 
-    private GameObject _cursor;
-    private Renderer _cursorRenderer;
-    private Material _cursorMat;
+    // What the crosshair shows while the coral ring is open (CrosshairView reads it).
+    public static PlantAim CurrentPlantAim { get; private set; }
+
     private float _cooldownUntil;
     private int _selectedIndex;
     private float _hintShownUntil;
@@ -29,9 +29,6 @@ public class CoralPlantHandler : MonoBehaviour
     private PlantCursorPreview _preview;
 
     private const float HintCooldownSeconds = 2.5f;
-
-    private static readonly Color _colorValid   = new Color(0f, 1f, 0f, 0.4f);
-    private static readonly Color _colorInvalid = new Color(1f, 0f, 0f, 0.4f);
 
     private void Start()
     {
@@ -46,8 +43,7 @@ public class CoralPlantHandler : MonoBehaviour
         TrashCatalog trashCatalog = null;
         _resolver?.TryResolve(out trashCatalog);
         _preview = new PlantCursorPreview(_ecology, trashCatalog, null);
-        BuildCursor();
-        SyncSelection(_corals.CoralCount > 0 && !IsUnlocked(0) ? NextUnlocked(0, 1) : 0);
+        SyncSelection(_corals.CoralCount > 0 && !IsSelectable(0) ? NextSelectable(0, 1) : 0);
 
         if (_corals.CoralCount == 0)
             Debug.LogWarning("[CoralPlantHandler] ICoralSpawnService reports 0 coral prefabs — assign corals array in TerrainSpawner inspector.");
@@ -55,31 +51,12 @@ public class CoralPlantHandler : MonoBehaviour
             Debug.Log($"[CoralPlantHandler] Ready — {_corals.CoralCount} coral type(s) available.");
     }
 
-    private void BuildCursor()
-    {
-        _cursor = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        _cursor.name = "CoralPlacementCursor";
-        Object.Destroy(_cursor.GetComponent<Collider>());
-        _cursor.transform.localScale = Vector3.one * 0.5f;
-
-        _cursorRenderer = _cursor.GetComponent<Renderer>();
-        _cursorMat = new Material(Shader.Find("Standard"));
-        _cursorMat.SetFloat("_Mode", 3f);
-        _cursorMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        _cursorMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        _cursorMat.SetInt("_ZWrite", 0);
-        _cursorMat.EnableKeyword("_ALPHABLEND_ON");
-        _cursorMat.renderQueue = 3000;
-        _cursorRenderer.material = _cursorMat;
-        _cursor.SetActive(false);
-    }
-
     private void Update()
     {
-        // Decor mode owns the right click and the crosshair cursor.
-        if (!_input.IsMovementEnabled || DecorPlacementHandler.IsActive)
+        CurrentPlantAim = PlantAim.None;
+        // The decor build mode locks movement too, so it never plants behind the decor preview.
+        if (!_input.IsMovementEnabled)
         {
-            _cursor.SetActive(false);
             _preview?.Hide();
             return;
         }
@@ -90,7 +67,6 @@ public class CoralPlantHandler : MonoBehaviour
         Ray ray = _input.GetPointerRay();
         if (ray.direction == Vector3.zero)
         {
-            _cursor.SetActive(false);
             _preview?.Hide();
             return;
         }
@@ -99,10 +75,8 @@ public class CoralPlantHandler : MonoBehaviour
         if (foundTerrain)
         {
             CoralType coralType = CoralTypeAt(_selectedIndex);
-            bool canPlant = _unlocks.IsUnlocked(coralType) && _seedlings.GetCount(coralType) > 0;
-            _cursor.SetActive(true);
-            _cursor.transform.position = terrainHit.point + Vector3.up * 0.25f;
-            _cursorMat.color = canPlant ? _colorValid : _colorInvalid;
+            bool canPlant = _seedlings.GetCount(coralType) > 0;
+            if (CoralRingInventory.IsVisible) CurrentPlantAim = canPlant ? PlantAim.Valid : PlantAim.NoSeedling;
             if (CoralRingInventory.IsVisible) _preview?.Show(terrainHit.point, coralType, _registry?.Planted);
             else _preview?.Hide();
 
@@ -116,11 +90,12 @@ public class CoralPlantHandler : MonoBehaviour
                 OnCoralPlanted?.Invoke(coralType);
                 _feedback?.PlayPickupFeedback(terrainHit.point);
                 _cooldownUntil = Time.time + 0.3f;
+                // The last seedling of a still-locked type was planted: the ring hides it again, so move on.
+                if (!IsSelectable(_selectedIndex)) SyncSelection(NextSelectable(_selectedIndex, 1));
             }
         }
         else
         {
-            _cursor.SetActive(false);
             _preview?.Hide();
         }
     }
@@ -164,19 +139,19 @@ public class CoralPlantHandler : MonoBehaviour
         float scroll = Input.GetAxis("Mouse ScrollWheel");
         if (scroll > 0f)
         {
-            SyncSelection(NextUnlocked(_selectedIndex, 1));
+            SyncSelection(NextSelectable(_selectedIndex, 1));
             Debug.Log($"[CoralPlantHandler] Selected: {_corals.GetCoralName(_selectedIndex)} ({_selectedIndex})");
         }
         else if (scroll < 0f)
         {
-            SyncSelection(NextUnlocked(_selectedIndex, -1));
+            SyncSelection(NextSelectable(_selectedIndex, -1));
             Debug.Log($"[CoralPlantHandler] Selected: {_corals.GetCoralName(_selectedIndex)} ({_selectedIndex})");
         }
 
         // Number keys 1–9
         for (int i = 0; i < Mathf.Min(count, 9); i++)
         {
-            if (Input.GetKeyDown(KeyCode.Alpha1 + i) && IsUnlocked(i))
+            if (Input.GetKeyDown(KeyCode.Alpha1 + i) && IsSelectable(i))
                 SyncSelection(i);
         }
     }
@@ -184,15 +159,15 @@ public class CoralPlantHandler : MonoBehaviour
     private CoralType CoralTypeAt(int index) =>
         CoralTypeResolver.FromPrefabName(_corals.GetCoralName(index));
 
-    private bool IsUnlocked(int index) => _unlocks.IsUnlocked(CoralTypeAt(index));
+    private bool IsSelectable(int index) => CoralPlantability.CanSelect(CoralTypeAt(index), _unlocks, _seedlings);
 
-    private int NextUnlocked(int from, int step)
+    private int NextSelectable(int from, int step)
     {
         int count = _corals.CoralCount;
         for (int i = 1; i <= count; i++)
         {
             int candidate = ((from + step * i) % count + count) % count;
-            if (IsUnlocked(candidate)) return candidate;
+            if (IsSelectable(candidate)) return candidate;
         }
         return from;
     }
@@ -225,8 +200,7 @@ public class CoralPlantHandler : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_cursor != null) Object.Destroy(_cursor);
-        if (_cursorMat != null) Object.Destroy(_cursorMat);
+        CurrentPlantAim = PlantAim.None;
         _preview?.Destroy();
     }
 }
