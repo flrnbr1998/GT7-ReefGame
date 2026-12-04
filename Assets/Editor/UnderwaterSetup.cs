@@ -6,6 +6,7 @@ using UnityEngine;
 public static class UnderwaterSetup
 {
     private const string ConfigPath = "Assets/Settings/UnderwaterConfig.asset";
+    private const string MenuConfigPath = "Assets/Settings/Menu/MenuUnderwaterConfig.asset";
     private const string ShaderPath = "Assets/Shaders/Underwater/Underwater.shader";
     private const string SnowShaderPath = "Assets/Shaders/Underwater/MarineSnow.shader";
     private const string SnowMaterialPath = "Assets/Shaders/Underwater/MarineSnow.mat";
@@ -35,6 +36,7 @@ public static class UnderwaterSetup
         so.ApplyModifiedProperties();
 
         SetupMarineSnow(camera);
+        UpgradeMenuConfig();
 
         // The effect owns the distance fade; Unity's fog would darken opaque geometry a second time.
         RenderSettings.fog = false;
@@ -157,16 +159,30 @@ public static class UnderwaterSetup
         return material;
     }
 
+    // The main menu's copy (MainMenuSetup) has its own surface height and tuning; it only gets the new fields.
+    private static void UpgradeMenuConfig()
+    {
+        var menu = AssetDatabase.LoadAssetAtPath<UnderwaterConfig>(MenuConfigPath);
+        if (menu == null || !menu.LooksAreOutdated) return;
+        Undo.RecordObject(menu, "Upgrade menu underwater presets");
+        ApplyDefaultsIfOutdated(menu);
+        EditorUtility.SetDirty(menu);
+        AssetDatabase.SaveAssets();
+    }
+
     // Older configs deserialize the newer WaterLook fields as 0, which would render the scene black, the
-    // caustics invisible or the particles and god rays missing. Revision-2 assets only get the particle and
-    // god ray fields; older ones get both presets and the settings that replaced older ones reset.
+    // caustics invisible or the particles, god rays and surface missing. Revision 2 and later only get the fields
+    // added after their revision; older ones get both presets and the settings that replaced older ones reset.
     private static void ApplyDefaultsIfOutdated(UnderwaterConfig config)
     {
         if (!config.LooksAreOutdated) return;
         if (config.lookRevision >= 2)
         {
+            int from = config.lookRevision;
             config.UpgradeLooks();
-            Debug.Log("[UnderwaterSetup] Particle and god ray values added to both water presets; the rest keeps its tuning.");
+            string added = from < 3 ? "particle, god ray and surface" : "surface";
+            Debug.Log($"[UnderwaterSetup] {config.name}: {added} values added to both water presets " +
+                      $"(revision {from} → {UnderwaterConfig.CurrentLookRevision}); the rest keeps its tuning.");
             return;
         }
         var defaults = ScriptableObject.CreateInstance<UnderwaterConfig>();

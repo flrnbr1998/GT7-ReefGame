@@ -19,6 +19,7 @@ public class PlayerCameraRig : MonoBehaviour
 
     private readonly RaycastHit[] _hits = new RaycastHit[MaxHits];
     private Terrain _terrain;
+    private UnderwaterCameraEffect _water;
     private float _zoom = 1f;
     private float _targetZoom = 1f;
     private float _distance = float.NaN;
@@ -45,6 +46,7 @@ public class PlayerCameraRig : MonoBehaviour
     private void Start()
     {
         _terrain = Terrain.activeTerrain;
+        _water = GetComponent<UnderwaterCameraEffect>();
         if (_player == null) Debug.LogWarning("[PlayerCameraRig] No PlayerController — the camera does not follow.", this);
     }
 
@@ -84,6 +86,8 @@ public class PlayerCameraRig : MonoBehaviour
         if (_terrain != null)
             position = ThirdPersonCameraMath.KeepAbove(position, _terrain.SampleHeight(position) + _terrain.GetPosition().y,
                 settings.terrainClearance);
+        // The surface is only drawn from below; the camera never leaves the water.
+        if (_water != null) position = UnderwaterSurfaceMath.KeepBelowSurface(position, _water.SurfaceHeight);
 
         Pose = new CameraPose(position, rotation, CurrentFov());
         HasPose = true;

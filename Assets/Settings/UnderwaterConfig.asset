@@ -39,23 +39,29 @@ MonoBehaviour:
     flakeSize: 0.16
     particleColor: {r: 0.42, g: 0.4, b: 0.24, a: 1}
     particleBrightness: 0.55
-    particleSparkle: 0
+    particleSparkle: 0.3
     godRayIntensity: 0.35
     godRayLength: 10
     godRaySharpness: 1.2
+    surfaceSkyColor: {r: 0.3, g: 0.46, b: 0.3, a: 1}
+    surfaceReflectionTint: {r: 0.55, g: 0.7, b: 0.45, a: 1}
+    surfaceSunIntensity: 0.15
+    surfaceHighlightIntensity: 0.5
+    surfaceWaveStrength: 0.79
+    surfaceVisibleDepth: 40
   clear:
-    extinction: {x: 0.02, y: 0.01, z: 0.085}
-    scatterColor: {r: 0.12, g: 0.17, b: 0.19, a: 1}
+    extinction: {x: 0.03, y: 0.02, z: 0.02}
+    scatterColor: {r: 0.074626215, g: 0.3082973, b: 0.4056604, a: 1}
     causticsIntensity: 2.2
     causticsColor: {r: 0.75, g: 1, b: 1, a: 1}
     causticsScale: 0.9
-    causticsLineWidth: 0.22
+    causticsLineWidth: 0.242
     causticsSharpness: 3.5
-    causticsDistortion: 0.25
+    causticsDistortion: 0.32
     causticsSpeed: 0.12
     gradingGain: {x: 0.85, y: 1, z: 1.05}
-    gradingContrast: 1.1
-    gradingSaturation: 0.7
+    gradingContrast: 1.41
+    gradingSaturation: 0.79
     gradingGamma: {x: 1, y: 1, z: 1}
     gradingLift: {r: 0.006, g: 0.018, b: 0.026, a: 1}
     vignetteIntensity: 0.55
@@ -64,30 +70,50 @@ MonoBehaviour:
     vignetteColor: {r: 0.002, g: 0.008, b: 0.012, a: 1}
     snowDensity: 0.35
     snowSize: 0.018
-    flakeDensity: 0.2
+    flakeDensity: 0
     flakeSize: 0.08
     particleColor: {r: 0.8, g: 0.92, b: 1, a: 1}
     particleBrightness: 1.1
-    particleSparkle: 0.8
+    particleSparkle: 0.78
     godRayIntensity: 0.6
     godRayLength: 35
-    godRaySharpness: 4
+    godRaySharpness: 8
+    surfaceSkyColor: {r: 0.4, g: 0.95, b: 1.05, a: 1}
+    surfaceReflectionTint: {r: 0.35, g: 0.75, b: 0.85, a: 1}
+    surfaceSunIntensity: 0.53
+    surfaceHighlightIntensity: 0.74
+    surfaceWaveStrength: 0.6
+    surfaceVisibleDepth: 70
   farFadeStart: 0.764
   surfaceHeight: 54.698772
   depthAttenuation: {x: 0.035, y: 0.014, z: 0.008}
   depthDarkening: 0.6
   lookUpEnabled: 1
   sunElevation: 60
-  sunAzimuth: 35
+  sunAzimuth: 116
   surfaceLightColor: {r: 1, g: 0.98, b: 0.92, a: 1}
-  surfaceLightIntensity: 3
+  surfaceLightIntensity: 0.85
   windowSoftness: 14
   sunHaloSharpness: 33.7
   sunHaloIntensity: 0.8
-  nadirBrightness: 0.35
+  nadirBrightness: 0.51
   rippleStrength: 0.25
   rippleScale: 1.5
-  rippleSpeed: 0.6
+  rippleSpeed: 1.76
+  surfaceEnabled: 1
+  waveAmplitude: 0.31
+  waveLength: 7.29
+  waveSpeed: 0.58
+  waveDirection: 20
+  surfaceEdgeSoftness: 0.339
+  sunCoreSharpness: 4129
+  sunCoreIntensity: 30
+  sunGlowSharpness: 60
+  sunGlowIntensity: 2.5
+  highlightSharpness: 3.32
+  sunStreaks: 1
+  sunStreakIntensity: 0.62
+  sunStreakCount: 13
   causticsEnabled: 1
   causticsTexture: {fileID: 2800000, guid: 84c97969b53adbe449d0a5ecac37c142, type: 3}
   causticsCellsPerTile: 8
@@ -120,7 +146,6 @@ MonoBehaviour:
   godRayIntensity: 1
   godRaySteps: 12
   godRayMaxDistance: 40
-  godRayScale: 0.35
   murkyAtScore: 0.6
   clearAtScore: 1.6
   clarityBlendTime: 3

@@ -99,7 +99,13 @@ public static class MainMenuSetup
         var config = AssetDatabase.LoadAssetAtPath<UnderwaterConfig>(MenuUnderwaterPath);
         if (config != null)
         {
-            report.Add($"{MenuUnderwaterPath} kept");
+            if (config.LooksAreOutdated)
+            {
+                config.UpgradeLooks();
+                EditorUtility.SetDirty(config);
+                report.Add($"{MenuUnderwaterPath} kept, presets upgraded to revision {UnderwaterConfig.CurrentLookRevision}");
+            }
+            else report.Add($"{MenuUnderwaterPath} kept");
             return config;
         }
         var game = AssetDatabase.LoadAssetAtPath<UnderwaterConfig>(GameUnderwaterPath);

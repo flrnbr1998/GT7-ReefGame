@@ -276,6 +276,7 @@ public class DialogCameraDirector : MonoBehaviour
             pose.position = focus + direction * Mathf.Max(Config.minCameraDistance, clearDistance);
         }
         pose.position = KeepAboveTerrain(pose.position);
+        if (_underwater != null) pose.position = UnderwaterSurfaceMath.KeepBelowSurface(pose.position, _underwater.SurfaceHeight);
         return pose;
     }
 

@@ -20,6 +20,8 @@ public class UnderwaterCameraEffect : MonoBehaviour
     private const float MinExponent = 0.01f;
     private const float MinWidth = 0.001f;
     private const float MinFadeSpan = 0.01f;
+    private const float MinWaveLength = 0.1f;
+    private const float MinVisibleDepth = 1f;
 
     private static readonly int FrustumRaysId      = Shader.PropertyToID("_FrustumRays");
     private static readonly int ExtinctionId       = Shader.PropertyToID("_Extinction");
@@ -39,6 +41,30 @@ public class UnderwaterCameraEffect : MonoBehaviour
     private static readonly int RippleStrengthId   = Shader.PropertyToID("_RippleStrength");
     private static readonly int RippleScaleId      = Shader.PropertyToID("_RippleScale");
     private static readonly int RippleSpeedId      = Shader.PropertyToID("_RippleSpeed");
+
+    private static readonly int SurfaceEnabledId      = Shader.PropertyToID("_SurfaceEnabled");
+    private static readonly int SunDirAirId           = Shader.PropertyToID("_SunDirAir");
+    private static readonly int SurfaceSkyId          = Shader.PropertyToID("_SurfaceSky");
+    private static readonly int SurfaceSunId          = Shader.PropertyToID("_SurfaceSun");
+    private static readonly int ReflectionTintId      = Shader.PropertyToID("_ReflectionTint");
+    private static readonly int HighlightIntensityId  = Shader.PropertyToID("_HighlightIntensity");
+    private static readonly int HighlightSharpnessId  = Shader.PropertyToID("_HighlightSharpness");
+    private static readonly int WaveStrengthId        = Shader.PropertyToID("_WaveStrength");
+    private static readonly int VisibleDepthId        = Shader.PropertyToID("_VisibleDepth");
+    private static readonly int WaveAmplitudeId       = Shader.PropertyToID("_WaveAmplitude");
+    private static readonly int WaveLengthId          = Shader.PropertyToID("_WaveLength");
+    private static readonly int WaveSpeedId           = Shader.PropertyToID("_WaveSpeed");
+    private static readonly int WaveDirectionId       = Shader.PropertyToID("_WaveDirection");
+    private static readonly int CurvatureScaleId      = Shader.PropertyToID("_CurvatureScale");
+    private static readonly int SwellCurvatureScaleId = Shader.PropertyToID("_SwellCurvatureScale");
+    private static readonly int EdgeSoftnessId        = Shader.PropertyToID("_EdgeSoftness");
+    private static readonly int SunCoreSharpnessId    = Shader.PropertyToID("_SunCoreSharpness");
+    private static readonly int SunCoreIntensityId    = Shader.PropertyToID("_SunCoreIntensity");
+    private static readonly int SunGlowSharpnessId    = Shader.PropertyToID("_SunGlowSharpness");
+    private static readonly int SunGlowIntensityId    = Shader.PropertyToID("_SunGlowIntensity");
+    private static readonly int SunStreakIntensityId  = Shader.PropertyToID("_SunStreakIntensity");
+    private static readonly int SunStreakCountId      = Shader.PropertyToID("_SunStreakCount");
+    private static readonly int PixelAngleId          = Shader.PropertyToID("_PixelAngle");
 
     private static readonly int CausticsTexId          = Shader.PropertyToID("_CausticsTex");
     private static readonly int CausticsEnabledId      = Shader.PropertyToID("_CausticsEnabled");
@@ -82,7 +108,6 @@ public class UnderwaterCameraEffect : MonoBehaviour
     private static readonly int GodRayColorId      = Shader.PropertyToID("_GodRayColor");
     private static readonly int GodRayStepsId      = Shader.PropertyToID("_GodRaySteps");
     private static readonly int GodRayMaxDistanceId = Shader.PropertyToID("_GodRayMaxDistance");
-    private static readonly int GodRayScaleId      = Shader.PropertyToID("_GodRayScale");
     private static readonly int GodRayLengthId     = Shader.PropertyToID("_GodRayLength");
     private static readonly int GodRaySharpnessId  = Shader.PropertyToID("_GodRaySharpness");
 
@@ -118,7 +143,7 @@ public class UnderwaterCameraEffect : MonoBehaviour
         if (_config != null && _config.absorptionEnabled) RenderSettings.fog = false;
         if (_config != null && _config.LooksAreOutdated)
             Debug.LogWarning($"[UnderwaterCameraEffect] {_config.name} predates the current water presets. " +
-                             "Run Riff → Setup Underwater to fill in the caustics, grading, vignette, particle and god ray values.", _config);
+                             "Run Riff → Setup Underwater to fill in the caustics, grading, vignette, particle, god ray and surface values.", _config);
         SnapClarity();
     }
 
@@ -192,6 +217,9 @@ public class UnderwaterCameraEffect : MonoBehaviour
         // The caustics projection needs the sun even when the look-up view is off.
         _material.SetVector(SunDirId, _config.SunDirectionUnderwater());
         SetLookUp();
+        // God rays sample the same waves, so these are set even with the surface off.
+        SetWaves(look);
+        SetSurface(look);
         SetCaustics(look);
         SetGrading(look);
 
@@ -225,7 +253,6 @@ public class UnderwaterCameraEffect : MonoBehaviour
         _material.SetColor(GodRayColorId, _config.surfaceLightColor * intensity);
         _material.SetFloat(GodRayStepsId, MarineSnowMath.ClampGodRaySteps(_config.godRaySteps));
         _material.SetFloat(GodRayMaxDistanceId, Mathf.Min(_config.godRayMaxDistance, _camera.farClipPlane));
-        _material.SetFloat(GodRayScaleId, _config.godRayScale);
         _material.SetFloat(GodRayLengthId, Mathf.Max(look.godRayLength, 0.1f));
         _material.SetFloat(GodRaySharpnessId, Mathf.Max(look.godRaySharpness, MinExponent));
 
@@ -333,6 +360,45 @@ public class UnderwaterCameraEffect : MonoBehaviour
         _material.SetFloat(RippleScaleId, _config.rippleScale);
         _material.SetFloat(RippleSpeedId, _config.rippleSpeed);
     }
+
+    private void SetWaves(UnderwaterConfig.WaterLook look)
+    {
+        UnderwaterSurfaceMath.WaveSettings waves = _config.Waves;
+        float direction = waves.directionDegrees * Mathf.Deg2Rad;
+        _material.SetFloat(WaveAmplitudeId, waves.amplitude);
+        _material.SetFloat(WaveLengthId, Mathf.Max(waves.wavelength, MinWaveLength));
+        _material.SetFloat(WaveSpeedId, waves.speed);
+        _material.SetVector(WaveDirectionId, new Vector4(Mathf.Cos(direction), Mathf.Sin(direction), 0f, 0f));
+        _material.SetFloat(WaveStrengthId, look.surfaceWaveStrength);
+        _material.SetFloat(CurvatureScaleId, UnderwaterSurfaceMath.CurvatureScale(waves, UnderwaterSurfaceMath.WaveCount));
+        _material.SetFloat(SwellCurvatureScaleId, UnderwaterSurfaceMath.CurvatureScale(waves, UnderwaterSurfaceMath.SwellCount));
+    }
+
+    private void SetSurface(UnderwaterConfig.WaterLook look)
+    {
+        _material.SetFloat(SurfaceEnabledId, _config.surfaceEnabled ? 1f : 0f);
+        if (!_config.surfaceEnabled) return;
+        Color light = _config.surfaceLightColor;
+        _material.SetVector(SunDirAirId, _config.SunDirectionInAir());
+        _material.SetColor(SurfaceSkyId, look.surfaceSkyColor * light);
+        _material.SetColor(SurfaceSunId, light * look.surfaceSunIntensity);
+        _material.SetColor(ReflectionTintId, look.surfaceReflectionTint);
+        _material.SetFloat(HighlightIntensityId, look.surfaceHighlightIntensity);
+        _material.SetFloat(HighlightSharpnessId, Mathf.Max(_config.highlightSharpness, MinExponent));
+        _material.SetFloat(VisibleDepthId, Mathf.Max(look.surfaceVisibleDepth, MinVisibleDepth));
+        _material.SetFloat(EdgeSoftnessId, Mathf.Max(_config.surfaceEdgeSoftness, MinWidth));
+        _material.SetFloat(SunCoreSharpnessId, _config.sunCoreSharpness);
+        _material.SetFloat(SunCoreIntensityId, _config.sunCoreIntensity);
+        _material.SetFloat(SunGlowSharpnessId, _config.sunGlowSharpness);
+        _material.SetFloat(SunGlowIntensityId, _config.sunGlowIntensity);
+        _material.SetFloat(SunStreakIntensityId, _config.sunStreaks ? _config.sunStreakIntensity : 0f);
+        _material.SetFloat(SunStreakCountId, _config.sunStreakCount);
+        _material.SetFloat(PixelAngleId,
+            2f * Mathf.Tan(_camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, _camera.pixelHeight));
+    }
+
+    // The surface height the cameras must stay below; NaN without a config.
+    public float SurfaceHeight => _config != null ? _config.surfaceHeight : float.NaN;
 
     private Matrix4x4 FrustumRays()
     {

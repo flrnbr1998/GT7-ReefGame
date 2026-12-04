@@ -114,6 +114,67 @@ public class UnderwaterConfigTests
         AssertMid(a.godRayIntensity, b.godRayIntensity, mid.godRayIntensity);
         AssertMid(a.godRayLength, b.godRayLength, mid.godRayLength);
         AssertMid(a.godRaySharpness, b.godRaySharpness, mid.godRaySharpness);
+        AssertMid(a.surfaceSkyColor, b.surfaceSkyColor, mid.surfaceSkyColor);
+        AssertMid(a.surfaceReflectionTint, b.surfaceReflectionTint, mid.surfaceReflectionTint);
+        AssertMid(a.surfaceSunIntensity, b.surfaceSunIntensity, mid.surfaceSunIntensity);
+        AssertMid(a.surfaceHighlightIntensity, b.surfaceHighlightIntensity, mid.surfaceHighlightIntensity);
+        AssertMid(a.surfaceWaveStrength, b.surfaceWaveStrength, mid.surfaceWaveStrength);
+        AssertMid(a.surfaceVisibleDepth, b.surfaceVisibleDepth, mid.surfaceVisibleDepth);
+    }
+
+    [Test]
+    public void UpgradeLooks_FromRevisionThreeKeepsTuningAndFillsSurface()
+    {
+        _config.lookRevision = 3;
+        _config.clear.causticsIntensity = 9f;
+        _config.clear.godRayLength = 77f;
+        _config.murky.snowDensity = 0.123f;
+        _config.clear.surfaceVisibleDepth = 0f;
+        _config.murky.surfaceSkyColor = Color.black;
+
+        _config.UpgradeLooks();
+
+        Assert.That(_config.clear.causticsIntensity, Is.EqualTo(9f));
+        Assert.That(_config.clear.godRayLength, Is.EqualTo(77f));
+        Assert.That(_config.murky.snowDensity, Is.EqualTo(0.123f));
+        Assert.That(_config.clear.surfaceVisibleDepth, Is.EqualTo(UnderwaterConfig.WaterLook.Reference.surfaceVisibleDepth));
+        Assert.That(_config.murky.surfaceSkyColor, Is.EqualTo(UnderwaterConfig.WaterLook.Murky.surfaceSkyColor));
+        Assert.That(_config.lookRevision, Is.EqualTo(UnderwaterConfig.CurrentLookRevision));
+    }
+
+    [Test]
+    public void UpgradeLooks_FromRevisionTwoAlsoFillsSurface()
+    {
+        _config.lookRevision = 2;
+        _config.clear.surfaceHighlightIntensity = 0f;
+
+        _config.UpgradeLooks();
+
+        Assert.That(_config.clear.surfaceHighlightIntensity, Is.EqualTo(UnderwaterConfig.WaterLook.Reference.surfaceHighlightIntensity));
+    }
+
+    [Test]
+    public void DefaultPresets_ClearSurfaceIsCyanAndBrightMurkyIsGreenAndDull()
+    {
+        UnderwaterConfig.WaterLook murky = _config.murky, clear = _config.clear;
+
+        Assert.That(clear.surfaceSkyColor.b, Is.GreaterThan(clear.surfaceSkyColor.r), "clear window is cyan");
+        Assert.That(clear.surfaceSkyColor.g, Is.GreaterThan(clear.surfaceSkyColor.r));
+        Assert.That(murky.surfaceSkyColor.g, Is.GreaterThan(murky.surfaceSkyColor.b), "murky window leans green");
+        Assert.That(clear.surfaceSunIntensity, Is.GreaterThan(murky.surfaceSunIntensity));
+        Assert.That(clear.surfaceHighlightIntensity, Is.GreaterThan(murky.surfaceHighlightIntensity));
+        Assert.That(clear.surfaceVisibleDepth, Is.GreaterThan(murky.surfaceVisibleDepth));
+        Assert.That(murky.surfaceSunIntensity, Is.GreaterThan(0f), "murky still shows a shimmer of the sun");
+    }
+
+    [TestCase(5f)]
+    [TestCase(30f)]
+    [TestCase(60f)]
+    public void SunDirectionUnderwater_RefractsBackToTheSunInAir(float elevation)
+    {
+        _config.sunElevation = elevation;
+        Assert.That(UnderwaterSurfaceMath.TryRefractToAir(_config.SunDirectionUnderwater(), Vector3.up, out Vector3 air), Is.True);
+        Assert.That(Vector3.Angle(air, _config.SunDirectionInAir()), Is.LessThan(0.05f));
     }
 
     [Test]

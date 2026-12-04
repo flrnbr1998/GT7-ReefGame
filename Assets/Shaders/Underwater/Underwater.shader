@@ -2,7 +2,9 @@
 // Reconstructs the world position from the depth texture and applies per-channel Beer-Lambert
 // absorption plus in-scattering, and darkens lit geometry with its depth below the imagined surface.
 // Open water depends on the view direction: a soft Snell's window with the refracted sun overhead,
-// darker scattered blue towards the floor. There is no surface mesh; the surface exists only here.
+// darker scattered blue towards the floor. There is no surface mesh: looking up, the view ray is cut with the
+// plane y = _SurfaceHeight, bent by an analytic wave field (UnderwaterSurfaceMath mirrors it) and refracted into
+// the sky or, beyond the critical angle, mirrors the deep water below.
 // Caustics are projected onto the geometry from the reconstructed world position, then the image is
 // graded and vignetted. With the distance blur on, grading and vignette move to the composite pass.
 //
@@ -47,6 +49,49 @@ Shader "Hidden/Riff/Underwater"
     float  _RippleStrength;
     float  _RippleScale;
     float  _RippleSpeed;
+
+    float  _SurfaceEnabled;
+    float3 _SunDirAir;
+    float3 _SurfaceSky;             // look sky colour × surface light colour
+    float3 _SurfaceSun;             // surface light colour × look sun intensity
+    float3 _ReflectionTint;
+    float  _HighlightIntensity;
+    float  _HighlightSharpness;
+    float  _WaveStrength;
+    float  _VisibleDepth;
+    float  _WaveAmplitude;
+    float  _WaveLength;
+    float  _WaveSpeed;
+    float2 _WaveDirection;          // cos, sin of the main swell's travel direction
+    float  _CurvatureScale;         // 1 / summed curvature of all waves
+    float  _SwellCurvatureScale;    // 1 / summed curvature of the swell alone (god rays)
+    float  _EdgeSoftness;
+    float  _SunCoreSharpness;
+    float  _SunCoreIntensity;
+    float  _SunGlowSharpness;
+    float  _SunGlowIntensity;
+    float  _SunStreakIntensity;
+    float  _SunStreakCount;
+    float  _PixelAngle;             // radians covered by one pixel vertically
+
+    // UnderwaterSurfaceMath: four swell components and a fine octave, rotated against the main swell.
+    static const int SurfaceWaveCount = 6;
+    static const int SurfaceSwellCount = 4;
+    static const float WavelengthRatio[6] = { 1, 0.61, 0.37, 0.23, 0.113, 0.071 };
+    static const float AmplitudeRatio[6]  = { 1, 0.55, 0.32, 0.18, 0.07, 0.045 };
+    static const float2 WaveRotation[6]   = { float2(1, 0), float2(0.78801, 0.61566), float2(0.68200, -0.73135),
+                                              float2(-0.19081, 0.98163), float2(0.43837, 0.89879), float2(0.92050, -0.39073) };
+    static const float WavePhase[6]       = { 0, 1.7, 4.1, 2.6, 5.3, 0.9 };
+    static const float WaterIor = 1.333;
+    static const float NormalReflectance = 0.0204;
+    static const float WaveFilterStart = 0.2;
+    static const float WaveFilterEnd = 0.5;
+    static const float Gravity = 9.81;
+    static const float MinUpward = 1e-3;
+    static const float LogVisibilityAtDepth = -2.302585;   // ln(UnderwaterSurfaceMath.VisibilityAtVisibleDepth)
+    // Focusing crests sit around a curvature of this share of the maximum; it maps them to 1.
+    static const float HighlightGain = 2.5;
+    static const float ShaftContrast = 1.5;
 
     sampler2D _CausticsTex;
     float  _CausticsEnabled;
@@ -93,7 +138,6 @@ Shader "Hidden/Riff/Underwater"
     float3 _GodRayColor;            // surface light × intensity
     float  _GodRaySteps;
     float  _GodRayMaxDistance;
-    float  _GodRayScale;            // pattern frequency on the surface, per metre
     float  _GodRayLength;           // metres along the sun until 1/e
     float  _GodRaySharpness;
     static const int MaxGodRaySteps = 16;   // MarineSnowMath.MaxGodRaySteps
@@ -177,6 +221,74 @@ Shader "Hidden/Riff/Underwater"
         return water + _SurfaceLight * (window * (1 + wobble) + halo) * throughWater;
     }
 
+    // Slope (dh/dx, dh/dz) in xy and Laplacian in z of the wave field at p. Waves smaller than the pixel
+    // footprint fade out, so distant water is filtered instead of flickering. Longer waves travel faster.
+    float3 SurfaceWaves(float2 p, float t, float footprint, int count)
+    {
+        float3 r = 0;
+        [unroll]
+        for (int i = 0; i < SurfaceWaveCount; i++)
+        {
+            if (i >= count) break;
+            float len = _WaveLength * WavelengthRatio[i];
+            float weight = 1 - smoothstep(WaveFilterStart, WaveFilterEnd, footprint / len);
+            float k = 6.2831853 / len;
+            float2 rot = WaveRotation[i];
+            float2 d = float2(_WaveDirection.x * rot.x - _WaveDirection.y * rot.y,
+                              _WaveDirection.x * rot.y + _WaveDirection.y * rot.x);
+            float a = _WaveAmplitude * AmplitudeRatio[i] * weight;
+            float s, c;
+            sincos(k * dot(d, p) - sqrt(Gravity * k) * _WaveSpeed * t + WavePhase[i], s, c);
+            r.xy += d * (a * k * c);
+            r.z -= a * k * k * s;
+        }
+        return r;
+    }
+
+    // Faint radial rays around the refracted sun, in direction space so they do not swim when the camera turns.
+    float SunStreaks(float3 dir)
+    {
+        if (_SunStreakIntensity <= 0) return 0;
+        float3 b1 = normalize(cross(_SunDir, float3(0, 0, 1)));
+        float3 b2 = cross(_SunDir, b1);
+        float angle = atan2(dot(dir, b2), dot(dir, b1));
+        float rays = pow(abs(cos(angle * _SunStreakCount * 0.5)), 8) * (0.65 + 0.35 * sin(angle * 7 + _Time.y * 0.15));
+        return rays * pow(saturate(dot(dir, _SunDir)), 30) * _SunStreakIntensity;
+    }
+
+    // The surface `hitDist` metres along dir, over `background` (open water in that direction). Inside the
+    // window: sky, sun and the streaks where waves focus the light; outside: the deep water mirrored. It fades
+    // into the background with the path through the water, which leaves a darker band towards the horizon.
+    float3 SurfaceFromBelow(float3 dir, float hitDist, float3 background)
+    {
+        float2 p = _WorldSpaceCameraPos.xz + dir.xz * hitDist;
+        float footprint = hitDist * _PixelAngle / max(dir.y, 0.05);
+        float3 w = SurfaceWaves(p, _Time.y, footprint, SurfaceWaveCount);
+        float3 n = normalize(float3(-w.x * _WaveStrength, 1, -w.y * _WaveStrength));
+
+        float cosI = dot(dir, n);
+        float c = saturate(cosI);
+        float sinAir2 = WaterIor * WaterIor * (1 - c * c);
+        float cosAir = sqrt(max(0, 1 - sinAir2));
+        float schlick = NormalReflectance + (1 - NormalReflectance) * pow(1 - cosAir, 5);
+        float reflectance = cosI <= 0 ? 1 : lerp(schlick, 1, smoothstep(1 - _EdgeSoftness, 1, sinAir2));
+
+        // Meaningless under total reflection, but weighted out by the reflectance there.
+        float3 air = normalize(WaterIor * dir + (cosAir - WaterIor * cosI) * n);
+        float sunDot = saturate(dot(air, _SunDirAir));
+        float3 sky = _SurfaceSky * (0.55 + 0.45 * saturate(air.y));
+        float sun = pow(sunDot, _SunCoreSharpness) * _SunCoreIntensity + pow(sunDot, _SunGlowSharpness) * _SunGlowIntensity;
+        float focus = pow(saturate(-w.z * _WaveStrength * _CurvatureScale * HighlightGain), _HighlightSharpness);
+        float highlight = focus * _HighlightIntensity * (0.3 + 0.7 * pow(sunDot, 8));
+        float3 through = sky + _SurfaceSun * (sun + highlight + SunStreaks(dir));
+
+        float3 mirrored = OpenWater(reflect(dir, n)) * _ReflectionTint;
+        float3 surface = lerp(through, mirrored, reflectance);
+
+        float x = hitDist / _VisibleDepth;
+        return lerp(background, surface, exp(LogVisibilityAtDepth * x * x));
+    }
+
     // Reconstructed from the depth buffer, so no material needs a normal pass. Facing the camera by
     // construction; at silhouettes it tilts sideways, which keeps caustics off depth edges.
     float3 SurfaceNormal(float3 worldPos, float3 viewOffset)
@@ -230,15 +342,15 @@ Shader "Hidden/Riff/Underwater"
         return web * _CausticsColor * facing * depth * nearby;
     }
 
-    // Shafts are where the rippling surface focuses the light: the same interfering waves as the window
-    // wobble, sampled where the refracted sun ray through p entered the water, plus a second, finer octave.
+    // Shafts are where the surface focuses the light: the curvature of the same swell that draws the highlights
+    // overhead, sampled where the refracted sun ray through p entered the water. The fine octave is left out —
+    // it would only add noise at the few raymarch steps.
     float ShaftMask(float3 p, float t)
     {
         float up = max(_SunDir.y, 0.01);
         float2 entry = p.xz + _SunDir.xz / up * (_SurfaceHeight - p.y);
-        float2 q = entry * _GodRayScale;
-        float m = Ripple(q, t) * 0.65 + Ripple(q * 2.3 + 7.1, t * 1.4) * 0.35;
-        return pow(saturate(m * 0.5 + 0.5), _GodRaySharpness);
+        float curvature = -SurfaceWaves(entry, t, 0, SurfaceSwellCount).z * _WaveStrength * _SwellCurvatureScale;
+        return pow(saturate(curvature * ShaftContrast + 0.5), _GodRaySharpness);
     }
 
     // Interleaved gradient noise: offsets the first step per pixel so the few steps do not band.
@@ -258,7 +370,7 @@ Shader "Hidden/Riff/Underwater"
         int steps = (int)_GodRaySteps;
         float stepLength = dist / max(_GodRaySteps, 1);
         float jitter = StepJitter(i.pos.xy);
-        float t = _Time.y * _RippleSpeed;
+        float t = _Time.y;
         float extinction = dot(_Extinction, 1.0 / 3.0);
         float up = max(_SunDir.y, 0.01);
 
@@ -276,8 +388,9 @@ Shader "Hidden/Riff/Underwater"
             light += ShaftMask(p, t) * falloff * toEye * stepLength;
         }
 
-        // Mild forward scattering: shafts are brightest looking towards the sun.
-        float phase = 0.35 + 0.65 * pow(saturate(dot(dir, _SunDir) * 0.5 + 0.5), 3);
+        // Forward scattering with a peak towards the sun, so the parallel shafts read as a fan out of the sun spot.
+        float sunward = saturate(dot(dir, _SunDir));
+        float phase = 0.3 + 0.7 * pow(dot(dir, _SunDir) * 0.5 + 0.5, 4) + 1.5 * pow(sunward, 16);
         return float4(light * phase / _GodRayMaxDistance, eyeDepth, 0, 1);
     }
 
@@ -333,7 +446,8 @@ Shader "Hidden/Riff/Underwater"
         float rawDepth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uvDepth);
         float eyeDepth = LinearEyeDepth(rawDepth);
 
-        float3 water = OpenWater(normalize(i.ray));
+        float3 dir = normalize(i.ray);
+        float3 water = OpenWater(dir);
 
         float3 offset = i.ray * eyeDepth;
         float3 worldPos = _WorldSpaceCameraPos + offset;
@@ -350,7 +464,17 @@ Shader "Hidden/Riff/Underwater"
         transmittance *= 1 - smoothstep(_FarFadeStart * _CameraFar, _CameraFar, eyeDepth);
         float3 color = lit * transmittance + water * (1 - transmittance);
 
-        color = Linear01Depth(rawDepth) > BackgroundDepth01 ? water : color;
+        bool background = Linear01Depth(rawDepth) > BackgroundDepth01;
+        color = background ? water : color;
+
+        // Only where nothing drawn lies in front of the surface (geometry above the water counts as behind it).
+        if (_SurfaceEnabled > 0.5 && dir.y > MinUpward && _WorldSpaceCameraPos.y < _SurfaceHeight)
+        {
+            float hitDist = (_SurfaceHeight - _WorldSpaceCameraPos.y) / dir.y;
+            // Beyond 2.5 × the visible depth less than a millionth is left: skip the whole surface there.
+            if ((background || hitDist < dist) && hitDist < _VisibleDepth * 2.5)
+                color = SurfaceFromBelow(dir, hitDist, water);
+        }
         color += _GodRayColor * GodRaysAt(i.uv, eyeDepth);
         if (_FinishInPass > 0.5) color = Finish(color, i.uv);
         return float4(color, 1);

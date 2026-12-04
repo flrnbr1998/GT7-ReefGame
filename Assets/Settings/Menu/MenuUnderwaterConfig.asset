@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6853adad4e88cba4784a0153facf097d, type: 3}
   m_Name: MenuUnderwaterConfig
   m_EditorClassIdentifier: 
-  lookRevision: 3
+  lookRevision: 4
   absorptionEnabled: 1
   murky:
     extinction: {x: 0.02, y: 0.02, z: 0.01}
@@ -43,6 +43,12 @@ MonoBehaviour:
     godRayIntensity: 3
     godRayLength: 10
     godRaySharpness: 1.2
+    surfaceSkyColor: {r: 0.3, g: 0.46, b: 0.3, a: 1}
+    surfaceReflectionTint: {r: 0.55, g: 0.7, b: 0.45, a: 1}
+    surfaceSunIntensity: 0.15
+    surfaceHighlightIntensity: 0.5
+    surfaceWaveStrength: 0.6
+    surfaceVisibleDepth: 40
   clear:
     extinction: {x: 0, y: 0.01, z: -0.02}
     scatterColor: {r: 0.12, g: 0.17, b: 0.19, a: 1}
@@ -72,6 +78,12 @@ MonoBehaviour:
     godRayIntensity: 0.6
     godRayLength: 35
     godRaySharpness: 4
+    surfaceSkyColor: {r: 0.4, g: 0.95, b: 1.05, a: 1}
+    surfaceReflectionTint: {r: 0.35, g: 0.75, b: 0.85, a: 1}
+    surfaceSunIntensity: 1
+    surfaceHighlightIntensity: 2.5
+    surfaceWaveStrength: 1
+    surfaceVisibleDepth: 70
   farFadeStart: 0.764
   surfaceHeight: 14
   depthAttenuation: {x: 0.035, y: 0.014, z: 0.008}
@@ -88,6 +100,20 @@ MonoBehaviour:
   rippleStrength: 0.25
   rippleScale: 1.5
   rippleSpeed: 0.6
+  surfaceEnabled: 1
+  waveAmplitude: 0.12
+  waveLength: 6
+  waveSpeed: 0.5
+  waveDirection: 30
+  surfaceEdgeSoftness: 0.12
+  sunCoreSharpness: 4000
+  sunCoreIntensity: 30
+  sunGlowSharpness: 60
+  sunGlowIntensity: 2.5
+  highlightSharpness: 2.5
+  sunStreaks: 1
+  sunStreakIntensity: 0.35
+  sunStreakCount: 14
   causticsEnabled: 1
   causticsTexture: {fileID: 2800000, guid: 84c97969b53adbe449d0a5ecac37c142, type: 3}
   causticsCellsPerTile: 8
@@ -120,7 +146,6 @@ MonoBehaviour:
   godRayIntensity: 1
   godRaySteps: 12
   godRayMaxDistance: 40
-  godRayScale: 0.35
   murkyAtScore: 0.6
   clearAtScore: 1.6
   clarityBlendTime: 3

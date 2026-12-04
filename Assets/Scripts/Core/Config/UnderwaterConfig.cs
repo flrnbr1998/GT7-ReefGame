@@ -72,6 +72,21 @@ public class UnderwaterConfig : ScriptableObject
         [Tooltip("Contrast of the shaft mask; low = diffuse haze, high = crisp separate shafts.")]
         [Range(0.5f, 8f)] public float godRaySharpness;
 
+        [Header("Surface from below")]
+        [Tooltip("Sky seen through Snell's window (linear, HDR), before the sun and the wave highlights.")]
+        [ColorUsage(false, true)] public Color surfaceSkyColor;
+        [Tooltip("Multiplies the deep water mirrored by the surface outside the window (total internal reflection).")]
+        [ColorUsage(false, true)] public Color surfaceReflectionTint;
+        [Tooltip("Brightness of the sun's core and glow seen through the surface; murky water shows only a shimmer.")]
+        [Min(0f)] public float surfaceSunIntensity;
+        [Tooltip("Strength of the bright streaks where the waves focus the sunlight.")]
+        [Min(0f)] public float surfaceHighlightIntensity;
+        [Tooltip("Multiplies the wave slopes; 0 = mirror-flat surface.")]
+        [Range(0f, 2f)] public float surfaceWaveStrength;
+        // Stylised, not physical: the reef is played 40–50 m below the surface, so these are long enough to keep it readable there.
+        [Tooltip("Path length in metres from the eye to the surface at which only 10 % of it is left in the veil.")]
+        [Min(1f)] public float surfaceVisibleDepth;
+
         public static WaterLook Lerp(WaterLook a, WaterLook b, float t) => new WaterLook
         {
             extinction         = Vector3.Lerp(a.extinction, b.extinction, t),
@@ -102,6 +117,12 @@ public class UnderwaterConfig : ScriptableObject
             godRayIntensity    = Mathf.Lerp(a.godRayIntensity, b.godRayIntensity, t),
             godRayLength       = Mathf.Lerp(a.godRayLength, b.godRayLength, t),
             godRaySharpness    = Mathf.Lerp(a.godRaySharpness, b.godRaySharpness, t),
+            surfaceSkyColor           = Color.Lerp(a.surfaceSkyColor, b.surfaceSkyColor, t),
+            surfaceReflectionTint     = Color.Lerp(a.surfaceReflectionTint, b.surfaceReflectionTint, t),
+            surfaceSunIntensity       = Mathf.Lerp(a.surfaceSunIntensity, b.surfaceSunIntensity, t),
+            surfaceHighlightIntensity = Mathf.Lerp(a.surfaceHighlightIntensity, b.surfaceHighlightIntensity, t),
+            surfaceWaveStrength       = Mathf.Lerp(a.surfaceWaveStrength, b.surfaceWaveStrength, t),
+            surfaceVisibleDepth       = Mathf.Lerp(a.surfaceVisibleDepth, b.surfaceVisibleDepth, t),
         };
 
         // Murky, green water of a degraded reef: short sight, flat and desaturated, caustics barely there.
@@ -136,6 +157,13 @@ public class UnderwaterConfig : ScriptableObject
             godRayIntensity    = 0.35f,
             godRayLength       = 10f,
             godRaySharpness    = 1.2f,
+            // Same structure, but dull, green and diffuse: the sun is only a shimmer, the waves soft.
+            surfaceSkyColor           = new Color(0.30f, 0.46f, 0.30f),
+            surfaceReflectionTint     = new Color(0.55f, 0.70f, 0.45f),
+            surfaceSunIntensity       = 0.15f,
+            surfaceHighlightIntensity = 0.5f,
+            surfaceWaveStrength       = 0.6f,
+            surfaceVisibleDepth       = 40f,
         };
 
         // Tuned to the reference screenshot: dark desaturated petrol, sharp near-white caustics net with
@@ -171,12 +199,19 @@ public class UnderwaterConfig : ScriptableObject
             godRayIntensity    = 0.6f,
             godRayLength       = 35f,
             godRaySharpness    = 4f,
+            // The look-up photo: cyan window, dazzling sun, strong streaks, petrol mirror outside the window.
+            surfaceSkyColor           = new Color(0.40f, 0.95f, 1.05f),
+            surfaceReflectionTint     = new Color(0.35f, 0.75f, 0.85f),
+            surfaceSunIntensity       = 1f,
+            surfaceHighlightIntensity = 2.5f,
+            surfaceWaveStrength       = 1f,
+            surfaceVisibleDepth       = 70f,
         };
     }
 
     // Bumped whenever WaterLook gains fields. Assets saved before that carry an older revision (0 if the field
     // is missing), and Riff -> Setup Underwater resets both presets to the current defaults.
-    public const int CurrentLookRevision = 3;
+    public const int CurrentLookRevision = 4;
     [HideInInspector] public int lookRevision;
 
     public bool LooksAreOutdated => lookRevision < CurrentLookRevision;
@@ -199,8 +234,8 @@ public class UnderwaterConfig : ScriptableObject
         lookRevision = CurrentLookRevision;
     }
 
-    // Revision 3 only added the particle and god ray fields: a revision-2 asset keeps its water, caustics,
-    // grading and vignette tuning and only gets those new fields from the defaults. Older ones reset fully.
+    // Revision 3 added the particle and god ray fields, revision 4 the surface seen from below: an asset keeps
+    // everything it already had and only gets the fields added after its revision. Before revision 2 it resets fully.
     public void UpgradeLooks()
     {
         if (!LooksAreOutdated) return;
@@ -209,9 +244,25 @@ public class UnderwaterConfig : ScriptableObject
             ResetLooks();
             return;
         }
-        murky = WithParticlesAndRaysOf(murky, WaterLook.Murky);
-        clear = WithParticlesAndRaysOf(clear, WaterLook.Reference);
+        if (lookRevision < 3)
+        {
+            murky = WithParticlesAndRaysOf(murky, WaterLook.Murky);
+            clear = WithParticlesAndRaysOf(clear, WaterLook.Reference);
+        }
+        murky = WithSurfaceOf(murky, WaterLook.Murky);
+        clear = WithSurfaceOf(clear, WaterLook.Reference);
         lookRevision = CurrentLookRevision;
+    }
+
+    private static WaterLook WithSurfaceOf(WaterLook look, WaterLook source)
+    {
+        look.surfaceSkyColor = source.surfaceSkyColor;
+        look.surfaceReflectionTint = source.surfaceReflectionTint;
+        look.surfaceSunIntensity = source.surfaceSunIntensity;
+        look.surfaceHighlightIntensity = source.surfaceHighlightIntensity;
+        look.surfaceWaveStrength = source.surfaceWaveStrength;
+        look.surfaceVisibleDepth = source.surfaceVisibleDepth;
+        return look;
     }
 
     private static WaterLook WithParticlesAndRaysOf(WaterLook look, WaterLook source)
@@ -263,9 +314,47 @@ public class UnderwaterConfig : ScriptableObject
     [Min(0.01f)] public float rippleScale = 1.5f;
     [Min(0f)] public float rippleSpeed = 0.6f;
 
+    [Header("Surface from below")]
+    [Tooltip("Draws the water surface overhead: refracting window with sun, wave highlights, mirrored deep water " +
+             "outside the window. Off = only the soft window glow of the look-up view.")]
+    public bool surfaceEnabled = true;
+    [Tooltip("Height of the main swell in metres; the shorter components scale with it.")]
+    [Min(0f)] public float waveAmplitude = 0.12f;
+    [Tooltip("Wavelength of the main swell in metres. Waves have a fixed world size and are filtered with distance.")]
+    [Min(0.1f)] public float waveLength = 6f;
+    [Tooltip("Multiplies the deep-water wave speed (longer waves travel faster).")]
+    [Min(0f)] public float waveSpeed = 0.5f;
+    [Tooltip("Direction the main swell travels, degrees from +X towards +Z.")]
+    [Range(0f, 360f)] public float waveDirection = 30f;
+    [Tooltip("Width of the window edge (in sin² of the angle in air); wider = the edge frays more softly.")]
+    [Range(0.01f, 0.5f)] public float surfaceEdgeSoftness = 0.12f;
+    [Tooltip("Higher = smaller, more dazzling sun core.")]
+    [Range(100f, 20000f)] public float sunCoreSharpness = 4000f;
+    [Min(0f)] public float sunCoreIntensity = 30f;
+    [Range(2f, 500f)] public float sunGlowSharpness = 60f;
+    [Min(0f)] public float sunGlowIntensity = 2.5f;
+    [Tooltip("Contrast of the wave highlights; high = thin streaks only where the waves focus the most.")]
+    [Range(0.5f, 8f)] public float highlightSharpness = 2.5f;
+    [Tooltip("Faint radial rays around the sun.")]
+    public bool sunStreaks = true;
+    [Min(0f)] public float sunStreakIntensity = 0.35f;
+    [Range(4, 32)] public int sunStreakCount = 14;
+
     // Light from the whole sky enters the water inside this cone (critical angle for n = 1.333).
     public const float SnellWindowHalfAngle = 48.6f;
-    private const float WaterRefractiveIndex = 1.333f;
+    private const float WaterRefractiveIndex = UnderwaterSurfaceMath.WaterRefractiveIndex;
+
+    public UnderwaterSurfaceMath.WaveSettings Waves =>
+        new UnderwaterSurfaceMath.WaveSettings(waveAmplitude, waveLength, waveSpeed, waveDirection);
+
+    // Direction towards the sun in air (above the surface).
+    public Vector3 SunDirectionInAir()
+    {
+        float elevation = sunElevation * Mathf.Deg2Rad;
+        float azimuth = sunAzimuth * Mathf.Deg2Rad;
+        float horizontal = Mathf.Cos(elevation);
+        return new Vector3(horizontal * Mathf.Cos(azimuth), Mathf.Sin(elevation), horizontal * Mathf.Sin(azimuth));
+    }
 
     // Direction from the eye towards the sun as seen underwater: refraction pulls it towards the zenith.
     public Vector3 SunDirectionUnderwater()
@@ -359,8 +448,6 @@ public class UnderwaterConfig : ScriptableObject
     [Range(MarineSnowMath.MinGodRaySteps, MarineSnowMath.MaxGodRaySteps)] public int godRaySteps = 12;
     [Tooltip("The march ends here even when nothing is hit; also where the shafts have faded out.")]
     [Min(1f)] public float godRayMaxDistance = 40f;
-    [Tooltip("Spatial frequency of the shaft pattern on the surface, per metre; lower = wider shafts.")]
-    [Min(0.01f)] public float godRayScale = 0.35f;
 
     [Header("Wellness")]
     [Tooltip("At or below this score the water looks fully murky.")]
