@@ -1,0 +1,278 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd8ea5f0f3172f641923fd3e88fa2bfe, type: 3}
+  m_Name: InventoryTheme
+  m_EditorClassIdentifier: 
+  revision: 1
+  title:
+    font: {fileID: 11400000, guid: 69482c23710f5914e9c209494ff5e8cf, type: 2}
+    smallFont: {fileID: 0}
+    smallFontBelow: 0
+    sizeFactor: 1.05
+    color: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+    italic: 1
+    uppercase: 1
+    ignoreBold: 1
+    characterSpacing: 1
+    lineSpacing: -25
+  heading:
+    font: {fileID: 11400000, guid: 0d7bcf67baf7d5740a44cbf3f02fc971, type: 2}
+    smallFont: {fileID: 11400000, guid: 90c3be79326351945856d84facba573c, type: 2}
+    smallFontBelow: 22
+    sizeFactor: 1.12
+    color: {r: 0, g: 0, b: 0, a: 0}
+    italic: 0
+    uppercase: 1
+    ignoreBold: 1
+    characterSpacing: 4
+    lineSpacing: 0
+  body:
+    font: {fileID: 11400000, guid: f5b41f1b8c383c34b9c04bdcef6ba157, type: 2}
+    smallFont: {fileID: 0}
+    smallFontBelow: 0
+    sizeFactor: 1.12
+    color: {r: 0, g: 0, b: 0, a: 0}
+    italic: 0
+    uppercase: 0
+    ignoreBold: 0
+    characterSpacing: 0
+    lineSpacing: 0
+  caption:
+    font: {fileID: 11400000, guid: f5b41f1b8c383c34b9c04bdcef6ba157, type: 2}
+    smallFont: {fileID: 0}
+    smallFontBelow: 0
+    sizeFactor: 1.12
+    color: {r: 0, g: 0, b: 0, a: 0}
+    italic: 1
+    uppercase: 0
+    ignoreBold: 0
+    characterSpacing: 1
+    lineSpacing: 0
+  accent: {r: 1, g: 0.41960785, b: 0.6156863, a: 1}
+  progress: {r: 0.30588236, g: 0.8039216, b: 0.76862746, a: 1}
+  text: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 1}
+  textMuted: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.7019608}
+  inactive: {r: 0.53333336, g: 0.53333336, b: 0.53333336, a: 1}
+  bleached: {r: 0.9098039, g: 0.89411765, b: 0.84705883, a: 1}
+  brass: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 1}
+  deepTop: {r: 0.043137256, g: 0.22745098, b: 0.2901961, a: 0.9019608}
+  deepBottom: {r: 0.023529412, g: 0.1254902, b: 0.18039216, a: 0.9019608}
+  card: {r: 1, g: 1, b: 1, a: 0.05}
+  track: {r: 1, g: 1, b: 1, a: 0.1}
+  tabActive: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.2}
+  tabIdle: {r: 1, g: 1, b: 1, a: 0}
+  keyCap: {r: 0.023529412, g: 0.1254902, b: 0.18039216, a: 0.9490196}
+  worldShade: {r: 0, g: 0.03, b: 0.06, a: 0.7}
+  mapInk: {r: 0.3529412, g: 0.27450982, b: 0.1882353, a: 1}
+  mapInkFaded: {r: 0.3529412, g: 0.27450982, b: 0.1882353, a: 0.54901963}
+  mapInkDark: {r: 0.24313726, g: 0.18431373, b: 0.12156863, a: 1}
+  mapCoralInk: {r: 0.41960785, g: 0.2901961, b: 0.16470589, a: 0.9019608}
+  mapTrashInk: {r: 0.24313726, g: 0.18431373, b: 0.12156863, a: 0.9490196}
+  mapNote: {r: 0.7490196, g: 0.65882355, b: 0.47058824, a: 0.34901962}
+  mapKeyCap: {r: 0.23137255, g: 0.16470589, b: 0.101960786, a: 0.9019608}
+  mapKeyText: {r: 0.91764706, g: 0.85882354, b: 0.72156864, a: 1}
+  slotBackground: {r: 0.015686275, g: 0.08627451, b: 0.1254902, a: 0.8509804}
+  slotFrameColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.4}
+  slotFrameHover: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  badgeColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.9490196}
+  badgeTextColor: {r: 0.9607843, g: 0.9254902, b: 0.8392157, a: 1}
+  silhouetteTint: {r: 0, g: 0.03, b: 0.05, a: 0.9}
+  categoryIdle: {r: 1, g: 1, b: 1, a: 0.06}
+  categoryActive: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.2509804}
+  tooltipBackground: {r: 0.011764706, g: 0.07058824, b: 0.101960786, a: 0.9490196}
+  slotSize: 88
+  slotSpacing: 10
+  slotColumns: 5
+  slotIconPadding: 12
+  badgeHeight: 22
+  badgeFontSize: 14
+  categoryButtonSize: 52
+  dockWidth: 0.35
+  dockMargin: 16
+  contentPadding: 28
+  sectionSpacing: 18
+  rowHeight: 34
+  rowIconSize: 26
+  rowItemIconSize: 36
+  headerFontSize: 17
+  bodyFontSize: 20
+  frame: {fileID: 21300000, guid: 66aa376c62084f94b8c3b5599af32764, type: 3}
+  card9: {fileID: 21300000, guid: 7b82b54579d831248a9e814622a8186a, type: 3}
+  fill: {fileID: 21300000, guid: ff9dfdcb72691114ca5c68199a2714dc, type: 3}
+  keyCapSprite: {fileID: 21300000, guid: 58ab2f26f65daf648a9dd0b2d21a1a49, type: 3}
+  dividerLine: {fileID: 21300000, guid: c99ec98256741d84680a230f3cc4b086, type: 3}
+  dividerOrnament: {fileID: 21300000, guid: 80223480e692d3b40bdfc987620b93fc, type: 3}
+  kelp: {fileID: 21300000, guid: fe61aed52302cc049a38abf680ba44ce, type: 3}
+  bubble: {fileID: 21300000, guid: 254606c8a918e6c4b835c56adeb32e44, type: 3}
+  worldShadeSprite: {fileID: 21300000, guid: 5ec3aa15803e13642ad0c780de0899d6, type: 3}
+  panelGradient: {fileID: 21300000, guid: 3ee6d0c206bc4324aa14046e63f381e7, type: 3}
+  caustics: {fileID: 2800000, guid: db16d1ad706615c4b9222db5c536ac71, type: 3}
+  iconOverview: {fileID: 21300000, guid: a5cb4ba9742a57f4eafec6bb883c281b, type: 3}
+  iconReef: {fileID: 21300000, guid: 1d460959414ddde4ab68b224d2aad3fb, type: 3}
+  iconMap: {fileID: 21300000, guid: 470d7c58724c8df409b73e3aa1769bf9, type: 3}
+  iconQuestLog: {fileID: 21300000, guid: af6fc3f5b4aa828429d89a0e8c0f5ee4, type: 3}
+  iconCoral: {fileID: 21300000, guid: 1d460959414ddde4ab68b224d2aad3fb, type: 3}
+  iconUnlock: {fileID: 21300000, guid: fdbc1333d037929498f664cb4f35d8fc, type: 3}
+  iconQuest: {fileID: 21300000, guid: af6fc3f5b4aa828429d89a0e8c0f5ee4, type: 3}
+  iconCheck: {fileID: 21300000, guid: 447aefddd2a25374a8c25e51e5bc84f7, type: 3}
+  iconCollection: {fileID: 21300000, guid: 7cd43cc323b72354093c4ce128e69b34, type: 3}
+  iconCategoryAll: {fileID: 21300000, guid: 8fb47f73796638c429f70722df9be799, type: 3}
+  iconCategoryTrash: {fileID: 21300000, guid: e15bc6b629d44374595cdc9f59ab5456, type: 3}
+  slotBackgroundSprite: {fileID: 21300000, guid: c38d9bc53faef7746a0afeb36f25a09d, type: 3}
+  slotFrame: {fileID: 21300000, guid: c4fca02dd0b9b424583da83c6bea5ae4, type: 3}
+  badge: {fileID: 21300000, guid: 58776044530fd934e84dce3b05d33dfd, type: 3}
+  categoryDisc: {fileID: 21300000, guid: 21701d13dd5deee4db173c0c1b7b1a92, type: 3}
+  categoryRing: {fileID: 21300000, guid: e8651b9855059d941858798925d59d80, type: 3}
+  diamondOrnament: {fileID: 21300000, guid: c1015273f755b204eb54cdc6cf5a0c9d, type: 3}
+  iconExpand: {fileID: 21300000, guid: 2dceec0b2917eb24791ec9820459d688, type: 3}
+  dialogSpeakerColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  dialogTextColor: {r: 0.9607843, g: 0.93333334, b: 0.8745098, a: 1}
+  dialogOptionColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.6}
+  dialogOptionSelected: {r: 1, g: 0.9647059, b: 0.8784314, a: 1}
+  dialogOptionVisited: {r: 0.6039216, g: 0.5882353, b: 0.54901963, a: 0.6}
+  dialogDiamondColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.5019608}
+  dialogDiamondSelected: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  dialogShadowColor: {r: 0, g: 0.02, b: 0.04, a: 0.85}
+  dialogGradientColor: {r: 0, g: 0.03, b: 0.06, a: 0.75}
+  dialogLetterboxColor: {r: 0, g: 0.01, b: 0.02, a: 1}
+  dialogLetterboxHeight: 92
+  dialogGradientHeight: 360
+  dialogLineFontSize: 30
+  dialogSpeakerFontSize: 24
+  dialogOptionFontSize: 26
+  dialogOptionSpacing: 10
+  dialogDiamondSize: 16
+  dialogMargin: 96
+  dialogCharactersPerSecond: 45
+  dialogTransitionSeconds: 0.45
+  zoneBannerTitleColor: {r: 0.9607843, g: 0.93333334, b: 0.8745098, a: 1}
+  zoneBannerSubtitleColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.8}
+  zoneBannerOrnamentColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 0.9019608}
+  zoneBannerTop: 110
+  zoneBannerTitleFontSize: 40
+  zoneBannerSubtitleFontSize: 20
+  zoneBannerLetterSpacing: 10
+  zoneBannerDiamondSize: 22
+  notificationTiming:
+    fadeInSeconds: 0.25
+    fadeOutSeconds: 0.45
+    minHoldSeconds: 2.5
+    maxHoldSeconds: 7
+    secondsPerCharacter: 0.05
+    savedHintSeconds: 1.5
+  notificationWidth: 560
+  notificationMinWidth: 200
+  notificationGap: 14
+  notificationPadding: {x: 26, y: 14}
+  notificationTitleFontSize: 24
+  notificationDetailFontSize: 20
+  notificationSavedFontSize: 16
+  notificationSlideDistance: 16
+  notificationDiamondSize: 16
+  notificationBackground: {r: 1, g: 1, b: 1, a: 0.94}
+  notificationFrameColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.8156863}
+  notificationTitleColor: {r: 0.9607843, g: 0.93333334, b: 0.8745098, a: 1}
+  notificationDetailColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.9019608}
+  notificationInfoColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 1}
+  notificationQuestColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  notificationUnlockColor: {r: 1, g: 0.41960785, b: 0.6156863, a: 1}
+  notificationAnimalColor: {r: 0.49803922, g: 0.8901961, b: 0.8784314, a: 1}
+  notificationHabitatColor: {r: 0.6156863, g: 0.8784314, b: 0.47843137, a: 1}
+  compassBar: {fileID: 21300000, guid: 66cbce6e87ef87f47b5e55d82cfbf0d7, type: 3}
+  compassBarFrame: {fileID: 21300000, guid: 9752e1efe3b3ad9479cd28f29420476a, type: 3}
+  compassDot: {fileID: 21300000, guid: 10f03140c80efab4a96bf74259f7548e, type: 3}
+  compassTriangle: {fileID: 21300000, guid: 1af8968a737bb4242be657500578558d, type: 3}
+  compassQuestActive: {fileID: 21300000, guid: 19bf8121ab5e9234381fe01179dec3f2, type: 3}
+  compassQuestZone: {fileID: 21300000, guid: 8f64cdc13e6d74845a40334328bb32fb, type: 3}
+  compassWidth: 0.4
+  compassTop: 12
+  compassHeight: 34
+  compassLabelArea: 46
+  compassBarColor: {r: 0.023529412, g: 0.1254902, b: 0.18039216, a: 0.78431374}
+  compassFrameColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.8156863}
+  compassTickColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.54901963}
+  compassLetterColor: {r: 0.9607843, g: 0.93333334, b: 0.8745098, a: 1}
+  compassMinorLetterColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.7019608}
+  compassNorthColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  compassCenterColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 0.9019608}
+  compassTrashColor: {r: 0.49803922, g: 0.8901961, b: 0.8784314, a: 1}
+  compassQuestGiverColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  compassQuestActiveColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 1}
+  compassLabelColor: {r: 0.9607843, g: 0.93333334, b: 0.8745098, a: 0.9411765}
+  compassDistanceColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.8}
+  compassLetterFontSize: 20
+  compassMinorLetterFontSize: 14
+  compassLabelFontSize: 13
+  compassMarkerSize: 20
+  compassTrashSize: 9
+  compassTickHeight: 6
+  compassLongTickHeight: 11
+  compassRowOffset: 12
+  mapWindowSize: {x: 0.85, y: 0.85}
+  mapWindowSidebarWidth: 0.26
+  mapWindowBackdrop: {r: 0.003921569, g: 0.039215688, b: 0.0627451, a: 0.72156864}
+  mapWindowTitleFontSize: 30
+  mapZoneInk: {r: 0.3529412, g: 0.27450982, b: 0.1882353, a: 0.7019608}
+  mapZoneFontSize: 13
+  mapQuestZoneInk: {r: 0.65882355, g: 0.22745098, b: 0.17254902, a: 1}
+  mapQuestZoneScale: 1.3
+  tradeShortageColor: {r: 0.9098039, g: 0.5019608, b: 0.41568628, a: 1}
+  tradeRowSelected: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.14901961}
+  tradeButtonColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 0.9490196}
+  tradeButtonDisabled: {r: 1, g: 1, b: 1, a: 0.1}
+  tradeButtonText: {r: 0.023529412, g: 0.1254902, b: 0.18039216, a: 1}
+  tradeBackdrop: {r: 0, g: 0.03, b: 0.06, a: 0.55}
+  tradeWindowWidth: 920
+  tradeRowHeight: 84
+  tradeIconSize: 48
+  tradeArrowFontSize: 34
+  tradeTitleFontSize: 34
+  seedlingEmptyTint: {r: 0.35, g: 0.42, b: 0.48, a: 1}
+  decorBuildMargin: 32
+  decorBuildBarTint: {r: 1, g: 1, b: 1, a: 0.94}
+  decorBuildBarLine: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 0.9019608}
+  decorBuildBarLineHeight: 2
+  decorBuildBarPadding: 14
+  decorBuildPlaqueColor: {r: 0.023529412, g: 0.1254902, b: 0.18039216, a: 0.8784314}
+  decorBuildTitleFontSize: 34
+  decorBuildModeFontSize: 20
+  decorBuildModeColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 0.9019608}
+  decorBuildNameFontSize: 28
+  decorBuildDetailFontSize: 18
+  decorBuildHintColumns: 4
+  decorBuildHintRowHeight: 30
+  decorBuildHintFontSize: 17
+  decorBuildKeyFontSize: 15
+  decorBuildKeyHeight: 26
+  decorBuildSlotSize: 76
+  decorBuildSlotSpacing: 14
+  decorBuildSelectedScale: 1.15
+  decorBuildSelectedColor: {r: 0.9490196, g: 0.7607843, b: 0, a: 1}
+  decorBuildUnavailableTint: {r: 0.42, g: 0.48, b: 0.54, a: 0.55}
+  decorBuildCategoryWidth: 300
+  decorBuildCategoryFontSize: 20
+  decorBuildArrowSize: 16
+  decorBuildArrowColor: {r: 0.7882353, g: 0.7058824, b: 0.5411765, a: 1}
+  decorBuildEditStripAlpha: 0.4
+  decorBuildStatusFontSize: 24
+  decorBuildStatusSeconds: 2.5
+  decorBuildFadeSeconds: 0.25
+  causticsEnabled: 1
+  causticsAlpha: 0.07
+  causticsSpeed: {x: 0.012, y: 0.007}
+  causticsTileSize: 320
+  bubblesEnabled: 1
+  maxBubbles: 10
+  bubbleSpawnInterval: {x: 0.4, y: 1.4}
+  bubbleSize: {x: 8, y: 20}
+  bubbleRiseSpeed: {x: 40, y: 90}
+  bubbleAlpha: 0.45

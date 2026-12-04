@@ -1,0 +1,31 @@
+fileFormatVersion: 2
+guid: 43bd44f13cdb6424493707f456dd59bd
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Archivo Narrow
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: 96be1607b15bdeb45a5b4f8007cab720, type: 3}
+  - {fileID: 12800000, guid: 5604fcd0b858ab94caf52632d3af3fee, type: 3}
+  - {fileID: 12800000, guid: ffed68ad6ab2ac9498a118dbe51bd95e, type: 3}
+  - {fileID: 12800000, guid: 6000b23bd71dc0a41ab355ce770ff9ca, type: 3}
+  - {fileID: 12800000, guid: a4183ee7783b52343abe88dca11b951a, type: 3}
+  - {fileID: 12800000, guid: aa991aa63a928244ca7774a9dc49011f, type: 3}
+  - {fileID: 12800000, guid: 77c74e918a789d64f9185c10431cfcb2, type: 3}
+  - {fileID: 12800000, guid: 5fb9f2c2e0df1b64c99127c3d311d38e, type: 3}
+  - {fileID: 12800000, guid: a82187a7ec949e844bddea44e6d03557, type: 3}
+  - {fileID: 12800000, guid: 04a30d4509d4add4f8096eaa58a54e07, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b867b648c46148a44b6dea1f425c9c7d, type: 3}
+  m_Name: TrashSpawnConfig
+  m_EditorClassIdentifier: 
+  placement:
+    minPlayerDistance: 15
+    heightAboveGroundMin: 3
+    heightAboveGroundMax: 8
+    edgeMarginFraction: 0.05
+    litteredZoneBias: 1
+    maxAttempts: 48
+  sorts:
+  - trashId: becher
+    weight: 3
+    prefabs:
+    - {fileID: 8616985012983907583, guid: e849c7208f8e7c74a80d4dffee215edd, type: 3}
+  - trashId: strohhalm
+    weight: 3
+    prefabs:
+    - {fileID: 14235052177435419, guid: 9991ccd898b10c241b24a3ebc4129d72, type: 3}
+  - trashId: random
+    weight: 3
+    prefabs:
+    - {fileID: 910651138313706653, guid: 9b085d8b510961c43b7cadfd5b1a69ec, type: 3}
+  - trashId: fass
+    weight: 2
+    prefabs:
+    - {fileID: 1220916284279760, guid: cee0ef9fade4b0b438f01cbd8957fa2c, type: 3}
+    - {fileID: 1485358983778966, guid: adc069939e3053945b1dd5cd5dc1d00a, type: 3}
+    - {fileID: 1051367898259052, guid: 7c26b2ca704f3814f98b2016500b4b11, type: 3}
+    - {fileID: 1243032976594276, guid: f9b7a2f7c1ccad94cbfc02ee2ab0ec62, type: 3}
+    - {fileID: 1164654804115168, guid: bce0dff89c2e3ed44906dafdcd1fa25d, type: 3}
+    - {fileID: 1017822849779374, guid: 65ba935e008980641ac4a380202a638c, type: 3}
+    - {fileID: 1948453244584942, guid: 2f77f20b52c4a0545bbba99574ad1240, type: 3}
+    - {fileID: 1927734015798164, guid: 5a7a8b15e61ac7c4594cf5fb1ecea8da, type: 3}
+  - trashId: absperrung
+    weight: 1
+    prefabs:
+    - {fileID: 157148, guid: e013b60eb0eec284ba3dce713b6ebf9b, type: 3}
+    - {fileID: 193526, guid: a8da0069ca32b8e4c93afdca28905e9f, type: 3}
+  - trashId: pylon
+    weight: 1
+    prefabs:
+    - {fileID: 125202, guid: db858489e2ba863419c1578fb28da656, type: 3}
+  - trashId: stuhl
+    weight: 1
+    prefabs:
+    - {fileID: 4701845291282582801, guid: 448ec38848a1f06489dbc505e1161691, type: 3}
+    - {fileID: 4701845291282582801, guid: be0ed724826f70c4e8c6b337d43a5e26, type: 3}
+    - {fileID: 4701845291282582801, guid: 7ae015a719cf5a94ab945f3d48e9fd50, type: 3}
+    - {fileID: 4701845291282582801, guid: 5c68e2c61360b7645af6e704205aedef, type: 3}
+  - trashId: tisch
+    weight: 0.7
+    prefabs:
+    - {fileID: 5078100488486745579, guid: f2522a79b192f2a458a7240bab2c28da, type: 3}
+    - {fileID: 5078100488486745579, guid: 2b59bf252937b00408c49112f5cf74f4, type: 3}
+    - {fileID: 5078100488486745579, guid: 1b9536381c9c24045a065b5a29cbb5ff, type: 3}

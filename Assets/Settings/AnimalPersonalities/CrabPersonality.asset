@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b8058bb0f88bf540b8aebe3fb6992ed, type: 3}
+  m_Name: CrabPersonality
+  m_EditorClassIdentifier: 
+  animalType: 0
+  speakerName: Krabbe Kalle
+  tone: "Knapp und praktisch: kurze S\xE4tze, kein Drumherum."
+  situations:
+  - situation: 0
+    lines:
+    - He, du! Kurz Zeit?
+    - Gut, dass du kommst. Ich hab was.
+    - Du schon wieder. Passt gut.
+    - "Halt mal an. Arbeit f\xFCr dich."
+  - situation: 1
+    lines:
+    - "\u201E{zone}\u201C ist zugem\xFCllt. {amount} Teile, raus damit."
+    - "In \u201E{zone}\u201C liegt M\xFCll rum. Sammel {amount} St\xFCck ein, dann
+      ist Ruhe."
+    - "Mein Revier ist \u201E{zone}\u201C. Da liegt jetzt Zeug, das nicht hingeh\xF6rt.
+      {amount} St\xFCck."
+    - "Kurz und knapp: \u201E{zone}\u201C, {amount} Teile M\xFCll. Machst du das?"
+  - situation: 2
+    lines:
+    - "{trash}. \xDCberall {trash}. Bring {amount} St\xFCck weg."
+    - "Die Str\xF6mung hat {trash} angeschwemmt. {amount}\xD7 einsammeln, bitte."
+    - "Ich stolpere dauernd \xFCber {trash}. {amount} St\xFCck, dann reden wir weiter."
+  - situation: 3
+    lines:
+    - Gibt {reward}. Fair, oder?
+    - '{reward}. Mehr hab ich nicht, mehr brauchst du nicht.'
+    - "F\xFCr dich: {reward}. Abgemacht?"
+  - situation: 4
+    lines:
+    - "\u201E{zone}\u201C. {geology}, rund {depth} m tief. Nicht zu verfehlen."
+    - "Schwimm nach \u201E{zone}\u201C \u2013 {geology}, etwa {depth} m. Steht auf
+      der Karte."
+    - "\u201E{zone}\u201C, {depth} m runter. {geology}. Du findest es."
+  - situation: 5
+    lines:
+    - Gut. Ich warte hier.
+    - Abgemacht. Beeil dich.
+    - Prima. Und lass nichts liegen.
+  - situation: 6
+    lines:
+    - Auch gut. Frag ich wen anders.
+    - "Schade. Dann eben sp\xE4ter."
+    - "Na sch\xF6n. Der M\xFCll l\xE4uft nicht weg."
+  - situation: 7
+    lines:
+    - '{progress} von {amount}. Noch {remaining}.'
+    - "L\xE4uft. {progress}/{amount}."
+    - "Noch {remaining} St\xFCck. Nicht nachlassen."
+  - situation: 8
+    lines:
+    - Sauber. Hier, {reward}.
+    - "Gute Arbeit. {reward} geh\xF6rt dir."
+    - Danke. Ehrlich. Nimm {reward}.

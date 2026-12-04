@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b8058bb0f88bf540b8aebe3fb6992ed, type: 3}
+  m_Name: TurtlePersonality
+  m_EditorClassIdentifier: 
+  animalType: 1
+  speakerName: "Schildkr\xF6te Selma"
+  tone: 'Weise und ruhig: langsam, bildhaft, geduldig.'
+  situations:
+  - situation: 0
+    lines:
+    - Ah, da bist du. Bleib einen Moment bei mir.
+    - Langsam, kleiner Schwimmer. Ich habe auf dich gewartet.
+    - "Die Str\xF6mung hat dich zu mir getragen. Das ist gut."
+    - "Hundert Jahre schwimme ich schon hier. H\xF6r mir kurz zu."
+  - situation: 1
+    lines:
+    - "In \u201E{zone}\u201C sammelt sich der M\xFCll der Menschen. {amount} Teile
+      \u2013 das Riff erstickt daran."
+    - "Heute bin ich an \u201E{zone}\u201C vorbeigezogen. {amount} St\xFCck M\xFCll
+      liegen dort, wo fr\xFCher Seegras wuchs."
+    - "\u201E{zone}\u201C braucht Hilfe. Wenn du {amount} Teile forttr\xE4gst, kann
+      es wieder atmen."
+  - situation: 2
+    lines:
+    - "So viel {trash} habe ich lange nicht gesehen. Sammle {amount} St\xFCck, bevor
+      die Str\xF6mung es weitertr\xE4gt."
+    - "Die See bringt uns {trash}, immer mehr. {amount} St\xFCck w\xE4ren ein Anfang."
+    - "Manche Tiere halten {trash} f\xFCr Futter. Sammle {amount}, und du rettest
+      mehr Leben, als du ahnst."
+  - situation: 3
+    lines:
+    - Ich gebe dir {reward}. Pflanze sie mit Geduld.
+    - "{reward} \u2013 aus meinem Garten. Sie wachsen langsam, aber sie wachsen."
+    - "F\xFCr deine M\xFChe: {reward}. Das Riff vergisst nicht, wer ihm hilft."
+  - situation: 4
+    lines:
+    - "\u201E{zone}\u201C liegt dort, wo das Wasser {depth} Meter tief ist. {geology}.
+      Die Karte zeigt dir den Weg."
+    - "Suche \u201E{zone}\u201C \u2013 {geology}, etwa {depth} Meter unter der Oberfl\xE4che."
+    - "Folge dem Grund bis \u201E{zone}\u201C. {geology}, rund {depth} Meter tief.
+      Du wirst es sp\xFCren."
+  - situation: 5
+    lines:
+    - Danke. Nimm dir Zeit, aber vergiss es nicht.
+    - Ich wusste, dass du ja sagst.
+    - Gut. Das Meer wird es dir danken.
+  - situation: 6
+    lines:
+    - "Jede Str\xF6mung hat ihre Zeit. Komm wieder, wenn du bereit bist."
+    - "Ich verstehe. Auch Schildkr\xF6ten tun nicht alles auf einmal."
+    - Dann ein andermal. Ich bin geduldig.
+  - situation: 7
+    lines:
+    - '{progress} von {amount}. Ein Stein nach dem anderen.'
+    - Du hast schon {progress}. Noch {remaining}, dann ist es geschafft.
+    - Geduld. {remaining} fehlen noch.
+  - situation: 8
+    lines:
+    - "Du hast es geschafft. Hier, {reward} \u2013 m\xF6ge es wachsen."
+    - Ich sehe den Grund wieder. Danke. Nimm {reward}.
+    - "So beginnt Heilung. {reward} geh\xF6rt dir."

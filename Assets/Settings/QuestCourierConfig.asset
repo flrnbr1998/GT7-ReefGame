@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd798df00140eb842b7c14107da67068, type: 3}
+  m_Name: QuestCourierConfig
+  m_EditorClassIdentifier: 
+  approachStartRange: 45
+  giveUpSeconds: 45
+  giveUpDistance: 60
+  talkReachMargin: 3
+  thanksNearDistance: 20
+  speechSeconds: 6
+  profiles:
+  - animal: 0
+    holdDistance: 1.2
+    holdPerSize: 1
+    approachSpeed: 1.5
+    circleWhenArrived: 0
+  - animal: 1
+    holdDistance: 2
+    holdPerSize: 1.2
+    approachSpeed: 1.2
+    circleWhenArrived: 0
+  - animal: 2
+    holdDistance: 3
+    holdPerSize: 1.2
+    approachSpeed: 0.8
+    circleWhenArrived: 1
+  - animal: 3
+    holdDistance: 5
+    holdPerSize: 1.3
+    approachSpeed: 0.6
+    circleWhenArrived: 0

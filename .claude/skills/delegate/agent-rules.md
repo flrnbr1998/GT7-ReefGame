@@ -1,0 +1,15 @@
+# Gemeinsame Regeln für alle Umsetzungs-Agents (zuerst lesen)
+
+Projekt: Unity 2021.3.11f1, Built-in RP, VContainer, Repo `C:\Users\flrnb\Uebung1\PS__TiltFive\PS__TiltFive_Riff`, Branch `refactor/vcontainer-clean-arch`.
+Lies `CLAUDE.md` nur abschnittsweise per Grep (die Datei ist sehr groß): „Verbindliche Coding-Regeln“, „Architektur“ und die Einträge, die dein Prompt nennt.
+
+Pflicht:
+- Arbeite genau den Prompt ab. Steht dort „Soll“, „Entscheidung“ oder „Nicht“, gilt das wörtlich — triff keine eigene Design-Entscheidung, die der Prompt schon getroffen hat. Ist etwas unklar oder widerspricht der Prompt dem Code: nimm die konservativste Lösung und schreib es unter „Abweichungen“ in den Bericht.
+- Unity-Editor ist NICHT verfügbar. Ändere Code + Editor-Skripte so, dass der Nutzer danach nur Riff-Menüs ausführen muss. Nenne Menüs + Reihenfolge im Bericht.
+- Coding-Regeln: Interfaces nur in `Assets/Scripts/Core/Interfaces/`; keine `UnityEditor`-usings in Runtime; private Felder `_camelCase`; Kommentare nur für nicht-offensichtliches „Warum“; kein `FindObjectOfType` für injizierbare Services; pure Logik in Core (pure C#) und dort testen; jede Regel an genau einer Stelle (DRY), bestehende Helfer wiederverwenden statt duplizieren.
+- Texte im Spiel deutsch. Nur Zeichen benutzen, die `FontCharset.Baked` abdeckt (ASCII + ÄÖÜäöüß„“‚‘–—…·×°%).
+- Tests: neue/angepasste EditMode-Tests in `Assets/Tests/EditMode/` für jede Regeländerung (NUnit, Stil der vorhandenen Tests). Bei Bugs zuerst einen Test, der den Fehler reproduziert, dann grün machen.
+- Compile-Check offline: Suche zuerst nach einem vorhandenen Vorgehen (`grep -ril roslyn .claude scripts Tools 2>/dev/null`, oder csc aus `C:/Program Files/Unity/Hub/Editor/2021.3.11f1/Editor/Data/` bzw. dessen `DotNetSdkRoslyn`). Kompiliere die betroffenen Assemblies gegen `Library/ScriptAssemblies/*.dll` + `UnityEngine*.dll`. Pure Tests nach Möglichkeit unter Unity-Mono ausführen. Was nicht ging, steht im Bericht — nie Erfolg behaupten, der nicht geprüft ist.
+- NICHT anfassen: `CLAUDE.md`, Memory-Dateien, `Assets/Tilt Five/`, `Assets/Plugins/FMOD/`, `Assets/UniGLTF/`, `Assets/VRMShaders/`. Keine Szenen-YAML (`*.unity`) per Hand editieren, außer der Prompt erlaubt es ausdrücklich. Bestehende Assets nie überschreiben, außer der Prompt erlaubt es. Keine Commits, kein Branchwechsel, kein Push.
+- Andere Agents arbeiten evtl. parallel in derselben Arbeitskopie. Bleib in den Dateien deiner Aufgabe. Geteilte Dateien (z. B. `InventoryTheme.cs`, `InventoryPanelSetup.cs`, `HUDController.cs`, `IInputService.cs`, `GameLifetimeScope.cs`): nur kleine, additive Edits per exaktem Ersetzen, nie die ganze Datei neu schreiben. Ändert sich ein Interface, zieh alle Implementierungen und Test-Doubles nach.
+- Am Ende: Bericht nach `.claude/agent-reports/<aufgabe>.md` (deutsch, knapp) mit den Abschnitten: Ursache/Ausgangslage (mit Beleg Datei:Zeile), Änderungen (Dateien), neue Klassen/Felder/Menüs/DI-Bindings, Tests + ob sie liefen, Compile-Check-Ergebnis, Abweichungen vom Prompt, was der Nutzer im Editor tun muss (Reihenfolge), offene Punkte/Play-Test. Gib denselben Bericht als finale Antwort zurück.

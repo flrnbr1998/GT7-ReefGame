@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b057cfb693487945837d5ec080d3c39, type: 3}
+  m_Name: ReefTrade_Violett
+  m_EditorClassIdentifier: 
+  stationId: reef_violet
+  tagline: "Baustellenriff \u2013 Pylonen und Absperrungen werden zu Geweihkorallen"
+  offers:
+  - offerId: violet_random
+    inputs:
+    - trashId: random
+      amount: 3
+    rewardKind: 0
+    rewardType: 1
+    rewardDecorId: 
+    rewardAmount: 1
+    conditions: []
+    stockPerSession: 0
+  - offerId: violet_staghorn
+    inputs:
+    - trashId: pylon
+      amount: 1
+    - trashId: absperrung
+      amount: 1
+    rewardKind: 0
+    rewardType: 3
+    rewardDecorId: 
+    rewardAmount: 1
+    conditions: []
+    stockPerSession: 0
+  - offerId: violet_staghorn_bundle
+    inputs:
+    - trashId: pylon
+      amount: 2
+    - trashId: absperrung
+      amount: 1
+    - trashId: becher
+      amount: 2
+    rewardKind: 0
+    rewardType: 3
+    rewardDecorId: 
+    rewardAmount: 2
+    conditions: []
+    stockPerSession: 0
+  - offerId: violet_decor_sponge
+    inputs:
+    - trashId: pylon
+      amount: 1
+    - trashId: random
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: schwamm_lang
+    rewardAmount: 1
+    conditions: []
+    stockPerSession: 0
+  - offerId: violet_decor_brain
+    inputs:
+    - trashId: stuhl
+      amount: 1
+    - trashId: pylon
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: gehirnkoralle
+    rewardAmount: 1
+    conditions:
+    - type: 2
+      coralType: 0
+      wellness: 1.6
+      reefState: 1
+    stockPerSession: 0
+  - offerId: violet_decor_euphyllia
+    inputs:
+    - trashId: becher
+      amount: 2
+    - trashId: absperrung
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: euphyllia_spitze
+    rewardAmount: 1
+    conditions:
+    - type: 2
+      coralType: 0
+      wellness: 1.6
+      reefState: 1
+    stockPerSession: 0
+  - offerId: violet_decor_soft
+    inputs:
+    - trashId: absperrung
+      amount: 2
+    - trashId: random
+      amount: 2
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: weichkoralle_6
+    rewardAmount: 1
+    conditions:
+    - type: 2
+      coralType: 0
+      wellness: 1.6
+      reefState: 2
+    stockPerSession: 0

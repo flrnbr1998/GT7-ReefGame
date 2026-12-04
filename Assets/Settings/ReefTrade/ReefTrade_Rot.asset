@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b057cfb693487945837d5ec080d3c39, type: 3}
+  m_Name: ReefTrade_Rot
+  m_EditorClassIdentifier: 
+  stationId: reef_red
+  tagline: "Prestige \u2013 teuer, selten, nur f\xFCr ein gesundes Riff"
+  offers:
+  - offerId: red_coral
+    inputs:
+    - trashId: fass
+      amount: 3
+    - trashId: tisch
+      amount: 1
+    - trashId: stuhl
+      amount: 1
+    rewardKind: 0
+    rewardType: 4
+    rewardDecorId: 
+    rewardAmount: 1
+    conditions:
+    - type: 1
+      coralType: 0
+      wellness: 1.6
+      reefState: 1
+    stockPerSession: 3
+  - offerId: red_coral_rare
+    inputs:
+    - trashId: random
+      amount: 4
+    - trashId: fass
+      amount: 2
+    - trashId: pylon
+      amount: 2
+    rewardKind: 0
+    rewardType: 4
+    rewardDecorId: 
+    rewardAmount: 1
+    conditions:
+    - type: 1
+      coralType: 0
+      wellness: 1.6
+      reefState: 1
+    stockPerSession: 2
+  - offerId: red_decor_ivory
+    inputs:
+    - trashId: random
+      amount: 2
+    - trashId: tisch
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: elfenbeinbusch
+    rewardAmount: 1
+    conditions:
+    - type: 2
+      coralType: 0
+      wellness: 1.6
+      reefState: 1
+    stockPerSession: 0
+  - offerId: red_decor_soft_1
+    inputs:
+    - trashId: stuhl
+      amount: 1
+    - trashId: tisch
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: weichkoralle_1
+    rewardAmount: 1
+    conditions:
+    - type: 2
+      coralType: 0
+      wellness: 1.6
+      reefState: 2
+    stockPerSession: 0
+  - offerId: red_decor_soft_2
+    inputs:
+    - trashId: absperrung
+      amount: 2
+    - trashId: becher
+      amount: 1
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: weichkoralle_2
+    rewardAmount: 1
+    conditions:
+    - type: 2
+      coralType: 0
+      wellness: 1.6
+      reefState: 2
+    stockPerSession: 0
+  - offerId: red_decor_soft_3
+    inputs:
+    - trashId: pylon
+      amount: 2
+    - trashId: strohhalm
+      amount: 2
+    rewardKind: 1
+    rewardType: 0
+    rewardDecorId: weichkoralle_3
+    rewardAmount: 1
+    conditions:
+    - type: 2
+      coralType: 0
+      wellness: 1.6
+      reefState: 2
+    stockPerSession: 0

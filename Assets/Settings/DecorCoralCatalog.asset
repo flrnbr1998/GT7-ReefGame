@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ce8a9c9a86004544b3258302b988093, type: 3}
+  m_Name: DecorCoralCatalog
+  m_EditorClassIdentifier: 
+  entries:
+  - id: pilzkoralle
+    displayName: Pilzkoralle
+    prefab: {fileID: 4547108622740076088, guid: 28eac4ff0ba30f945997811242266d43, type: 3}
+    icon: {fileID: 21300000, guid: 3cfd3414479903c44a6e072b85329179, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Steinkorallen
+  - id: euphyllia_klein
+    displayName: Kleine Euphyllia
+    prefab: {fileID: 3615580652759302101, guid: 1b72f2ad90f4e0e40912828c674365bd, type: 3}
+    icon: {fileID: 21300000, guid: 59a2a6b28b88dc748b414291a9d21407, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Steinkorallen
+  - id: euphyllia_spitze
+    displayName: Euphyllia-Spitze
+    prefab: {fileID: 3283932645517123470, guid: 30e7ddd9444e6024fa042dbacddbb0f7, type: 3}
+    icon: {fileID: 21300000, guid: 58c12e467ca4d694d88f2cd3d4d2d559, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Steinkorallen
+  - id: schwamm_lang
+    displayName: Langer Schwamm
+    prefab: {fileID: 8950673147360499473, guid: db8f5bff79dcea04fab8df734db49a25, type: 3}
+    icon: {fileID: 21300000, guid: fed4c72fc7b495242bfd40dd57e85bc5, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: "Schw\xE4mme & F\xE4cher"
+  - id: schwamm_kurz
+    displayName: Kurzer Schwamm
+    prefab: {fileID: 5412199157232664970, guid: 22fda42d3d25fb04b9ea8cbfc99546b9, type: 3}
+    icon: {fileID: 21300000, guid: 786151620f92a604da80ca3d85b91112, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: "Schw\xE4mme & F\xE4cher"
+  - id: gehirnkoralle
+    displayName: Gehirnkoralle
+    prefab: {fileID: 4388838418595184454, guid: 3569649180eda684cba9ad8b76344232, type: 3}
+    icon: {fileID: 21300000, guid: cb599cc266bf6394382dbaba402a1023, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Steinkorallen
+  - id: plattenkoralle
+    displayName: Plattenkoralle
+    prefab: {fileID: 8079647885569241252, guid: d63e5883761bc0d44a07a09e6cc32e1f, type: 3}
+    icon: {fileID: 21300000, guid: b6714af4bdc718b4f87d2696aea12935, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Steinkorallen
+  - id: elfenbeinbusch
+    displayName: Elfenbeinbusch
+    prefab: {fileID: 6595335311664905397, guid: a9a1b218252f00f47a28a2a7b5ada9c9, type: 3}
+    icon: {fileID: 21300000, guid: f4c8f278700f2c44596037b6cb7c8eb8, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Steinkorallen
+  - id: weichkoralle_1
+    displayName: Weichkoralle I
+    prefab: {fileID: 4267652041163746493, guid: 8c57228cdca097e4c9454ea40eef8344, type: 3}
+    icon: {fileID: 21300000, guid: 0f8ee3d93ed87364989af981653da791, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Weichkorallen
+  - id: weichkoralle_2
+    displayName: Weichkoralle II
+    prefab: {fileID: 351459984531038493, guid: 5607487adecc7514781e278f36a75c41, type: 3}
+    icon: {fileID: 21300000, guid: 45ec6028aa76ad54d8211f2a46c42cf5, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Weichkorallen
+  - id: weichkoralle_3
+    displayName: Weichkoralle III
+    prefab: {fileID: 1984433619566973962, guid: e69d3e3293015d3439970a5297be5966, type: 3}
+    icon: {fileID: 21300000, guid: 6502d19756eaf3a4da901d6d4c94c78d, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Weichkorallen
+  - id: weichkoralle_4
+    displayName: Weichkoralle IV
+    prefab: {fileID: 5169625519090683461, guid: 790e41070976aea4a88bf96ed5967c8e, type: 3}
+    icon: {fileID: 21300000, guid: 372e34b6db435984088b2577171e24f6, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Weichkorallen
+  - id: weichkoralle_5
+    displayName: Weichkoralle V
+    prefab: {fileID: 1227092562594026343, guid: 1438dd2c794510747b6994e0b38c9adc, type: 3}
+    icon: {fileID: 21300000, guid: 145df73e3773c1c4aaa7e0206ef69ba2, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Weichkorallen
+  - id: weichkoralle_6
+    displayName: Weichkoralle VI
+    prefab: {fileID: 4518207962065542247, guid: 4f3a87d2fe0f9ae42bf469649c861884, type: 3}
+    icon: {fileID: 21300000, guid: b8b19c43c54bead46ac327f5bec470e6, type: 3}
+    minScale: 0.5
+    maxScale: 10
+    category: Weichkorallen

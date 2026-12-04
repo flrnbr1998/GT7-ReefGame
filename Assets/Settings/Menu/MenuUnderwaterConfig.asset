@@ -1,0 +1,151 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6853adad4e88cba4784a0153facf097d, type: 3}
+  m_Name: MenuUnderwaterConfig
+  m_EditorClassIdentifier: 
+  lookRevision: 4
+  absorptionEnabled: 1
+  murky:
+    extinction: {x: 0.02, y: 0.02, z: 0.01}
+    scatterColor: {r: 0.12, g: 0.17, b: 0.1, a: 1}
+    causticsIntensity: 0.35
+    causticsColor: {r: 0.6, g: 0.85, b: 0.65, a: 1}
+    causticsScale: 1.1
+    causticsLineWidth: 0.225
+    causticsSharpness: 3.55
+    causticsDistortion: 0.35
+    causticsSpeed: 0.1
+    gradingGain: {x: 0.9, y: 1, z: 0.82}
+    gradingContrast: 0.85
+    gradingSaturation: 0.55
+    gradingGamma: {x: 1, y: 1, z: 1}
+    gradingLift: {r: 0.012, g: 0.02, b: 0.01, a: 1}
+    vignetteIntensity: 0.45
+    vignetteRadius: 0.5
+    vignetteSoftness: 0.8
+    vignetteColor: {r: 0.004, g: 0.008, b: 0.004, a: 1}
+    snowDensity: 1
+    snowSize: 0.035
+    flakeDensity: 1
+    flakeSize: 0.16
+    particleColor: {r: 0.42, g: 0.4, b: 0.24, a: 1}
+    particleBrightness: 0.55
+    particleSparkle: 0
+    godRayIntensity: 3
+    godRayLength: 10
+    godRaySharpness: 1.2
+    surfaceSkyColor: {r: 0.3, g: 0.46, b: 0.3, a: 1}
+    surfaceReflectionTint: {r: 0.55, g: 0.7, b: 0.45, a: 1}
+    surfaceSunIntensity: 0.15
+    surfaceHighlightIntensity: 0.5
+    surfaceWaveStrength: 0.6
+    surfaceVisibleDepth: 40
+  clear:
+    extinction: {x: 0, y: 0.01, z: -0.02}
+    scatterColor: {r: 0.12, g: 0.17, b: 0.19, a: 1}
+    causticsIntensity: 2.2
+    causticsColor: {r: 0.75, g: 1, b: 1, a: 1}
+    causticsScale: 0.9
+    causticsLineWidth: 0.22
+    causticsSharpness: 3.5
+    causticsDistortion: 0.25
+    causticsSpeed: 0.12
+    gradingGain: {x: 0.85, y: 1, z: 1.05}
+    gradingContrast: 1.1
+    gradingSaturation: 0.7
+    gradingGamma: {x: 1, y: 1, z: 1}
+    gradingLift: {r: 0.006, g: 0.018, b: 0.026, a: 1}
+    vignetteIntensity: 0.55
+    vignetteRadius: 0.55
+    vignetteSoftness: 0.75
+    vignetteColor: {r: 0.002, g: 0.008, b: 0.012, a: 1}
+    snowDensity: 0.35
+    snowSize: 0.018
+    flakeDensity: 0.2
+    flakeSize: 0.08
+    particleColor: {r: 0.8, g: 0.92, b: 1, a: 1}
+    particleBrightness: 1.1
+    particleSparkle: 0.8
+    godRayIntensity: 0.6
+    godRayLength: 35
+    godRaySharpness: 4
+    surfaceSkyColor: {r: 0.4, g: 0.95, b: 1.05, a: 1}
+    surfaceReflectionTint: {r: 0.35, g: 0.75, b: 0.85, a: 1}
+    surfaceSunIntensity: 1
+    surfaceHighlightIntensity: 2.5
+    surfaceWaveStrength: 1
+    surfaceVisibleDepth: 70
+  farFadeStart: 0.764
+  surfaceHeight: 14
+  depthAttenuation: {x: 0.035, y: 0.014, z: 0.008}
+  depthDarkening: 0.6
+  lookUpEnabled: 1
+  sunElevation: 60
+  sunAzimuth: 35
+  surfaceLightColor: {r: 1, g: 0.98, b: 0.92, a: 1}
+  surfaceLightIntensity: 3
+  windowSoftness: 14
+  sunHaloSharpness: 33.7
+  sunHaloIntensity: 0.8
+  nadirBrightness: 0.35
+  rippleStrength: 0.25
+  rippleScale: 1.5
+  rippleSpeed: 0.6
+  surfaceEnabled: 1
+  waveAmplitude: 0.12
+  waveLength: 6
+  waveSpeed: 0.5
+  waveDirection: 30
+  surfaceEdgeSoftness: 0.12
+  sunCoreSharpness: 4000
+  sunCoreIntensity: 30
+  sunGlowSharpness: 60
+  sunGlowIntensity: 2.5
+  highlightSharpness: 2.5
+  sunStreaks: 1
+  sunStreakIntensity: 0.35
+  sunStreakCount: 14
+  causticsEnabled: 1
+  causticsTexture: {fileID: 2800000, guid: 84c97969b53adbe449d0a5ecac37c142, type: 3}
+  causticsCellsPerTile: 8
+  causticsLayerScale: 0.93
+  causticsDistortionFrequency: 0.6
+  causticsChromaticSplit: 0.003
+  causticsNormalBias: 0.45
+  causticsAdditive: 0.4
+  causticsDepthFade: 0.015
+  causticsFadeStart: 15
+  causticsFadeEnd: 25
+  gradingContrastPivot: 0.06
+  distanceBlurEnabled: 1
+  distanceBlurStart: 12
+  distanceBlurEnd: 35
+  distanceBlurStrength: 0.251
+  distanceBlurRadius: 0.87
+  particlesEnabled: 1
+  snowMaxParticles: 2500
+  flakeMaxParticles: 160
+  particleVolume: {x: 30, y: 20, z: 30}
+  particleNearFadeStart: 0.4
+  particleNearFadeEnd: 2
+  particleSinkSpeed: 0.03
+  particleCurrent: {x: 0.05, y: 0, z: 0.02}
+  particleWander: 0.35
+  particleSunGlow: 1.5
+  particleSunGlowSharpness: 6
+  godRaysEnabled: 1
+  godRayIntensity: 1
+  godRaySteps: 12
+  godRayMaxDistance: 40
+  murkyAtScore: 0.6
+  clearAtScore: 1.6
+  clarityBlendTime: 3

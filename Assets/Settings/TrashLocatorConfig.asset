@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd4cbf51eaf340c43911ff18366d3694, type: 3}
+  m_Name: TrashLocatorConfig
+  m_EditorClassIdentifier: 
+  effectPrefab: {fileID: 3343611239273743042, guid: 122a44146f2320a4680d47cd86c4c62f, type: 3}
+  settings:
+    nearDistance: 6
+    farDistance: 40
+    distanceHysteresis: 2
+    checkInterval: 0.3
+    nearEmission: 0.35
+    midEmission: 1
+    nearIntensity: 0.55
+    midIntensity: 1
+    midSizeBoost: 1.4
+    referenceSize: 1
+    minSizeScale: 0.4
+    maxSizeScale: 2.5
+    topOffset: 0.05
+    murkyBrightness: 1.4

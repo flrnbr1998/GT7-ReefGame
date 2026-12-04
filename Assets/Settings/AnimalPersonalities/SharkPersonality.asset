@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b8058bb0f88bf540b8aebe3fb6992ed, type: 3}
+  m_Name: SharkPersonality
+  m_EditorClassIdentifier: 
+  animalType: 3
+  speakerName: Hai Henrik
+  tone: "Grummelig, aber auf seine Art f\xFCrsorglich."
+  situations:
+  - situation: 0
+    lines:
+    - "Keine Angst. Ich bei\xDFe nur, wenn's sein muss. H\xF6r zu."
+    - Ja, ja, ich bin's. Der Hai. Bleib, wo du bist.
+    - Grmpf. Hab dich gesucht. Kurz was Wichtiges.
+    - Schwimm nicht weg. Ich mach das hier auch nicht gern.
+  - situation: 1
+    lines:
+    - "\u201E{zone}\u201C ist mein Jagdrevier, und es sieht aus wie eine M\xFCllkippe.
+      {amount} Teile. Weg damit."
+    - "In \u201E{zone}\u201C hab ich mir fast die Flosse an M\xFCll aufgerissen.
+      {amount} St\xFCck. K\xFCmmer dich drum."
+    - "Die Kleinen in \u201E{zone}\u201C verheddern sich in dem Zeug. {amount} Teile.
+      Mach schon."
+  - situation: 2
+    lines:
+    - "{trash}. Ich kann's nicht mehr sehen. {amount} St\xFCck, und zwar bald."
+    - "Irgendwer hat das Meer mit {trash} gef\xFCttert. Sammle {amount} ein, bevor's
+      einer frisst."
+    - "{amount}\xD7 {trash}. Ich w\xFCrd's selbst machen, aber \u2013 Flossen."
+  - situation: 3
+    lines:
+    - "{reward}. Erz\xE4hl keinem, dass ich nett war."
+    - Du kriegst {reward}. Und jetzt guck nicht so.
+    - '{reward}. Ist doch was, oder?'
+  - situation: 4
+    lines:
+    - "\u201E{zone}\u201C. {geology}, {depth} Meter tief. Da, wo's dunkel wird."
+    - "Runter nach \u201E{zone}\u201C, etwa {depth} Meter. {geology}. Pass auf dich
+      auf."
+    - "\u201E{zone}\u201C \u2013 {geology}. Rund {depth} Meter. Du findest es schon."
+  - situation: 5
+    lines:
+    - Gut. Und lass dich nicht von irgendwelchen Quallen aufhalten.
+    - Na also. Ich hab gewusst, dass auf dich Verlass ist.
+    - Hmpf. Danke. Jetzt schwimm.
+  - situation: 6
+    lines:
+    - "Auch recht. Wozu frag ich \xFCberhaupt."
+    - Pff. Dann eben nicht. Aber schwimm vorsichtig.
+    - Schon gut. Ich bin's gewohnt.
+  - situation: 7
+    lines:
+    - '{progress} von {amount}. Geht doch.'
+    - "Noch {remaining}. Tr\xF6del nicht."
+    - "{progress}/{amount}. Nicht schlecht \u2013 f\xFCr einen Zweibeiner."
+  - situation: 8
+    lines:
+    - Hm. Gut gemacht. Hier, {reward}.
+    - "Sieht besser aus. Viel besser. {reward} f\xFCr dich."
+    - Danke. Und jetzt vergiss, dass ich das gesagt hab. {reward}.

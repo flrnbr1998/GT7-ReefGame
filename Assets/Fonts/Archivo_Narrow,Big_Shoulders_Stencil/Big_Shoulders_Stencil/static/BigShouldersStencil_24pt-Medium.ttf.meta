@@ -1,0 +1,28 @@
+fileFormatVersion: 2
+guid: 3d5bc02ffd691d64c97e2d4597d87e1c
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 16
+  forceTextureCase: -2
+  characterSpacing: 0
+  characterPadding: 1
+  includeFontData: 1
+  fontNames:
+  - Big Shoulders Stencil 24pt
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: abd9f7972e9cb3e40abc3826e75ffd18, type: 3}
+  - {fileID: 12800000, guid: f54e8f9b21f17454daee938dc7fc696f, type: 3}
+  - {fileID: 12800000, guid: 17049c783736ec14b80a1d534ea95a7b, type: 3}
+  - {fileID: 12800000, guid: 840caadbf44630a44b71e7d6d47d44e9, type: 3}
+  - {fileID: 12800000, guid: d880d522b95e397478b00ad64a8ca174, type: 3}
+  - {fileID: 12800000, guid: e074fd12463cbdc4a9160fb239526820, type: 3}
+  - {fileID: 12800000, guid: 098179a7b81e0154885cc37b5ca59532, type: 3}
+  customCharacters: 
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
