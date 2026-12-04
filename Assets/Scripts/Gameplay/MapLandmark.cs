@@ -44,13 +44,21 @@ public class MapLandmark : MonoBehaviour
     {
         bool any = false;
         var bounds = new Bounds(transform.position, Vector3.zero);
-        foreach (Renderer renderer in GetComponentsInChildren<Renderer>())
+        foreach (Bounds part in CalculateRendererBounds())
         {
-            if (!IsPartOfSilhouette(renderer)) continue;
-            if (any) bounds.Encapsulate(renderer.bounds);
-            else { bounds = renderer.bounds; any = true; }
+            if (any) bounds.Encapsulate(part);
+            else { bounds = part; any = true; }
         }
         return bounds;
+    }
+
+    // One world-space box per silhouette renderer — the reef's real footprint (ReefFootprint), not the box around it.
+    public List<Bounds> CalculateRendererBounds()
+    {
+        var parts = new List<Bounds>();
+        foreach (Renderer renderer in GetComponentsInChildren<Renderer>())
+            if (IsPartOfSilhouette(renderer)) parts.Add(renderer.bounds);
+        return parts;
     }
 
     // The reef groups also hold large primitive cubes (colliders/blockers buried in the rock) and particle

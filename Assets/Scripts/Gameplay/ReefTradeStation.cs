@@ -4,13 +4,13 @@ using TMPro;
 using UnityEngine;
 using VContainer;
 
-// A MapLandmark reef as a trade station: within _interactRadius of the reef's bounds, E opens the trade menu
+// A MapLandmark reef as a trade station: within _interactRadius of the reef's footprint (ReefFootprint), E opens the trade menu
 // (through InteractionDirector — the station never reads the key). Added by Riff → Setup Reef Trade.
 [RequireComponent(typeof(MapLandmark))]
-public class ReefTradeStation : MonoBehaviour, IReefTradeStation, IInteractable
+public class ReefTradeStation : MonoBehaviour, IReefTradeStation, IInteractable, IInteractionAnchor
 {
     [SerializeField] private ReefTradeOffers _offers;
-    [Tooltip("Metres from the reef's bounds (blocker cubes excluded) within which E opens the trade menu.")]
+    [Tooltip("Horizontal metres from the reef's renderers (blocker cubes excluded) within which E opens the trade menu.")]
     [SerializeField, Min(0.5f)] private float _interactRadius = 6f;
     [SerializeField] private float _labelHeight = 1.6f;
     [SerializeField] private TMP_Text _label;
@@ -23,8 +23,7 @@ public class ReefTradeStation : MonoBehaviour, IReefTradeStation, IInteractable
     public static IReadOnlyList<ReefTradeStation> Active => _active;
 
     private MapLandmark _landmark;
-    private Bounds _bounds;
-    private bool _hasBounds;
+    private ReefFootprint _footprint;
     private Vector3 _playerPosition;
     private bool _focused;
 
@@ -90,9 +89,12 @@ public class ReefTradeStation : MonoBehaviour, IReefTradeStation, IInteractable
     public bool TryGetReach(Vector3 playerPosition, out float distance)
     {
         _playerPosition = playerPosition;
-        distance = Mathf.Sqrt(ReefBounds.SqrDistance(playerPosition));
-        return isActiveAndEnabled && ReefTradeController.IsReady && Offers.Count > 0 && distance <= _interactRadius;
+        distance = Footprint.Distance(playerPosition);
+        return isActiveAndEnabled && ReefTradeController.IsReady && Offers.Count > 0 &&
+               Footprint.Gap(playerPosition) <= _interactRadius;
     }
+
+    public Vector3 AnchorPosition => Landmark != null ? Landmark.LabelPosition : transform.position;
 
     public void SetFocused(bool focused)
     {
@@ -104,26 +106,18 @@ public class ReefTradeStation : MonoBehaviour, IReefTradeStation, IInteractable
 
     public void Interact() => _trade?.Open(this);
 
-    // The reef is static, so its silhouette bounds are measured once; MapLandmark leaves out the blocker cubes.
-    private Bounds ReefBounds
-    {
-        get
-        {
-            if (!_hasBounds)
-            {
-                _bounds = Landmark != null ? Landmark.CalculateBounds() : new Bounds(transform.position, Vector3.one);
-                _hasBounds = true;
-            }
-            return _bounds;
-        }
-    }
+    // The reef is static, so its footprint is measured once; MapLandmark leaves out the blocker cubes.
+    private ReefFootprint Footprint => _footprint ??= BuildFootprint();
+
+    private ReefFootprint BuildFootprint() =>
+        new ReefFootprint(Landmark != null ? Landmark.CalculateRendererBounds() : null, transform.position);
 
     // The reefs are tens of metres wide: the hint floats on the edge nearest to the player instead of the centre.
     private void PlaceLabel()
     {
-        Bounds bounds = ReefBounds;
-        Vector3 edge = bounds.ClosestPoint(_playerPosition);
-        edge.y = Mathf.Clamp(_playerPosition.y + _labelHeight, bounds.min.y + _labelHeight, bounds.max.y + _labelHeight);
+        ReefFootprint footprint = Footprint;
+        Vector3 edge = footprint.ClosestPoint(_playerPosition);
+        edge.y = Mathf.Clamp(_playerPosition.y + _labelHeight, footprint.Bottom + _labelHeight, footprint.Top + _labelHeight);
         _label.transform.position = edge;
 
         Camera cam = PS_TiltFive.Core.CameraHelper.Main;
@@ -145,8 +139,10 @@ public class ReefTradeStation : MonoBehaviour, IReefTradeStation, IInteractable
 
     private void OnDrawGizmosSelected()
     {
-        Bounds bounds = Landmark != null ? Landmark.CalculateBounds() : new Bounds(transform.position, Vector3.one);
+        if (Landmark == null) return;
         Gizmos.color = new Color(0.95f, 0.85f, 0.55f, 0.8f);
-        Gizmos.DrawWireCube(bounds.center, bounds.size + Vector3.one * (_interactRadius * 2f));
+        Vector3 grow = new Vector3(_interactRadius * 2f, 0f, _interactRadius * 2f);
+        foreach (Bounds part in Landmark.CalculateRendererBounds())
+            Gizmos.DrawWireCube(part.center, part.size + grow);
     }
 }
