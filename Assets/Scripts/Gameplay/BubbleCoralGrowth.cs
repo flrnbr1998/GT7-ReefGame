@@ -1,33 +1,31 @@
-using System;
 using System.Collections.Generic;
-using System.Data;
 using UnityEngine;
 
-public class BubbleCoralGrowth : CoralGrowthBase
+// Bubble coral (CoralType.BubbleCoral): a Plerogyra-style dome of glassy bubbles grown as one procedural mesh,
+// see BubbleCoralLayout/BubbleCoralMesh and the shader Riff/Bubble Coral.
+public class BubbleCoralGrowth : ProceduralCoralGrowth
 {
-    public GameObject bubbleMaterial;
+    [SerializeField] private BubbleCoralShape _shape = new BubbleCoralShape();
+
+    private List<CoralBubble> _bubbles;
+
+    public BubbleCoralShape Shape => _shape;
 
     public BubbleCoralGrowth()
     {
-        SetRGBArray(new float[] { 0.36f, 0.7f, 0.98f, 0.75f }, new float[]  { 0.85f, 0.98f, 0.36f, 0.75f }, new float[] { 0.98f, 0.58f, 0.81f, 0.75f });
+        _growSeconds = 12f;
+        SetRGBArray(new[] { 0.55f, 0.92f, 0.62f, 1f }, new[] { 0.90f, 0.88f, 0.74f, 1f }, new[] { 0.72f, 0.62f, 0.95f, 1f });
         rgbArray = GetRGBArray();
-        iterations++;
-        minAngle = 25;
-        maxAngle = 75;
     }
 
-    protected override GameObject GetPrefab()
-    {
-        return bubbleMaterial;
-    }
+    protected override void Prepare(int seed) => _bubbles = BubbleCoralLayout.Generate(_shape, seed);
 
-    protected override List<Rule> GetRulesList()
+    protected override void BuildMesh(float growth, List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t) =>
+        BubbleCoralMesh.Build(_bubbles, _shape, growth, v, n, c, t);
+
+    // The rare colours must show while the coral grows, not only once CompleteGrowth tints the material.
+    protected override void OnStarted(Material material)
     {
-        return new List<Rule>()
-        {
-            new Rule("F[+FX][&++X][^X][--X]", 0.35f),
-            new Rule("F[+FX][-^FX][&X][++X]", 0.25f),
-            new Rule("F[--X][+FX][^+X][&-X]", 0.40f)
-        };
+        if (material != null) material.color = new Color(rgbArray[0], rgbArray[1], rgbArray[2]);
     }
 }

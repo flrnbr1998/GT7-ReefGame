@@ -56,7 +56,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2a9ab0b65e83a8f45a46a7e8b39619b9, type: 2}
+  - {fileID: 2100000, guid: 773e344118e0daa40bfc94186d43b348, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -93,7 +93,30 @@ MonoBehaviour:
   parent: {fileID: 0}
   length: 1
   growthSpeed: 1
-  bubbleMaterial: {fileID: 7018459437329666159, guid: e60d30c540ff20f4b97cb65e9df01f4c, type: 3}
+  _growSeconds: 12
+  _shape:
+    overallScale: 1
+    domeRadius: 2.1
+    domeHeight: 1.8
+    maxPolarAngle: 95
+    bubbleCount: 120
+    positionJitter: 0.35
+    longRadiusMin: 0.34
+    longRadiusMax: 0.52
+    shortRadiusMin: 0.24
+    shortRadiusMax: 0.34
+    outRadiusMin: 0.22
+    outRadiusMax: 0.3
+    outwardOffset: 0.35
+    minCenterY: -0.2
+    coreScale: 0.92
+    bubbleLongitudeSegments: 14
+    bubbleLatitudeSegments: 9
+    coreLongitudeSegments: 24
+    coreLatitudeSegments: 10
+    bulgeNoise: 0.05
+    noiseFrequency: 2.2
+    growStagger: 0.6
 --- !u!108 &7366109724357434577
 Light:
   m_ObjectHideFlags: 0
@@ -167,8 +190,8 @@ BoxCollider:
   m_IsTrigger: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Size: {x: 4, y: 4, z: 4}
-  m_Center: {x: 0, y: 2.36, z: 0}
+  m_Size: {x: 4.926717, y: 2.7487066, z: 4.883602}
+  m_Center: {x: 0.0057100058, y: 0.7964157, z: 0.01461637}
 --- !u!33 &7204939324415987753
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -176,4 +199,4 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2828468890713296411}
-  m_Mesh: {fileID: 0}
+  m_Mesh: {fileID: 4300000, guid: 85ef8f3984c333440a4c6bca474b8560, type: 2}

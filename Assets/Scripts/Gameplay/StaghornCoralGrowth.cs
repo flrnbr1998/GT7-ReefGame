@@ -1,35 +1,31 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting.Antlr3.Runtime.Tree;
 using UnityEngine;
 
-public class StaghornCoralGrowth : CoralGrowthBase
+// Staghorn coral (CoralType.StaghornCoral): an Acropora-style antler bush grown as one procedural mesh,
+// see StaghornSkeleton/StaghornMesh and the shader Riff/Staghorn Coral.
+public class StaghornCoralGrowth : ProceduralCoralGrowth
 {
-    public GameObject treePrefab;
-    private List<GameObject> branchObjects = new List<GameObject>();
+    [SerializeField] private StaghornCoralShape _shape = new StaghornCoralShape();
+
+    private List<CoralBranch> _segments;
+
+    public StaghornCoralShape Shape => _shape;
 
     public StaghornCoralGrowth()
     {
-        SetRGBArray(new float[] { 0.79f, 0.44f, 0.01f, 1f}, new float[] { 0.76f, 0.05f, 0.09f, 1f  }, new float[] {0.47f, 0.06f, 0.89f, 1f});
+        _growSeconds = 18f;
+        SetRGBArray(new[] { 0.80f, 0.52f, 0.26f, 1f }, new[] { 0.58f, 0.38f, 0.80f, 1f }, new[] { 0.95f, 0.62f, 0.60f, 1f });
         rgbArray = GetRGBArray();
-        minAngle = 25;
-        maxAngle = 75;
-        isStaghornCoral = true;
     }
 
-    protected override List<Rule> GetRulesList()
-    {
-        return new List<Rule>()
-        {
-            new Rule("F[+FX][&++X][^X][--X]", 0.35f),
-            new Rule("F[+FX][-^FX][&X][++X]", 0.25f),
-            new Rule("F[--X][+FX][^+X][&-X]", 0.40f)
-        };
-    }
+    protected override void Prepare(int seed) => _segments = StaghornSkeleton.Generate(_shape, seed);
 
-    protected override GameObject GetPrefab()
+    protected override void BuildMesh(float growth, List<Vector3> v, List<Vector3> n, List<Color> c, List<int> t) =>
+        StaghornMesh.Build(_segments, _shape, growth, v, n, c, t);
+
+    // The rare colours must show while the coral grows, not only once CompleteGrowth tints the material.
+    protected override void OnStarted(Material material)
     {
-        return treePrefab;
+        if (material != null) material.color = new Color(rgbArray[0], rgbArray[1], rgbArray[2]);
     }
 }

@@ -22,7 +22,7 @@ public static class CoralTypeNames
     {
         CoralType.BubbleCoral   => "Blasenkoralle",
         CoralType.RandomCoral   => "Wildkoralle",
-        CoralType.TreeCoral     => "Baumkoralle",
+        CoralType.TreeCoral     => "Tischkoralle",
         CoralType.StaghornCoral => "Geweihkoralle",
         CoralType.RedCoral      => "Rote Koralle",
         _                       => type.ToString(),

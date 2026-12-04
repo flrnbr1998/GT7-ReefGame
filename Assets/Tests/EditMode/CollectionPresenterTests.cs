@@ -57,7 +57,7 @@ public class CollectionPresenterTests
         _coralCatalog.entries = new[]
         {
             new CoralCatalog.Entry { coralType = CoralType.BubbleCoral, displayName = "Blasenkoralle" },
-            new CoralCatalog.Entry { coralType = CoralType.TreeCoral, displayName = "Baumkoralle" },
+            new CoralCatalog.Entry { coralType = CoralType.TreeCoral, displayName = "Tischkoralle" },
         };
 
         _presenter = new CollectionPresenter(_view, _trash, _corals, _trashCatalog, _coralCatalog);
@@ -157,7 +157,7 @@ public class CollectionPresenterTests
 
         Assert.AreEqual(CoralTypeCount, _view.Slots.Count);
         Assert.IsTrue(_view.Slots.All(s => s.Category == CollectionCategory.Coral));
-        Assert.AreEqual("Baumkoralle", _view.Slots[0].DisplayName);
+        Assert.AreEqual("Tischkoralle", _view.Slots[0].DisplayName);
         Assert.AreEqual(1, _view.Slots[0].Count);
     }
 

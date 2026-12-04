@@ -20,7 +20,7 @@ MonoBehaviour:
     displayName: Wildkoralle
     icon: {fileID: 21300000, guid: fa94ef2660cdd864fb11eb943ea1a5e0, type: 3}
   - coralType: 2
-    displayName: Baumkoralle
+    displayName: Tischkoralle
     icon: {fileID: 21300000, guid: 6bd8372311f839d4686c9a6e01ba940c, type: 3}
   - coralType: 3
     displayName: Geweihkoralle

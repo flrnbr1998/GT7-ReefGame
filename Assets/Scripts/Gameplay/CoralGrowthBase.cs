@@ -68,15 +68,40 @@ public abstract class CoralGrowthBase : MonoBehaviour, ISpawnable, IColorable
         GetComponent<MeshFilter>().sharedMesh = new Mesh();
 
 
+        InitCoralLight();
+
+        StartCoroutine(GrowLSystem());
+        StartCoroutine(CombineMeshesAfterGrowing());
+
+    }
+
+    protected void InitCoralLight()
+    {
         if (TryGetComponent<Light>(out coralLight))
         {
             originalLightColor = coralLight.color;
             currentLightColor = originalLightColor;
         }
+    }
 
-        StartCoroutine(GrowLSystem());
-        StartCoroutine(CombineMeshesAfterGrowing());
+    protected void CompleteGrowth(Color coralColor)
+    {
+        originalColor = currentColor = coralColor;
+        meshRenderer = transform.GetComponent<MeshRenderer>();
+        if (meshRenderer != null)
+        {
+            meshRenderer.material.color = originalColor;
+        }
+        else
+        {
+            Debug.LogWarning("No MeshRenderer found on the GameObject.");
+        }
 
+        transform.gameObject.SetActive(true);
+        _colorEffect?.Register(this);
+
+        IsGrown = true;
+        OnGrown?.Invoke();
     }
 
     IEnumerator CombineMeshesAfterGrowing()
@@ -115,23 +140,8 @@ public abstract class CoralGrowthBase : MonoBehaviour, ISpawnable, IColorable
                     }
                     rootMeshFilter.sharedMesh = mesh;
 
-                    meshRenderer = transform.GetComponent<MeshRenderer>();
-                    if (meshRenderer != null)
-                    {
-                        meshRenderer.material.color = originalColor;
-
-                    }
-                    else
-                    {
-                        Debug.LogWarning("No MeshRenderer found on the GameObject.");
-                    }
-
-                    transform.gameObject.SetActive(true);
-                    _colorEffect?.Register(this);
-
                     run = false;
-                    IsGrown = true;
-                    OnGrown?.Invoke();
+                    CompleteGrowth(originalColor);
                 }
             }
 

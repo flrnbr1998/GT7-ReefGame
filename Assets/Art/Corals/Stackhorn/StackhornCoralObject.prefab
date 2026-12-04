@@ -51,7 +51,41 @@ MonoBehaviour:
   parent: {fileID: 0}
   length: 1
   growthSpeed: 0.1
-  treePrefab: {fileID: 2049506892133396965, guid: 495042c6b5dd8d6498c7783d3844333b, type: 3}
+  _growSeconds: 18
+  _shape:
+    overallScale: 1
+    stemCountMin: 4
+    stemCountMax: 6
+    baseSpread: 0.4
+    stemPolarMin: 10
+    stemPolarMax: 55
+    sinkDepth: 0.15
+    segmentLengthMin: 0.45
+    segmentLengthMax: 0.7
+    stemSegmentsMin: 4
+    stemSegmentsMax: 6
+    sideSegmentsMin: 2
+    sideSegmentsMax: 4
+    segmentFalloff: 0.8
+    wander: 12
+    upwardBias: 0.12
+    minUp: 0.05
+    minEndHeight: 0.1
+    sideChance: 0.6
+    sideAngleMin: 35
+    sideAngleMax: 60
+    maxDepth: 3
+    stemRadius: 0.16
+    tipRadius: 0.07
+    sideRadiusFactor: 0.8
+    tipLength: 0.12
+    tipPointRadius: 0.035
+    tipColorLength: 0.35
+    radialSegments: 8
+    ringSpacing: 0.15
+    noiseAmplitude: 0.08
+    noiseFrequency: 3
+    jointScale: 1
 --- !u!23 &854679221498002017
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -72,7 +106,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 5868390e3ea1dc04986a6ff17b3d1250, type: 2}
+  - {fileID: 2100000, guid: 3f48334ed86ead341a4dfb8a3221bf48, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -101,7 +135,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 854679221498002045}
-  m_Mesh: {fileID: 0}
+  m_Mesh: {fileID: 4300000, guid: 1de009eed2336ce4fb6d0ff3e57833fa, type: 2}
 --- !u!108 &6299441870995626417
 Light:
   m_ObjectHideFlags: 0
@@ -175,5 +209,5 @@ BoxCollider:
   m_IsTrigger: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Size: {x: 4, y: 4, z: 4}
-  m_Center: {x: 0, y: 2.5, z: 0}
+  m_Size: {x: 4.9960766, y: 3.1395135, z: 4.6496887}
+  m_Center: {x: 0.6998487, y: 1.2987723, z: -0.3969096}
